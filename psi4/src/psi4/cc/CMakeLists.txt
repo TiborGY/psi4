@@ -44,6 +44,11 @@ endforeach ()
 
 set_property(GLOBAL APPEND PROPERTY BINLIST cc)
 
+# Not on Windows, for the reason given in libpsio/CMakeLists.txt
+if(NOT WIN32)
+    add_subdirectory(test)
+endif()
+
 if (psi4_ENABLE_PRECOMPILE_HEADERS)
     target_precompile_headers(cc REUSE_FROM psio)
 endif()

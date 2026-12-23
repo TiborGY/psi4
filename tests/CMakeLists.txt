@@ -124,6 +124,7 @@ add_subdirectory(json)
 if(NOT WIN32)
     add_subdirectory(libpsio)
     add_subdirectory(libiwl)
+    add_subdirectory(cc-cachelist)
 endif()
 
 if(ENABLE_pasture)
