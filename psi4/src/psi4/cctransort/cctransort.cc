@@ -32,6 +32,7 @@
 #include "psi4/libmints/molecule.h"
 #include "psi4/libmints/wavefunction.h"
 #include "psi4/libpsio/psio.hpp"
+#include "psi4/cc/cachelist.h"
 #include "psi4/libciomr/libciomr.h"
 #include "psi4/libiwl/iwl.h"
 #include "psi4/libqt/qt.h"
@@ -43,11 +44,6 @@
 using std::vector;
 namespace psi {
 namespace cctransort {
-
-int **cacheprep_uhf(int level, int *cachefiles);
-int **cacheprep_rhf(int level, int *cachefiles);
-void cachedone_uhf(int **cachelist);
-void cachedone_rhf(int **cachelist);
 
 void memcheck(const int reference);
 
@@ -477,7 +473,7 @@ PsiReturnType cctransort(SharedWavefunction ref, Options &options) {
     int *cachefiles = init_int_array(PSIO_MAXUNIT);
     int **cachelist;
     if (reference == 2) {  // UHF/semicanonical
-        cachelist = cacheprep_uhf(options.get_int("CACHELEVEL"), cachefiles);
+        cachelist = cacheprep_uhf(options.get_int("CACHELEVEL"), cachefiles, {PSIF_CC_LAMPS});
 
         DPDMOSpace aocc('O', "IJKLMN", aoccpi);
         DPDMOSpace avir('V', "ABCDEF", avirpi);
@@ -494,7 +490,7 @@ PsiReturnType cctransort(SharedWavefunction ref, Options &options) {
         dpd_default = 0;
         global_dpd_ = dpd_list[0];
     } else {  // RHF/ROHF
-        cachelist = cacheprep_rhf(options.get_int("CACHELEVEL"), cachefiles);
+        cachelist = cacheprep_rhf(options.get_int("CACHELEVEL"), cachefiles, {PSIF_CC_LAMPS});
 
         DPDMOSpace occ('o', "ijklmn", occpi);
         DPDMOSpace vir('v', "abcdef", virpi);
@@ -754,10 +750,7 @@ PsiReturnType cctransort(SharedWavefunction ref, Options &options) {
     }
 
     dpd_close(0);
-    if (reference == 2)
-        cachedone_uhf(cachelist);
-    else
-        cachedone_rhf(cachelist);
+    free_int_matrix(cachelist);
     free(cachefiles);
 
     for (int i = PSIF_CC_MIN; i < PSIF_CC_TMP; i++) psio->close(i, 1);

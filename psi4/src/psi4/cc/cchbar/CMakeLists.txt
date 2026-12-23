@@ -15,7 +15,6 @@ target_sources(cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Wmbej.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Wmbij.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Wmnie.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/cache.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/cc2_Wabei.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/cc2_Wmbej.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/cc2_Wmbij.cc

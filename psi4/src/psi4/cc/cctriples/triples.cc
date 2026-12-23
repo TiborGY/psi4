@@ -35,6 +35,7 @@
 #include "MOInfo.h"
 #include "globals.h"
 
+#include "psi4/cc/cachelist.h"
 #include "psi4/libmints/wavefunction.h"
 #include "psi4/libpsi4util/process.h"
 #include "psi4/libpsi4util/PsiOutStream.h"
@@ -69,10 +70,6 @@ double ET_UHF_AAB();
 double ET_UHF_ABB();
 void count_ijk();
 void setup();
-int **cacheprep_rhf(int level, int *cachefiles);
-int **cacheprep_uhf(int level, int *cachefiles);
-void cachedone_uhf(int **cachelist);
-void cachedone_rhf(int **cachelist);
 
 void T3_grad_RHF();
 double T3_grad_UHF_AAA();
@@ -110,14 +107,14 @@ PsiReturnType cctriples(std::shared_ptr<Wavefunction> reference_wavefunction, Op
     cachefiles = init_int_array(PSIO_MAXUNIT);
 
     if (params.ref == 0) { /*** RHF ***/
-        cachelist = cacheprep_rhf(2, cachefiles);
+        cachelist = cacheprep_rhf(2, cachefiles, {PSIF_CC_LAMPS});
 
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo.occpi, moinfo.occ_sym);
         spaces.emplace_back(moinfo.virtpi, moinfo.vir_sym);
         dpd_init(0, moinfo.nirreps, memory, 0, cachefiles, cachelist, nullptr, spaces);
     } else if (params.ref == 2) { /*** UHF ***/
-        cachelist = cacheprep_uhf(2, cachefiles);
+        cachelist = cacheprep_uhf(2, cachefiles, {PSIF_CC_LAMPS});
 
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo.aoccpi, moinfo.aocc_sym);
@@ -248,10 +245,7 @@ PsiReturnType cctriples(std::shared_ptr<Wavefunction> reference_wavefunction, Op
 
     dpd_close(0);
 
-    if (params.ref == 2)
-        cachedone_uhf(cachelist);
-    else
-        cachedone_rhf(cachelist);
+    free_int_matrix(cachelist);
     free(cachefiles);
 
     cleanup();

@@ -34,7 +34,6 @@ target_sources(cc
     ${CMAKE_CURRENT_SOURCE_DIR}/build_Z_ROHF.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/build_Z_UHF.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/build_ex_tdensity.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/cache.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/ccdensity.cc
     #${CMAKE_CURRENT_SOURCE_DIR}/classify.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/deanti.cc

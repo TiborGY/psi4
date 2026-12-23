@@ -39,6 +39,7 @@
 #include "Local.h"
 #include "globals.h"
 
+#include "psi4/cc/cachelist.h"
 #include "psi4/cc/ccwave.h"
 #include "psi4/libpsi4util/PsiOutStream.h"
 #include "psi4/libciomr/libciomr.h"
@@ -62,8 +63,6 @@ void diag(ccenergy::CCEnergyWavefunction&);
 void get_params(Options &);
 void get_eom_params(std::shared_ptr<Wavefunction>, Options &);
 void form_dpd_dp();
-int **cacheprep_uhf(int level, int *cachefiles);
-int **cacheprep_rhf(int level, int *cachefiles);
 void sort_amps();
 void hbar_norms();
 
@@ -94,7 +93,7 @@ PsiReturnType cceom(std::shared_ptr<ccenergy::CCEnergyWavefunction> ref_wfn, Opt
     cachefiles = init_int_array(PSIO_MAXUNIT);
 
     if (params.ref == 2) { /* UHF */
-        cachelist = cacheprep_uhf(params.cachelev, cachefiles);
+        cachelist = cacheprep_uhf(params.cachelev, cachefiles, {PSIF_CC_LAMPS});
         /* cachelist = init_int_matrix(32,32); */
 
         std::vector<std::pair<Dimension, int *>> spaces;
@@ -104,7 +103,8 @@ PsiReturnType cceom(std::shared_ptr<ccenergy::CCEnergyWavefunction> ref_wfn, Opt
         spaces.emplace_back(moinfo.bvirtpi, moinfo.bvir_sym);
         dpd_init(0, moinfo.nirreps, params.memory, 0, cachefiles, cachelist, nullptr, spaces);
     } else { /* RHF or ROHF */
-        cachelist = cacheprep_rhf(params.cachelev, cachefiles);
+        cachelist = cacheprep_rhf(params.cachelev, cachefiles,
+                                  {PSIF_CC_LAMPS, PSIF_EOM_CMnEf, PSIF_EOM_TMP, PSIF_EOM_SIjAb});
         /* cachelist = init_int_matrix(12,12); */
 
         std::vector<std::pair<Dimension, int *>> spaces;

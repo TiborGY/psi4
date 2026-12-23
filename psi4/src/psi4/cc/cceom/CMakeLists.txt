@@ -15,7 +15,6 @@ target_sources(cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WnmjeDS.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/amp_write.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/c_clean.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/cache.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/cc2_hbar_extra.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/cc2_sigma.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/cc3_HC1.cc

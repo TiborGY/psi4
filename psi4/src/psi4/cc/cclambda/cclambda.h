@@ -51,10 +51,6 @@ class CCLambdaWavefunction final : public psi::ccenergy::CCEnergyWavefunction {
     void init();
     void init_io();
     void init_amps(const struct L_Params&);
-    int **cacheprep_uhf(int level, int *cachefiles);
-    int **cacheprep_rhf(int level, int *cachefiles);
-    void cachedone_rhf(int **cachelist);
-    void cachedone_uhf(int **cachelist);
     void cleanup();
     void denom(const struct L_Params&);
     void get_params(psi::Options &);

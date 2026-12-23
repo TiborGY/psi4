@@ -9,7 +9,6 @@ target_sources(cc
     ${CMAKE_CURRENT_SOURCE_DIR}/X2.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/amp_write.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/analyze.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/cache.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/cc2_LHX1Y1.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/cc2_LHX1Y2.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/cc2_X1.cc

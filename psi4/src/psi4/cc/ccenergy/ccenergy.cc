@@ -37,6 +37,7 @@
 #include "Params.h"
 #include "MOInfo.h"
 #include "Local.h"
+#include "psi4/cc/cachelist.h"
 #include "psi4/cc/ccwave.h"
 
 #include "psi4/libciomr/libciomr.h"
@@ -99,7 +100,7 @@ double CCEnergyWavefunction::compute_energy() {
     auto cachefiles = std::vector<int>(PSIO_MAXUNIT);
 
     if (params_.ref == 2) { /** UHF **/
-        cachelist = cacheprep_uhf(params_.cachelev, cachefiles.data());
+        cachelist = cacheprep_uhf(params_.cachelev, cachefiles.data(), {PSIF_CC_LAMPS});
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo_.aoccpi, moinfo_.aocc_sym);
         spaces.emplace_back(moinfo_.avirtpi, moinfo_.avir_sym);
@@ -122,7 +123,7 @@ double CCEnergyWavefunction::compute_energy() {
         }
 
     } else { /** RHF or ROHF **/
-        cachelist = cacheprep_rhf(params_.cachelev, cachefiles.data());
+        cachelist = cacheprep_rhf(params_.cachelev, cachefiles.data(), {PSIF_CC_LAMPS});
         init_priority_list();
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo_.occpi, moinfo_.occ_sym);
@@ -143,10 +144,7 @@ double CCEnergyWavefunction::compute_energy() {
 
     if ((params_.just_energy) || (params_.just_residuals)) {
         one_step();
-        if (params_.ref == 2)
-            cachedone_uhf(cachelist);
-        else
-            cachedone_rhf(cachelist);
+        free_int_matrix(cachelist);
         cleanup();
         exit_io();
         return Success;
@@ -466,10 +464,7 @@ double CCEnergyWavefunction::compute_energy() {
     if (params_.aobasis != "NONE" || params_.df) dpd_close(1);
     dpd_close(0);
 
-    if (params_.ref == 2)
-        cachedone_uhf(cachelist);
-    else
-        cachedone_rhf(cachelist);
+    free_int_matrix(cachelist);
 
     cleanup();
 

@@ -114,10 +114,6 @@ class CCEnergyWavefunction : public Wavefunction {
 
     /* DPD cache */
     void init_priority_list();
-    int **cacheprep_uhf(int level, int *cachefiles);
-    int **cacheprep_rhf(int level, int *cachefiles);
-    void cachedone_rhf(int **cachelist);
-    void cachedone_uhf(int **cachelist);
 
     /* Brueckner */
     bool rotate();

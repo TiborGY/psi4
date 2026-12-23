@@ -2,7 +2,6 @@ list(APPEND sources
   a_spinad.cc
   b_spinad.cc
   c_sort.cc
-  cache.cc
   cctransort.cc
   d_sort.cc
   d_spinad.cc
@@ -19,3 +18,6 @@ list(APPEND sources
   )
 
 psi4_add_module(bin cctransort sources)
+
+# for cacheprep_rhf/uhf
+target_link_libraries(cctransort PRIVATE cc)

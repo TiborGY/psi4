@@ -44,6 +44,7 @@
 #include "Params.h"
 #include "Frozen.h"
 #include "globals.h"
+#include "psi4/cc/cachelist.h"
 #include "psi4/cc/ccwave.h"
 #include "psi4/libciomr/libciomr.h"
 #include "psi4/libdpd/dpd.h"
@@ -93,10 +94,6 @@ void dump_ROHF(struct iwlbuf *, const struct RHO_Params& rho_params);
 void dump_UHF(struct iwlbuf *, struct iwlbuf *, struct iwlbuf *, const struct RHO_Params& rho_params);
 void kinetic(std::shared_ptr<Wavefunction> wfn);
 void probable();
-int **cacheprep_rhf(int level, int *cachefiles);
-int **cacheprep_uhf(int level, int *cachefiles);
-void cachedone_rhf(int **cachelist);
-void cachedone_uhf(int **cachelist);
 void setup_LR(const struct RHO_Params&);
 void G_build();
 void x_oe_intermediates(const struct RHO_Params&);
@@ -158,7 +155,7 @@ PsiReturnType ccdensity(std::shared_ptr<ccenergy::CCEnergyWavefunction> ref_wfn,
     cachefiles = init_int_array(PSIO_MAXUNIT);
 
     if (params.ref == 0 || params.ref == 1) { /** RHF or ROHF **/
-        cachelist = cacheprep_rhf(params.cachelev, cachefiles);
+        cachelist = cacheprep_rhf(params.cachelev, cachefiles, {PSIF_CC_GL});
 
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo.occpi, moinfo.occ_sym.data());
@@ -168,7 +165,7 @@ PsiReturnType ccdensity(std::shared_ptr<ccenergy::CCEnergyWavefunction> ref_wfn,
         dpd_set_default(0);
 
     } else if (params.ref == 2) { /** UHF **/
-        cachelist = cacheprep_uhf(params.cachelev, cachefiles);
+        cachelist = cacheprep_uhf(params.cachelev, cachefiles, {PSIF_CC_GL});
 
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo.aoccpi, moinfo.aocc_sym.data());
@@ -199,10 +196,7 @@ PsiReturnType ccdensity(std::shared_ptr<ccenergy::CCEnergyWavefunction> ref_wfn,
             x_xi1();
             x_xi2();
             dpd_close(0);
-            if (params.ref == 2)
-                cachedone_uhf(cachelist);
-            else
-                cachedone_rhf(cachelist);
+            free_int_matrix(cachelist);
             free(cachefiles);
             psio_close(PSIF_EOM_TMP_XI, 0); /* delete EOM_TMP_XI */
             psio_open(PSIF_EOM_TMP_XI, PSIO_OPEN_NEW);
@@ -501,10 +495,7 @@ PsiReturnType ccdensity(std::shared_ptr<ccenergy::CCEnergyWavefunction> ref_wfn,
 
     dpd_close(0);
 
-    if (params.ref == 2)
-        cachedone_uhf(cachelist);
-    else
-        cachedone_rhf(cachelist);
+    free_int_matrix(cachelist);
     free(cachefiles);
 
     exit_io();

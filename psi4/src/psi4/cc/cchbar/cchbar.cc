@@ -38,6 +38,7 @@
 #include "Params.h"
 #include "globals.h"
 
+#include "psi4/cc/cachelist.h"
 #include "psi4/liboptions/liboptions.h"
 #include "psi4/libmints/wavefunction.h"
 #include "psi4/libpsi4util/PsiOutStream.h"
@@ -73,10 +74,6 @@ void cc2_Wmbij_build();
 void cc2_Wabei_build();
 void purge();
 void cleanup();
-int **cacheprep_rhf(int level, int *cachefiles);
-int **cacheprep_uhf(int level, int *cachefiles);
-void cachedone_uhf(int **cachelist);
-void cachedone_rhf(int **cachelist);
 void sort_amps();
 void tau_build();
 void taut_build();
@@ -100,7 +97,7 @@ PsiReturnType cchbar(std::shared_ptr<Wavefunction> ref_wfn, Options &options) {
 
     if (params.ref == 0 || params.ref == 1) { /** RHF or ROHF **/
 
-        cachelist = cacheprep_rhf(params.cachelev, cachefiles);
+        cachelist = cacheprep_rhf(params.cachelev, cachefiles, {PSIF_CC_LAMPS});
 
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo.occpi, moinfo.occ_sym);
@@ -108,7 +105,7 @@ PsiReturnType cchbar(std::shared_ptr<Wavefunction> ref_wfn, Options &options) {
         dpd_init(0, moinfo.nirreps, params.memory, 0, cachefiles, cachelist, nullptr, spaces);
     } else if (params.ref == 2) { /** UHF **/
 
-        cachelist = cacheprep_uhf(params.cachelev, cachefiles);
+        cachelist = cacheprep_uhf(params.cachelev, cachefiles, {PSIF_CC_LAMPS});
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo.aoccpi, moinfo.aocc_sym);
         spaces.emplace_back(moinfo.avirtpi, moinfo.avir_sym);
@@ -170,10 +167,7 @@ PsiReturnType cchbar(std::shared_ptr<Wavefunction> ref_wfn, Options &options) {
     if (params.ref == 1) purge(); /** ROHF only **/
     dpd_close(0);
 
-    if (params.ref == 2)
-        cachedone_uhf(cachelist);
-    else
-        cachedone_rhf(cachelist);
+    free_int_matrix(cachelist);
     free(cachefiles);
 
     cleanup();

@@ -26,7 +26,9 @@
  * @END LICENSE
  */
 
+#include "psi4/cc/cachelist.h"
 #include "psi4/cc/ccwave.h"
+#include "psi4/libciomr/libciomr.h"
 #include "psi4/libpsio/psio.h"
 #include "psi4/liboptions/liboptions.h"
 #include "psi4/libmints/dimension.h"
@@ -53,21 +55,21 @@ std::map<std::string, SharedMatrix> CCEnergyWavefunction::get_amplitudes() {
         if (ref == "RHF") {
             Dimension occpi_ = nalphapi_ - frzcpi_;
             Dimension virtpi_ = nmopi_ - nalphapi_;
-            cachelist = cacheprep_rhf(options_.get_int("CACHELEVEL"), cachefiles.data());
+            cachelist = cacheprep_rhf(options_.get_int("CACHELEVEL"), cachefiles.data(), {PSIF_CC_LAMPS});
             spaces = {DPDMOSpace{'o', "ijkl", occpi_}, DPDMOSpace{'v', "abcd", virtpi_}};
         } else if (ref == "ROHF") {
             Dimension doccpi_ = nbetapi_ - frzcpi_;
             Dimension soccpi_ = nalphapi_ - nbetapi_;
             Dimension occpi_ = doccpi_ + soccpi_;
             Dimension virtpi_ = nmopi_ - (occpi_ + frzcpi_);
-            cachelist = cacheprep_rhf(options_.get_int("CACHELEVEL"), cachefiles.data());
+            cachelist = cacheprep_rhf(options_.get_int("CACHELEVEL"), cachefiles.data(), {PSIF_CC_LAMPS});
             spaces = {DPDMOSpace{'o', "ijkl", occpi_}, DPDMOSpace{'v', "abcd", virtpi_}};
         } else /*UHF*/{
             Dimension aoccpi_ = nalphapi_ - frzcpi_;
             Dimension boccpi_ = nbetapi_ - frzcpi_;
             Dimension avirtpi_ = nmopi_ - nalphapi_;
             Dimension bvirtpi_ = nmopi_ - nbetapi_;
-            cachelist = cacheprep_uhf(options_.get_int("CACHELEVEL"), cachefiles.data());
+            cachelist = cacheprep_uhf(options_.get_int("CACHELEVEL"), cachefiles.data(), {PSIF_CC_LAMPS});
             spaces = {DPDMOSpace('O', "IJKL", aoccpi_), DPDMOSpace('V', "ABCD", avirtpi_),
                       DPDMOSpace('o', "ijkl", boccpi_), DPDMOSpace('v', "abcd", bvirtpi_)};
         }
@@ -131,11 +133,7 @@ std::map<std::string, SharedMatrix> CCEnergyWavefunction::get_amplitudes() {
         global_dpd_->buf4_close(&T2);
     }
     dpd_close(0);
-    if (ref == "RHF") {
-        cachedone_rhf(cachelist);
-    } else {
-        cachedone_uhf(cachelist);
-    }
+    free_int_matrix(cachelist);
     if (!oei_open) {
         psio_close(PSIF_CC_OEI, 1);
     }

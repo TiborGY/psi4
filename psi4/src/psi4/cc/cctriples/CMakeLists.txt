@@ -18,7 +18,6 @@ target_sources(cc
     ${CMAKE_CURRENT_SOURCE_DIR}/T3_grad_UHF_AAB.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/T3_grad_UHF_BBA.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/T3_grad_UHF_BBB.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/cache.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/count_ijk.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/get_moinfo.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/globals.cc

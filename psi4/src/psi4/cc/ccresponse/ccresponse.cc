@@ -38,6 +38,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
+#include "psi4/cc/cachelist.h"
 #include "psi4/libpsio/psio.h"
 #include "psi4/libciomr/libciomr.h"
 #include "psi4/libdpd/dpd.h"
@@ -61,10 +62,6 @@ void get_moinfo(std::shared_ptr<Wavefunction>);
 void get_params(std::shared_ptr<Wavefunction>, Options &);
 void cleanup();
 void exit_io();
-int **cacheprep_rhf(int level, int *cachefiles);
-int **cacheprep_uhf(int level, int *cachefiles);
-void cachedone_uhf(int **cachelist);
-void cachedone_rhf(int **cachelist);
 void hbar_extra();
 void cc2_hbar_extra();
 void sort_lamps();
@@ -90,7 +87,7 @@ PsiReturnType ccresponse(std::shared_ptr<Wavefunction> ref_wfn, Options &options
     cachefiles = init_int_array(PSIO_MAXUNIT);
 
     if (params.ref == 2) { /*** UHF references ***/
-        cachelist = cacheprep_uhf(params.cachelev, cachefiles);
+        cachelist = cacheprep_uhf(params.cachelev, cachefiles, {PSIF_CC_LAMPS});
 
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo.aoccpi, moinfo.aocc_sym);
@@ -99,7 +96,7 @@ PsiReturnType ccresponse(std::shared_ptr<Wavefunction> ref_wfn, Options &options
         spaces.emplace_back(moinfo.bvirtpi, moinfo.bvir_sym);
         dpd_init(0, moinfo.nirreps, params.memory, 0, cachefiles, cachelist, nullptr, spaces);
     } else { /*** RHF/ROHF references ***/
-        cachelist = cacheprep_rhf(params.cachelev, cachefiles);
+        cachelist = cacheprep_rhf(params.cachelev, cachefiles, {PSIF_CC_LAMPS});
 
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo.occpi, moinfo.occ_sym);
@@ -128,10 +125,7 @@ PsiReturnType ccresponse(std::shared_ptr<Wavefunction> ref_wfn, Options &options
 
     dpd_close(0);
 
-    if (params.ref == 2)
-        cachedone_uhf(cachelist);
-    else
-        cachedone_rhf(cachelist);
+    free_int_matrix(cachelist);
     free(cachefiles);
 
     cleanup();

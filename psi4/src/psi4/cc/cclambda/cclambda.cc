@@ -40,6 +40,7 @@
 #include "globals.h"
 #include "cclambda.h"
 
+#include "psi4/cc/cachelist.h"
 #include "psi4/libpsi4util/process.h"
 #include "psi4/libpsi4util/PsiOutStream.h"
 #include "psi4/liboptions/liboptions.h"
@@ -138,7 +139,7 @@ double CCLambdaWavefunction::compute_energy() {
 
     if (params.ref == 0 || params.ref == 1) { /** RHF or ROHF **/
 
-        cachelist = cacheprep_rhf(params.cachelev, cachefiles);
+        cachelist = cacheprep_rhf(params.cachelev, cachefiles, {PSIF_CC_LAMBDA});
 
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo.occpi, moinfo.occ_sym);
@@ -155,7 +156,7 @@ double CCLambdaWavefunction::compute_energy() {
 
     } else if (params.ref == 2) { /** UHF **/
 
-        cachelist = cacheprep_uhf(params.cachelev, cachefiles);
+        cachelist = cacheprep_uhf(params.cachelev, cachefiles, {PSIF_CC_LAMBDA});
         std::vector<std::pair<Dimension, int *>> spaces;
         spaces.emplace_back(moinfo.aoccpi, moinfo.aocc_sym);
         spaces.emplace_back(moinfo.avirtpi, moinfo.avir_sym);
@@ -319,10 +320,7 @@ double CCLambdaWavefunction::compute_energy() {
 
     dpd_close(0);
 
-    if (params.ref == 2)
-        cachedone_uhf(cachelist);
-    else
-        cachedone_rhf(cachelist);
+    free_int_matrix(cachelist);
     free(cachefiles);
 
     cleanup();
