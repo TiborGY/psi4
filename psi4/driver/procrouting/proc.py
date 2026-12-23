@@ -1056,8 +1056,10 @@ def select_ccsd_at_(name, **kwargs):
                 func = run_dfocc
     elif reference == "UHF":
         if mtd_type == 'CONV':
-            if module in ['', 'MRCC'] and which("dmrcc", return_bool=True):
+            if module == 'MRCC' and which("dmrcc", return_bool=True):
                 func = run_mrcc
+            elif module in ['', 'CCENERGY']:
+                func = run_ccenergy
         elif mtd_type == "DF":
             if module in ["OCC"]:  # SOON "",
                 func = run_dfocc
@@ -1066,8 +1068,10 @@ def select_ccsd_at_(name, **kwargs):
                 func = run_dfocc
     elif reference == "ROHF":
         if mtd_type == 'CONV':
-            if module in ['', 'MRCC'] and which("dmrcc", return_bool=True):
+            if module == 'MRCC' and which("dmrcc", return_bool=True):
                 func = run_mrcc
+            elif module in ['', 'CCENERGY']:
+                func = run_ccenergy
 
     if func is None:
         raise ManagedMethodError([__name__, name, type_var, mtd_type, reference, module])

@@ -114,10 +114,14 @@
 namespace psi {
 namespace cctriples {
 
-void T3_UHF_AAA(double ***W, double ***V, int disc, int nirreps, int I, int Gi, int J, int Gj, int K, int Gk,
-                dpdbuf4 *C2, dpdbuf4 *F, dpdbuf4 *E, dpdfile2 *C1, dpdbuf4 *D, dpdfile2 *fIA, dpdfile2 *fIJ,
-                dpdfile2 *fAB, Dimension const& occpi, int *occ_off, Dimension const& virtpi, int *vir_off, double omega) {
-    int h;
+/* T3_UHF_AAA_incore(): Compute-only part of T3_UHF_AAA(), taking the same arguments.  The caller must already
+** hold every irrep of C2 and E, plus fIJ and fAB, in core.  If disc is nonzero, D, C1, and fIA must be in core, too;
+** otherwise V, D, C1, and fIA are not touched.  F is always read from disk, one block of rows at a time.
+*/
+void T3_UHF_AAA_incore(double ***W, double ***V, int disc, int nirreps, int I, int Gi, int J, int Gj, int K, int Gk,
+                       dpdbuf4 *C2, dpdbuf4 *F, dpdbuf4 *E, dpdfile2 *C1, dpdbuf4 *D, dpdfile2 *fIA, dpdfile2 *fIJ,
+                       dpdfile2 *fAB, Dimension const& occpi, int *occ_off, Dimension const& virtpi, int *vir_off,
+                       double omega) {
     int i, j, k;
     int ij, ji, ik, ki, jk, kj;
     int Gij, Gji, Gik, Gki, Gjk, Gkj, Gijk;
@@ -145,29 +149,6 @@ void T3_UHF_AAA(double ***W, double ***V, int disc, int nirreps, int I, int Gi, 
     /* F and E are assumed to have same irrep */
     GF = GE = F->file.my_irrep;
     GX3 = GC ^ GF;
-
-    global_dpd_->file2_mat_init(C1);
-    global_dpd_->file2_mat_rd(C1);
-
-    global_dpd_->file2_mat_init(fIJ);
-    global_dpd_->file2_mat_init(fAB);
-    global_dpd_->file2_mat_init(fIA);
-    global_dpd_->file2_mat_rd(fIJ);
-    global_dpd_->file2_mat_rd(fAB);
-    global_dpd_->file2_mat_rd(fIA);
-
-    for (h = 0; h < nirreps; h++) {
-        global_dpd_->buf4_mat_irrep_init(C2, h);
-        global_dpd_->buf4_mat_irrep_rd(C2, h);
-
-        if (disc) {
-            global_dpd_->buf4_mat_irrep_init(D, h);
-            global_dpd_->buf4_mat_irrep_rd(D, h);
-        }
-
-        global_dpd_->buf4_mat_irrep_init(E, h);
-        global_dpd_->buf4_mat_irrep_rd(E, h);
-    }
 
     i = I - occ_off[Gi];
     j = J - occ_off[Gj];
@@ -773,6 +754,37 @@ void T3_UHF_AAA(double ***W, double ***V, int disc, int nirreps, int I, int Gi, 
         global_dpd_->free_dpd_block(W2[Gab], F->params->coltot[Gab], virtpi[Gc]);
     }
     free(W2);
+}
+
+void T3_UHF_AAA(double ***W, double ***V, int disc, int nirreps, int I, int Gi, int J, int Gj, int K, int Gk,
+                dpdbuf4 *C2, dpdbuf4 *F, dpdbuf4 *E, dpdfile2 *C1, dpdbuf4 *D, dpdfile2 *fIA, dpdfile2 *fIJ,
+                dpdfile2 *fAB, Dimension const& occpi, int *occ_off, Dimension const& virtpi, int *vir_off, double omega) {
+    global_dpd_->file2_mat_init(fIJ);
+    global_dpd_->file2_mat_init(fAB);
+    global_dpd_->file2_mat_rd(fIJ);
+    global_dpd_->file2_mat_rd(fAB);
+    if (disc) {
+        global_dpd_->file2_mat_init(fIA);
+        global_dpd_->file2_mat_init(C1);
+        global_dpd_->file2_mat_rd(fIA);
+        global_dpd_->file2_mat_rd(C1);
+    }
+
+    for (int h = 0; h < nirreps; h++) {
+        global_dpd_->buf4_mat_irrep_init(C2, h);
+        global_dpd_->buf4_mat_irrep_rd(C2, h);
+
+        if (disc) {
+            global_dpd_->buf4_mat_irrep_init(D, h);
+            global_dpd_->buf4_mat_irrep_rd(D, h);
+        }
+
+        global_dpd_->buf4_mat_irrep_init(E, h);
+        global_dpd_->buf4_mat_irrep_rd(E, h);
+    }
+
+    T3_UHF_AAA_incore(W, V, disc, nirreps, I, Gi, J, Gj, K, Gk, C2, F, E, C1, D, fIA, fIJ, fAB, occpi, occ_off, virtpi,
+                      vir_off, omega);
 
     global_dpd_->file2_mat_close(fIJ);
     global_dpd_->file2_mat_close(fAB);
@@ -781,7 +793,7 @@ void T3_UHF_AAA(double ***W, double ***V, int disc, int nirreps, int I, int Gi, 
         global_dpd_->file2_mat_close(C1);
     }
 
-    for (h = 0; h < nirreps; h++) {
+    for (int h = 0; h < nirreps; h++) {
         global_dpd_->buf4_mat_irrep_close(C2, h);
         if (disc) global_dpd_->buf4_mat_irrep_close(D, h);
         global_dpd_->buf4_mat_irrep_close(E, h);

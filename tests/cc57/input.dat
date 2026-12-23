@@ -1,0 +1,37 @@
+#! UHF- and ROHF-a-CCSD(T)/aug-cc-pVDZ energies for the $^2B@@1$ state of NH2. Reference triples corrections are from
+#! the MRCC program.
+
+molecule nh2 {
+0 2
+N
+H 1 R
+H 1 R 2 A
+
+R = 1.008
+A = 105.0
+}
+
+set {
+  basis aug-cc-pvdz
+  scf_type pk
+  freeze_core false
+  e_convergence 10
+  d_convergence 8
+  r_convergence 8
+}
+
+set reference uhf
+energy('a-ccsd(t)')
+
+compare_values(-55.57513805247548, variable("SCF TOTAL ENERGY"), 6, "UHF energy")  #TEST
+compare_values(-0.00376395919, variable("A-(T) CORRECTION ENERGY"), 8, "UHF a-(T) correction")  #TEST
+compare_values(variable("CCSD TOTAL ENERGY") + variable("A-(T) CORRECTION ENERGY"), variable("A-CCSD(T) TOTAL ENERGY"), 8, "UHF a-CCSD(T) total energy")  #TEST
+compare_values(variable("A-CCSD(T) TOTAL ENERGY"), variable("CURRENT ENERGY"), 8, "UHF current energy")  #TEST
+
+set reference rohf
+energy('a-ccsd(t)')
+
+compare_values(-55.570724348574, variable("SCF TOTAL ENERGY"), 6, "ROHF energy")  #TEST
+compare_values(-0.003817334300, variable("A-(T) CORRECTION ENERGY"), 8, "ROHF a-(T) correction")  #TEST
+compare_values(variable("CCSD TOTAL ENERGY") + variable("A-(T) CORRECTION ENERGY"), variable("A-CCSD(T) TOTAL ENERGY"), 8, "ROHF a-CCSD(T) total energy")  #TEST
+compare_values(variable("A-CCSD(T) TOTAL ENERGY"), variable("CURRENT ENERGY"), 8, "ROHF current energy")  #TEST

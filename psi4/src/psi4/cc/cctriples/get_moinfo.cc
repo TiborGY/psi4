@@ -96,7 +96,7 @@ void get_moinfo(std::shared_ptr<Wavefunction> wfn, Options &options) {
     /* if no reference is given, assume rhf */
     if (junk == "RHF")
         params.ref = 0;
-    else if (junk == "ROHF" && (params.wfn == "CCSD_T" || params.wfn == "BCCD_T")) {
+    else if (junk == "ROHF" && (params.wfn == "CCSD_T" || params.wfn == "CCSD_AT" || params.wfn == "BCCD_T")) {
         params.ref = 2;
         params.semicanonical = 1;
     } else if (junk == "ROHF")
