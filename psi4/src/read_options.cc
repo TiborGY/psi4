@@ -2231,6 +2231,10 @@ int read_options(const std::string &name, Options &options, bool suppress_printi
         options.add_int("MAXITER", 50);
         /*- Do use zeta?  -*/
         options.add_bool("ZETA", false);
+        /*- Do solve for the $\lambda@@1$ amplitudes in a-BCCD(T) computations? If true, $\lambda@@1$ is determined by
+        requiring that the BCCD Lagrangian be stationary with respect to orbital rotations. If false, $\lambda@@1$ is
+        set to zero, which gives the variant known as $\Lambda$BCCD(T) or BCCD(T)$_{\Lambda 2}$. !expert -*/
+        options.add_bool("BCCD_LAMBDA_SINGLES", true);
     }
     if (name == "ADC" || options.read_globals()) {
         /*- MODULEDESCRIPTION Performs Algebraic-Diagrammatic Construction (ADC) propagator computations for excited
@@ -2555,7 +2559,7 @@ int read_options(const std::string &name, Options &options, bool suppress_printi
 
         /*- Wavefunction type !expert -*/
         options.add_str("WFN", "NONE",
-                        "CCSD CCSD_T CCSD_AT EOM_CCSD BCCD BCCD_T CC2 CC3 EOM_CC2 EOM_CC3 CCSD_MVD");
+                        "CCSD CCSD_T CCSD_AT EOM_CCSD BCCD BCCD_T BCCD_AT CC2 CC3 EOM_CC2 EOM_CC3 CCSD_MVD");
         /*- Reference wavefunction type -*/
         options.add_str("REFERENCE", "RHF", "RHF ROHF UHF");
         /*- Do use new triples? -*/

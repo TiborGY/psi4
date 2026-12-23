@@ -117,7 +117,7 @@ continuum model (PCM) in the PTE approximation [Cammi:2009:164104]_, see
 The following wavefunctions are currently recognized by |PSIfour| as arguments
 to functions like :py:func:`~psi4.driver.energy`: ``'ccsd'``, ``'ccsd(t)'``, ``'a-ccsd(t)'``, ``'cc2'``,
 ``'cc3'``, ``'bccd'`` (CCD with Brueckner orbitals), ``'bccd(t)'`` (CCD(T) with
-Brueckner orbitals), ``'eom-ccsd'``, ``'eom-cc2'`` (CC2 for excited states),
+Brueckner orbitals), ``'a-bccd(t)'`` (a-CCD(T) with Brueckner orbitals), ``'eom-ccsd'``, ``'eom-cc2'`` (CC2 for excited states),
 ``'eom-cc3'`` (CC3 for excited states).  Response properties can be obtained
 by calling the function :py:func:`~psi4.driver.properties` (instead of, for example, :py:func:`~psi4.driver.energy`,
 *e.g.*, ``properties('ccsd')``.  There are many sample
@@ -167,8 +167,42 @@ be seen at :ref:`other modules <table:managedmethods>`.
    +------------------+------------+-----------+-----------+---------------+-----------+
    | CCD(T)           | Brueckner  | Y         | ---       | n/a           | n/a       |
    +------------------+------------+-----------+-----------+---------------+-----------+
+   | A-CCD(T)         | Brueckner, | Y         | ---       | n/a           | n/a       |
+   |                  | RHF only   |           |           |               |           |
+   +------------------+------------+-----------+-----------+---------------+-----------+
 
 .. include:: autodoc_capabilities_ccenergy.rst
+
+.. _`sec:abccd`:
+
+Asymmetric Triples with Brueckner Orbitals
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The a-BCCD(T) method, also known as BCCD(T)\ :math:`_\Lambda`, BCCD(aT), and
+Lambda-BCCD(T), combines Brueckner orbitals with the asymmetric triples correction of
+a-CCSD(T). It is available for closed-shell molecules through ``energy('a-bccd(t)')``.
+Two variants exist, which differ in the treatment of the :math:`\lambda_1` amplitudes
+[Taube:2008:thesis]_:
+
+* By default, :math:`\lambda_1` and :math:`\lambda_2` make the BCCD Lagrangian stationary with
+  respect to orbital rotations and the :math:`t_2` amplitudes, respectively. This variant is called
+  B\ :math:`\Lambda`\ CCSD(T) in [Taube:2008:thesis]_. Because Brueckner orbitals, not :math:`t_1`
+  amplitudes, are the wave function parameters, this :math:`\lambda_1` equation is not the same as
+  that of CCSD.
+
+* If |cclambda__bccd_lambda_singles| is set to ``false``, :math:`\lambda_1` is zero. This variant
+  is called :math:`\Lambda`\ BCCD(T) in [Taube:2008:thesis]_ and is also known as
+  BCCD(T)\ :math:`_{\Lambda 2}`.
+
+Both variants set the same QCVariables, so take care when computing both in one input file.
+
+.. note:: The B\ :math:`\Lambda`\ CCSD(T) bond-breaking curve of hydrogen fluoride in
+   [Taube:2008:thesis]_ (Fig. 3-17) is not reproduced by the default variant, which deviates from it by up to
+   about 0.1 kcal/mol. It is reproduced by solving the CCSD :math:`\lambda` equations with Brueckner orbitals,
+   which can be done by passing the wavefunction of a converged BCCD computation to a-CCSD(T): ::
+
+      e, wfn = energy('bccd', return_wfn=True)
+      energy('a-ccsd(t)', ref_wfn=wfn)
 
 
 Basic Keywords

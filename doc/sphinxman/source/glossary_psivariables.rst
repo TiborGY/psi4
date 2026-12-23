@@ -57,6 +57,18 @@ PSI Variables by Alpha
 
    The coupled-cluster asymmetric perturbative triples correction [E_h].
 
+.. psivar:: A-B(T) CORRECTION ENERGY
+
+   The asymmetric perturbative triples correction [E_h] for coupled-cluster doubles with Brueckner orbitals.
+
+.. psivar:: A-BCCD(T) TOTAL ENERGY
+   A-BCCD(T) CORRELATION ENERGY
+
+   The total electronic energy [E_h] and correlation energy component [E_h]
+   for coupled-cluster doubles with Brueckner orbitals and asymmetric perturbative triples.
+   The correlation energy is relative to the Hartree--Fock energy, not to the energy of the
+   Brueckner determinant.
+
 .. psivar:: AAA (T) CORRECTION ENERGY
    AAB (T) CORRECTION ENERGY
    ABB (T) CORRECTION ENERGY

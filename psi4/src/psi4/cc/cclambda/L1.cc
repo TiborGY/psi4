@@ -45,6 +45,7 @@ namespace psi {
 namespace cclambda {
 
 void local_filter_T1(dpdfile2 *);
+void brueckner_L1();
 
 void L1_build(const struct L_Params& L_params) {
     dpdfile2 newLIA, newLia, LIA, Lia;
@@ -616,6 +617,9 @@ void L1_build(const struct L_Params& L_params) {
             global_dpd_->file2_close(&newLIA);
             global_dpd_->file2_close(&FME);
         }
+
+        /* Lambda1 is determined by stationarity w.r.t. orbital rotations, not T1 */
+        if (params.brueckner) brueckner_L1();
 
         global_dpd_->file2_init(&newLIA, PSIF_CC_LAMBDA, L_irr, 0, 1, "New LIA");
         global_dpd_->file2_copy(&newLIA, PSIF_CC_LAMBDA, "New LIA Increment");

@@ -76,6 +76,7 @@ void L_clean(const struct L_Params& pL_params);
 void zeta_norm(const struct L_Params& pL_params);
 void spinad_amps();
 void hbar_extra();
+void brueckner_hbar_extra();
 void ortho_Rs(struct L_Params *pL_params, int current_L);
 
 void cc2_L1_build(const struct L_Params& L_params);
@@ -182,6 +183,8 @@ double CCLambdaWavefunction::compute_energy() {
             cc2_hbar_extra();
         else
             hbar_extra();
+
+        if (params.brueckner && params.brueckner_singles) brueckner_hbar_extra();
     }
 
     /* CC3: Z-build */
@@ -212,6 +215,17 @@ double CCLambdaWavefunction::compute_energy() {
         denom(pL_params[i]);     /* uses L_params.cceom_energy for excited states */
         init_amps(pL_params[i]); /* uses denominators for initial zeta guess */
 
+        /* Lambda1 = 0 by definition in this case, so L1_build() is skipped below and "New LIA" is never updated */
+        const bool no_L1 = params.brueckner && !params.brueckner_singles;
+        if (no_L1) {
+            dpdfile2 L1;
+            for (const char *label : {"LIA", "Lia", "New LIA", "New Lia"}) {
+                global_dpd_->file2_init(&L1, PSIF_CC_LAMBDA, pL_params[i].irrep, 0, 1, label);
+                global_dpd_->file2_scm(&L1, 0.0);
+                global_dpd_->file2_close(&L1);
+            }
+        }
+
         outfile->Printf("\n\t          Solving Lambda Equations\n");
         outfile->Printf("\t          ------------------------\n");
         outfile->Printf("\tIter     PseudoEnergy or Norm         RMS  \n");
@@ -236,7 +250,7 @@ double CCLambdaWavefunction::compute_energy() {
 
             } else {
                 G_build(pL_params[i].irrep);
-                L1_build(pL_params[i]);
+                if (!no_L1) L1_build(pL_params[i]);
                 if (params.print & 2) status("L1 amplitudes", "outfile");
                 L2_build(pL_params[i]);
 
@@ -295,6 +309,8 @@ double CCLambdaWavefunction::compute_energy() {
                 gs_name = "CCSD";
             } else if (params.wfn == "CCSD_T") {
                 gs_name = "CCSD(T)";
+            } else if (params.wfn == "BCCD_AT") {
+                gs_name = "BCCD";
             } else {
                 throw PsiException("cclambda: unknown wfn", __FILE__, __LINE__);
             }
@@ -303,6 +319,7 @@ double CCLambdaWavefunction::compute_energy() {
             /*- Process::environment.globals["LEFT-RIGHT CC2 EIGENVECTOR OVERLAP"] -*/
             /*- Process::environment.globals["LEFT-RIGHT CCSD EIGENVECTOR OVERLAP"] -*/
             /*- Process::environment.globals["LEFT-RIGHT CCSD(T) EIGENVECTOR OVERLAP"] -*/
+            /*- Process::environment.globals["LEFT-RIGHT BCCD EIGENVECTOR OVERLAP"] -*/
             auto lambda_varname = "LEFT-RIGHT " + gs_name + " EIGENVECTOR OVERLAP";
             reference_wavefunction_->set_scalar_variable(lambda_varname, LR_overlap);
         }
@@ -328,7 +345,7 @@ double CCLambdaWavefunction::compute_energy() {
     cleanup();
     exit_io();
 
-    if ((options_.get_str("WFN") == "CCSD_AT")) {
+    if (params.wfn == "CCSD_AT" || params.wfn == "BCCD_AT") {
         // Run cctriples
         if (psi::cctriples::cctriples(reference_wavefunction_, options_) == Success) {
             energy_ = Process::environment.globals["CURRENT ENERGY"];

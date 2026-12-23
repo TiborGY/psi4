@@ -82,7 +82,7 @@ void get_moinfo(std::shared_ptr<Wavefunction> wfn, Options &options) {
 
     params.wfn = options.get_str("WFN");
     if (params.wfn != "CCSD" && params.wfn != "CCSD_T" && params.wfn != "CCSD_AT" && params.wfn != "BCCD" &&
-        params.wfn != "BCCD_T") {
+        params.wfn != "BCCD_T" && params.wfn != "BCCD_AT") {
         throw PsiException("Invalid value of input keyword WFN", __FILE__, __LINE__);
     }
 

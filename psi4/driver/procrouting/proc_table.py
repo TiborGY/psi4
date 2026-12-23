@@ -125,6 +125,10 @@ procedures = {
         'mrcc'          : proc.run_mrcc,  # interface to Kallay's MRCC program  # Aug 2022 deprecated
         'bccd'          : proc.run_bccd,
         'bccd(t)'       : proc.run_bccd,
+        'bccd(at)'      : proc.run_bccd,  # alias
+        'a-bccd(t)'     : proc.run_bccd,
+        'lambda-bccd(t)': proc.run_bccd,  # alias
+        'bccd(t)_l'     : proc.run_bccd,  # alias
         'eom-ccsd'      : proc.run_eom_cc,
         'eom-cc2'       : proc.run_eom_cc,
         'eom-cc3'       : proc.run_eom_cc,

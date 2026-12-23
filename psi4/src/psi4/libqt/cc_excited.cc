@@ -54,7 +54,8 @@ namespace psi {
 */
 int cc_excited(const char *wfn) {
     if (!strcmp(wfn, "CCSD") || !strcmp(wfn, "CCSD_T") || !strcmp(wfn, "BCCD") || !strcmp(wfn, "BCCD_T") ||
-        !strcmp(wfn, "CC2") || !strcmp(wfn, "CC3") || !strcmp(wfn, "CCSD_MVD") || !strcmp(wfn, "CCSD_AT")) {
+        !strcmp(wfn, "CC2") || !strcmp(wfn, "CC3") || !strcmp(wfn, "CCSD_MVD") || !strcmp(wfn, "CCSD_AT") ||
+        !strcmp(wfn, "BCCD_AT")) {
         return 0;
     } else if (!strcmp(wfn, "EOM_CCSD") || !strcmp(wfn, "EOM_CC2") || !strcmp(wfn, "EOM_CC3")) {
         return 1;

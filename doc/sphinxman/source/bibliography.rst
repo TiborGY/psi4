@@ -1145,3 +1145,8 @@ Bibliography
    J. H. Van Lenthe, R. Zwaans, H. J. J. Van Dam, and M. F. Guest,
    *J. Comput. Chem.* **27**, 926 (2006).
    https://doi.org/10.1002/jcc.20393
+
+.. [Taube:2008:thesis]
+   "Developments in Coupled-Cluster Theory Gradients and Potential Energy Surfaces",
+   A. G. Taube, Ph.D. dissertation,
+   University of Florida (2008).

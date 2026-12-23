@@ -1,0 +1,43 @@
+#! Both variants of a-BCCD(T) (aka BCCD(T)$_\Lambda$) for stretched H2O in a 6-31G** basis (fzc): with $\lambda_1$
+#! from the orbital response, and with $\lambda_1 = 0$
+
+molecule h2o {
+    0 1
+    o
+    h 1 1.6
+    h 1 1.6 2 103.0
+}
+
+set {
+    basis                         6-31g**
+    freeze_core                   true
+    scf_type                      pk
+    e_convergence                 10
+    d_convergence                 10
+    r_convergence                 9
+    brueckner_orbs_r_convergence  8
+}
+
+# Reference values are from an independent spin-orbital program that evaluates Eqs. 3-70 and 3-72 of
+# A. G. Taube, Ph.D. dissertation, University of Florida (2008).
+escf    = -75.7291476077  #TEST
+ebccd   = -76.0010694083  #TEST
+et      =  -0.0103354516  #TEST
+et_noL1 =  -0.0101851008  #TEST
+
+energy('a-bccd(t)')
+
+compare_values(escf, variable("SCF TOTAL ENERGY"), 8, "SCF energy")  #TEST
+compare_values(ebccd, variable("BCCD TOTAL ENERGY"), 8, "BCCD energy")  #TEST
+compare_values(et, variable("A-B(T) CORRECTION ENERGY"), 8, "a-BCCD(T) correction")  #TEST
+compare_values(ebccd + et, variable("A-BCCD(T) TOTAL ENERGY"), 8, "a-BCCD(T) energy")  #TEST
+compare_values(ebccd + et - escf, variable("A-BCCD(T) CORRELATION ENERGY"), 8, "a-BCCD(T) correlation energy")  #TEST
+compare_values(ebccd + et, variable("CURRENT ENERGY"), 8, "Current energy")  #TEST
+
+# Neglect the singles part of Lambda
+set cclambda bccd_lambda_singles false
+
+energy('a-bccd(t)')
+
+compare_values(et_noL1, variable("A-B(T) CORRECTION ENERGY"), 8, "a-BCCD(T) correction, Lambda1 = 0")  #TEST
+compare_values(ebccd + et_noL1, variable("A-BCCD(T) TOTAL ENERGY"), 8, "a-BCCD(T) energy, Lambda1 = 0")  #TEST

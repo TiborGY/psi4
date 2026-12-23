@@ -143,7 +143,7 @@ PsiReturnType cctriples(std::shared_ptr<Wavefunction> reference_wavefunction, Op
             reference_wavefunction->set_scalar_variable("(T) CORRECTION ENERGY", ET);
             reference_wavefunction->set_scalar_variable("CCSD(T) CORRELATION ENERGY", ET + moinfo.ecc);
             reference_wavefunction->set_scalar_variable("CCSD(T) TOTAL ENERGY", ET + moinfo.ecc + moinfo.eref);
-        } else if (params.wfn == "CCSD_AT") {
+        } else if (params.wfn == "CCSD_AT" || params.wfn == "BCCD_AT") {
             ET = EaT_RHF();
             outfile->Printf("    (aT) energy                                = %20.15f\n", ET);
             outfile->Printf("      * CCSD(aT) total energy                  = %20.15f\n",

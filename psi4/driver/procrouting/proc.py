@@ -3151,10 +3151,19 @@ def run_bccd(name, **kwargs):
     """
     dtl = docs_table_link("dummy", "ccenergy")
 
+    if name in ["bccd(at)", "lambda-bccd(t)", "bccd(t)_l"]:
+        core.print_out(f"""\nMethod "{name}" has been regularized to "a-bccd(t)" for QCVariables.""")
+        name = "a-bccd(t)"
+
     optstash = p4util.OptionsState(
         ['TRANSQT2', 'WFN'],
         ['CCSORT', 'WFN'],
-        ['CCENERGY', 'WFN'])
+        ['CCTRANSORT', 'WFN'],
+        ['CCTRANSORT', 'DELETE_TEI'],
+        ['CCENERGY', 'WFN'],
+        ['CCHBAR', 'WFN'],
+        ['CCLAMBDA', 'WFN'],
+        ['CCTRIPLES', 'WFN'])
 
     if name == 'bccd':
         core.set_local_option('TRANSQT2', 'WFN', 'BCCD')
@@ -3168,6 +3177,17 @@ def run_bccd(name, **kwargs):
         core.set_local_option('CCENERGY', 'WFN', 'BCCD_T')
         core.set_local_option('CCTRANSORT', 'WFN', 'BCCD_T')
         core.set_local_option('CCTRIPLES', 'WFN', 'BCCD_T')
+
+    elif name == 'a-bccd(t)':
+        if (reference := core.get_option('SCF', 'REFERENCE')) != 'RHF':
+            raise ValidationError(f"Method 'a-bccd(t)' is only available for REFERENCE RHF, not {reference}. See Capabilities Table at {dtl}")
+
+        core.set_local_option('TRANSQT2', 'WFN', 'BCCD_AT')
+        core.set_local_option('CCSORT', 'WFN', 'BCCD_AT')
+        core.set_local_option('CCENERGY', 'WFN', 'BCCD_AT')
+        core.set_local_option('CCTRANSORT', 'WFN', 'BCCD_AT')
+        core.set_local_option('CCHBAR', 'WFN', 'BCCD_AT')
+        core.set_local_option('CCLAMBDA', 'WFN', 'BCCD_AT')
     else:
         raise ValidationError("proc.py:run_bccd name %s not recognized" % name)
 
@@ -3253,19 +3273,35 @@ def run_bccd(name, **kwargs):
             ref_wfn.del_variable(pv)
             core.del_variable(pv)
 
+    elif name == 'a-bccd(t)':
+        # The orbitals are no longer changing, so the integrals and T amplitudes on disk are consistent.
+        core.cchbar(ref_wfn)
+        core.cclambda(ref_wfn)  # also runs cctriples
+        ref_wfn.set_variable("A-B(T) CORRECTION ENERGY", ref_wfn.variable("A-(T) CORRECTION ENERGY"))
+        ref_wfn.set_variable("A-BCCD(T) TOTAL ENERGY", ref_wfn.variable("A-CCSD(T) TOTAL ENERGY"))
+        ref_wfn.set_variable("A-BCCD(T) CORRELATION ENERGY", ref_wfn.variable("A-BCCD(T) TOTAL ENERGY") - ref_wfn.variable("SCF TOTAL ENERGY"))  # note != A-CCSD(T) CORRELATION ENERGY
+        ref_wfn.set_variable("CURRENT CORRELATION ENERGY", ref_wfn.variable("A-BCCD(T) CORRELATION ENERGY"))
+
+        for pv in ["A-(T) CORRECTION ENERGY", "A-CCSD(T) TOTAL ENERGY", "A-CCSD(T) CORRELATION ENERGY"]:
+            ref_wfn.del_variable(pv)
+            core.del_variable(pv)
+
     for pv in [
         "BCCD TOTAL ENERGY",
         "BCCD CORRELATION ENERGY",
         "B(T) CORRECTION ENERGY",
         "BCCD(T) TOTAL ENERGY",
         "BCCD(T) CORRELATION ENERGY",
+        "A-B(T) CORRECTION ENERGY",
+        "A-BCCD(T) TOTAL ENERGY",
+        "A-BCCD(T) CORRELATION ENERGY",
         "CURRENT CORRELATION ENERGY",
     ]:
         if ref_wfn.has_variable(pv):
             core.set_variable(pv, ref_wfn.variable(pv))
 
     # Notes
-    # * BCCD or BCCD(T) correlation energy is total energy of last Brueckner iteration minus HF energy of first Brueckner iteration
+    # * BCCD, BCCD(T), or a-BCCD(T) correlation energy is total energy of last Brueckner iteration minus HF energy of first Brueckner iteration
 
     optstash.restore()
     return ref_wfn

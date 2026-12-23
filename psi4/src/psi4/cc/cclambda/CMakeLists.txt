@@ -21,6 +21,7 @@ target_sources(cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WijmbL2.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WijmnL2.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WmbejL2.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/brueckner_L1.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/c_clean.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/cache.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/cc2_Gai.cc

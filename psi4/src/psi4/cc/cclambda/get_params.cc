@@ -63,6 +63,9 @@ void CCLambdaWavefunction::get_params(Options &options) {
     params.wfn = options.get_str("WFN");
     excited_method = cc_excited(params.wfn);
 
+    params.brueckner = (params.wfn == "BCCD_AT");
+    params.brueckner_singles = options.get_bool("BCCD_LAMBDA_SINGLES");
+
     if (params.wfn == "CC2" || params.wfn == "EOM_CC2") {
         psio_read_entry(PSIF_CC_INFO, "CC2 Energy", (char *)&(moinfo.ecc), sizeof(double));
         outfile->Printf("\tCC2 energy          (CC_INFO) = %20.15f\n", moinfo.ecc);
@@ -428,6 +431,7 @@ void CCLambdaWavefunction::get_params(Options &options) {
     outfile->Printf("\tDIIS              =     %s\n", params.diis ? "Yes" : "No");
     outfile->Printf("\tAO Basis          =     %s\n", params.aobasis ? "Yes" : "No");
     outfile->Printf("\tABCD              =     %s\n", params.abcd.c_str());
+    if (params.brueckner) outfile->Printf("\tBrueckner Lambda1 =     %s\n", params.brueckner_singles ? "Yes" : "No");
     outfile->Printf("\tLocal CC          =     %s\n", params.local ? "Yes" : "No");
     if (params.local) {
         outfile->Printf("\tLocal Cutoff      = %3.1e\n", local.cutoff);

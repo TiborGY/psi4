@@ -62,6 +62,8 @@ struct Params {
     int all;    /* find Ls for all excited states plus ground state */
     int ground; /* find L for only ground state */
     int num_amps;
+    bool brueckner;         /* are the orbitals determined by the Brueckner condition? */
+    bool brueckner_singles; /* keep Lambda1 for Brueckner orbitals? */
 };
 
 struct L_Params {

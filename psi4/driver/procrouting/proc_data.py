@@ -99,6 +99,7 @@ method_governing_type_keywords = {
         "ccsd(t)"      : "cc_type",
         "a-ccsd(t)"    : "cc_type",
         "bccd(t)"      : "cc_type",
+        "a-bccd(t)"    : "cc_type",
         "cc3"          : "cc_type",
         "ccenergy"     : "cc_type",
 

@@ -61,7 +61,7 @@ void CCEnergyWavefunction::get_params(Options &options) {
 
     if (params_.wfn == "NONE") throw PsiException("Invalid value of input keyword WFN", __FILE__, __LINE__);
 
-    if (params_.wfn == "BCCD" || params_.wfn == "BCCD_T")
+    if (params_.wfn == "BCCD" || params_.wfn == "BCCD_T" || params_.wfn == "BCCD_AT")
         params_.brueckner = 1;
     else
         params_.brueckner = 0;

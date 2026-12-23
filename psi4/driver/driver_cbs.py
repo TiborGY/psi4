@@ -496,6 +496,12 @@ def return_energy_components():
                             'mp2': 'MP2 TOTAL ENERGY',
                            'ccsd': 'CCSD TOTAL ENERGY',
                         'bccd(t)': 'CCSD(T) TOTAL ENERGY'}
+    VARH['a-bccd(t)'] = {
+                             'hf': 'HF TOTAL ENERGY',
+                            'mp2': 'MP2 TOTAL ENERGY',
+                           'ccsd': 'CCSD TOTAL ENERGY',
+                           'bccd': 'BCCD TOTAL ENERGY',
+                      'a-bccd(t)': 'A-BCCD(T) TOTAL ENERGY'}
     VARH['cisd'] = {
                              'hf': 'HF TOTAL ENERGY',
                            'cisd': 'CISD TOTAL ENERGY'}
@@ -789,6 +795,7 @@ def cbs(func, label, **kwargs):
            * ccsd(t)
            * fno-ccsd(t)
            * bccd(t)
+           * a-bccd(t)
            * cisd
            * cisdt
            * cisdtq
