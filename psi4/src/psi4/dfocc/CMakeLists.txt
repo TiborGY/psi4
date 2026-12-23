@@ -79,6 +79,7 @@ list(APPEND sources
   mp3_W_intr.cc
   mp3_pdm_3index_intr.cc
   occ_iterations.cc
+  occd_amps.cc
   olccd_tpdm.cc
   oremp_tpdm.cc
   omp2_opdm.cc

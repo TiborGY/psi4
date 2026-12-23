@@ -107,6 +107,7 @@ method_governing_type_keywords = {
         "omp3"         : "mp_type",
         "oremp2"       : "cc_type",
         "olccd"        : "cc_type",
+        "occd"         : "cc_type",
 
         "fno-mp3"      : "mp_type",  # default more complex than read_options
         "fno-mp4(sdq)" : "mp_type",

@@ -98,6 +98,7 @@ void DFOCC::ccd_t2_amps() {
         Tau->subtract(t2);
         t2->copy(Tnew);
         Tnew.reset();
+        if (orb_opt_ == "TRUE") Tau->write_symm(psio_, PSIF_DFOCC_AMPS);  // for the coupled DIIS in oo_diis
 
         // DIIS
         RT2 = std::make_shared<Matrix>("RT2", naoccA * navirA, naoccA * navirA);

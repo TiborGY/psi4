@@ -1355,6 +1355,18 @@ PSI Variables by Alpha
    .. math:: E_{NN} = \sum_{i, j<i}^{N_{atom}}\frac{Z_i Z_j}{|\mathbf{R}_i - \mathbf{R}_j|}
       :label: ENN
 
+.. psivar:: OCCD TOTAL ENERGY
+   OCCD CORRELATION ENERGY
+
+   The total electronic energy [E_h] and correlation energy component [E_h]
+   for the orbital-optimized coupled cluster doubles level of theory.
+
+.. psivar:: OCCD REFERENCE CORRECTION ENERGY
+
+   The difference [E_h] between the single-determinant energy of the final and
+   initial orbitals for the orbital-optimized coupled cluster doubles level of
+   theory.
+
 .. psivar:: OCEPA(0) TOTAL ENERGY
    OCEPA(0) CORRELATION ENERGY
 

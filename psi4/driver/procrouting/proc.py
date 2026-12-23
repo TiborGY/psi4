@@ -1232,6 +1232,34 @@ def select_ccd_gradient(name, **kwargs):
         return func(name, **kwargs)
 
 
+def select_occd(name, **kwargs):
+    """Function selecting the algorithm for an OCCD energy call
+    and directing to specified or best-performance default modules.
+
+    """
+    reference = core.get_option("SCF", "REFERENCE")
+    type_var, _, mtd_type = method_algorithm_type(name)
+    module = core.get_global_option("QC_MODULE")
+
+    func = None
+    if reference in ["RHF"]:
+        if mtd_type == "CONV":
+            if module in [""]:
+                core.print_out("""\nThis method is not available with conventional integrals. Add "set """
+                               """cc_type df" to input to access this method.\n""")
+        elif mtd_type == "DF":
+            if module in ["", "OCC"]:
+                func = run_dfocc
+
+    if func is None:
+        raise ManagedMethodError([__name__, name, type_var, mtd_type, reference, module])
+
+    if kwargs.pop('probe', False):
+        return
+    else:
+        return func(name, **kwargs)
+
+
 def select_cc2(name, **kwargs):
     """Function selecting the algorithm for a CC2 energy call
     and directing to specified or best-performance default modules.
@@ -2279,6 +2307,7 @@ def run_dfocc(name, **kwargs):
          "olccd":     {"wfn_type": "DF-OLCCD",    "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
 
            "ccd":     {"wfn_type": "DF-CCD",      "orb_opt": "FALSE", "nat_orbs": "FALSE",},  # changes to DF-OCCD
+          "occd":     {"wfn_type": "DF-OCCD",     "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
 
            "ccsd":    {"wfn_type": "DF-CCSD",     "orb_opt": "FALSE", "nat_orbs": "FALSE",},
 

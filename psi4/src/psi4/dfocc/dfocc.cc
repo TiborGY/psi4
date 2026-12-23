@@ -280,6 +280,8 @@ void DFOCC::title() {
         outfile->Printf("                     DF-OLCCD (DF-OO-LCCD)   \n");
     else if (wfn_type_ == "DF-OLCCD" && orb_opt_ == "FALSE" && do_cd == "FALSE")
         outfile->Printf("                       DF-LCCD   \n");
+    else if (wfn_type_ == "DF-OCCD" && orb_opt_ == "TRUE" && do_cd == "FALSE")
+        outfile->Printf("                     DF-OCCD (DF-OO-CCD)   \n");
     else if (wfn_type_ == "DF-OMP2.5" && orb_opt_ == "TRUE" && do_cd == "FALSE")
         outfile->Printf("                    DF-OMP2.5 (DF-OO-MP2.5)   \n");
     else if (wfn_type_ == "DF-OMP2.5" && orb_opt_ == "FALSE" && do_cd == "FALSE")
@@ -461,6 +463,8 @@ double DFOCC::compute_energy() {
         oremp_manager();
     else if (wfn_type_ == "DF-OREMP" && orb_opt_ == "FALSE" && do_cd == "FALSE")
         remp_manager();
+    else if (wfn_type_ == "DF-OCCD" && orb_opt_ == "TRUE" && do_cd == "FALSE")
+        occd_manager();
     else if (wfn_type_ == "DF-OMP2" && orb_opt_ == "TRUE" && do_cd == "TRUE")
         cd_omp2_manager();
     else if (wfn_type_ == "DF-OMP2" && orb_opt_ == "FALSE" && do_cd == "TRUE")
@@ -514,6 +518,8 @@ double DFOCC::compute_energy() {
         Etotal = ElccdL;
     else if (wfn_type_ == "DF-OREMP")
         Etotal = ElccdL;        //CSB this might need adjustment // FIXME (behnle#1#14.06.2021): maybe replace by an own variable
+    else if (wfn_type_ == "DF-OCCD")
+        Etotal = EccdL;
     else if (wfn_type_ == "QCHF")
         Etotal = Eref;
 

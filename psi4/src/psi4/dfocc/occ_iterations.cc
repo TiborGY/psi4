@@ -55,6 +55,8 @@ void DFOCC::occ_iterations() {
         outfile->Printf(" ================ Performing DF-OLCCD iterations... =========================== \n");
     else if (wfn_type_ == "DF-OREMP" && do_cd == "FALSE")
         outfile->Printf(" ================ Performing DF-OREMP iterations... =========================== \n");
+    else if (wfn_type_ == "DF-OCCD" && do_cd == "FALSE")
+        outfile->Printf(" ================ Performing DF-OCCD iterations... ============================ \n");
     else if (wfn_type_ == "DF-OMP2" && do_cd == "TRUE")
         outfile->Printf(" ================ Performing CD-OMP2 iterations... ============================ \n");
     else if (wfn_type_ == "DF-OMP3" && do_cd == "TRUE")
@@ -76,6 +78,8 @@ void DFOCC::occ_iterations() {
         outfile->Printf("\t            Minimizing DF-LCCD-L Functional \n");
     else if (wfn_type_ == "DF-OREMP" && do_cd == "FALSE")
         outfile->Printf("\t            Minimizing DF-REMP-L Functional \n");
+    else if (wfn_type_ == "DF-OCCD" && do_cd == "FALSE")
+        outfile->Printf("\t            Minimizing DF-CCD-L Functional \n");
     else if (wfn_type_ == "DF-OMP2" && do_cd == "TRUE")
         outfile->Printf("\t            Minimizing CD-MP2-L Functional \n");
     else if (wfn_type_ == "DF-OMP3" && do_cd == "TRUE")
@@ -134,6 +138,11 @@ void DFOCC::occ_iterations() {
           orbitalDIIS->set_vector_size(kappa_barA_.get(), T2.get(), T2.get());
       outfile->Printf("\tsuccessfully set the guess vectors...\n");
           T2.reset();
+        }
+        else if (wfn_type_ == "DF-OCCD") {
+          auto T2 = std::make_shared<Matrix>("T2", naoccA * navirA, naoccA * navirA);  // T2 and L2 share the same prototype
+          orbitalDIIS->set_error_vector_size(kappa_barA_.get(), T2.get(), T2.get());
+          orbitalDIIS->set_vector_size(kappa_barA_.get(), T2.get(), T2.get());
         }
 //        else if (wfn_type_ == "DF-OLCCD" ||  wfn_type_ == "DF-OREMP"){
 //         // still to come; PROBABLY IDENTICAL TO OMP2 -> save code...
@@ -266,6 +275,9 @@ void DFOCC::occ_iterations() {
             timer_off("T2");
         }
 
+        else if (wfn_type_ == "DF-OCCD")
+            occd_amps();
+
         //==========================================================================================
         //========================= PDMs ===========================================================
         //==========================================================================================
@@ -296,6 +308,9 @@ void DFOCC::occ_iterations() {
             sep_tpdm_cc();
         }
 
+        else if (wfn_type_ == "DF-OCCD")
+            occd_pdms();
+
         //==========================================================================================
         //========================= GFM ============================================================
         //==========================================================================================
@@ -321,7 +336,7 @@ void DFOCC::occ_iterations() {
             mp2l_energy();
         else if (wfn_type_ == "DF-OMP3" || wfn_type_ == "DF-OMP2.5")
             mp3l_energy();
-        else if (wfn_type_ == "DF-OLCCD" || wfn_type_ == "DF-OREMP")
+        else if (wfn_type_ == "DF-OLCCD" || wfn_type_ == "DF-OREMP" || wfn_type_ == "DF-OCCD")
             lccdl_energy();
 
         //==========================================================================================
@@ -352,6 +367,9 @@ void DFOCC::occ_iterations() {
             rms_t2 = MAX0(rms_t2, rms_t2AB);
         }
 
+        // OCCD: report the larger one of the T2 and L2 residuals
+        if (wfn_type_ == "DF-OCCD") rms_t2 = MAX0(rms_t2, rms_l2);
+
         if (wfn_type_ == "DF-OMP2") {
             outfile->Printf(" %3d     %12.10f  %12.2e   %12.2e     %12.2e    %12.2e \n", itr_occ, Emp2L, DE, rms_wog,
                             biggest_mograd, rms_t2);
@@ -360,6 +378,9 @@ void DFOCC::occ_iterations() {
                             biggest_mograd, rms_t2);
         } else if (wfn_type_ == "DF-OLCCD" || wfn_type_ == "DF-OREMP") {
             outfile->Printf(" %3d     %12.10f  %12.2e   %12.2e     %12.2e    %12.2e \n", itr_occ, ElccdL, DE, rms_wog,
+                            biggest_mograd, rms_t2);
+        } else if (wfn_type_ == "DF-OCCD") {
+            outfile->Printf(" %3d     %12.10f  %12.2e   %12.2e     %12.2e    %12.2e \n", itr_occ, EccdL, DE, rms_wog,
                             biggest_mograd, rms_t2);
         }
 
@@ -375,7 +396,8 @@ void DFOCC::occ_iterations() {
             throw PSIEXCEPTION("DF-OCC iterations are diverging");
         }
 
-    } while (rms_wog >= tol_grad || biggest_mograd >= mograd_max || std::fabs(DE) >= tol_Eod || std::fabs(last_rms_wog - rms_wog) >= 10 * tol_Eod);
+    } while (rms_wog >= tol_grad || biggest_mograd >= mograd_max || std::fabs(DE) >= tol_Eod || std::fabs(last_rms_wog - rms_wog) >= 10 * tol_Eod ||
+             (wfn_type_ == "DF-OCCD" && rms_t2 >= tol_t2));
 
     if (conver == 1) {
         mo_optimized = 1;
@@ -391,6 +413,8 @@ void DFOCC::occ_iterations() {
             outfile->Printf(" ======================== DF-OLCCD ITERATIONS ARE CONVERGED =================== \n");
         else if (wfn_type_ == "DF-OREMP")
             outfile->Printf(" ======================== DF-OREMP ITERATIONS ARE CONVERGED =================== \n");
+        else if (wfn_type_ == "DF-OCCD")
+            outfile->Printf(" ======================== DF-OCCD ITERATIONS ARE CONVERGED ==================== \n");
         outfile->Printf(" ============================================================================== \n");
 
     }
@@ -410,6 +434,9 @@ void DFOCC::occ_iterations() {
                             mo_maxiter);
         else if (wfn_type_ == "DF-OREMP")
             outfile->Printf("\n ======================== DF-OREMP IS NOT CONVERGED IN %2d ITERATIONS ========= \n",
+                            mo_maxiter);
+        else if (wfn_type_ == "DF-OCCD")
+            outfile->Printf("\n ======================== DF-OCCD IS NOT CONVERGED IN %2d ITERATIONS ========== \n",
                             mo_maxiter);
 
         throw PSIEXCEPTION("DF-OCC iterations did not converge");
@@ -519,6 +546,31 @@ void DFOCC::oo_diis() {
           orbitalDIIS->extrapolate(kappa_barA_vec.get(), T1.get());
           t1->set2(T1);
           t1->write_symm(psio_, PSIF_DFOCC_AMPS);
+          for (int i=0; i<nidpA; i++ ){kappa_barA->set(i,kappa_barA_vec->get(i));}
+        }
+      }
+      else if (wfn_type_ == "DF-OCCD") {
+        // amplitudes and residuals of T2 and L2
+        auto to_mat = [&](const std::string& name) {
+            auto T = std::make_shared<Tensor2d>(name, naoccA, navirA, naoccA, navirA);
+            T->read_symm(psio_, PSIF_DFOCC_AMPS);
+            auto M = std::make_shared<Matrix>(name, naoccA * navirA, naoccA * navirA);
+            T->to_matrix(M);
+            return M;
+        };
+        auto from_mat = [&](const std::string& name, const SharedMatrix& M) {
+            auto T = std::make_shared<Tensor2d>(name, naoccA, navirA, naoccA, navirA);
+            T->set2(M);
+            T->write_symm(psio_, PSIF_DFOCC_AMPS);
+        };
+        auto T2 = to_mat("T2 (IA|JB)");
+        auto L2 = to_mat("L2 (IA|JB)");
+        orbitalDIIS->add_entry(wogA_vec.get(), to_mat("RT2 (IA|JB)").get(), to_mat("RL2 (IA|JB)").get(),
+                               kappa_barA_vec.get(), T2.get(), L2.get());
+        if (orbitalDIIS->subspace_size() >= cc_mindiis_) {
+          orbitalDIIS->extrapolate(kappa_barA_vec.get(), T2.get(), L2.get());
+          from_mat("T2 (IA|JB)", T2);
+          from_mat("L2 (IA|JB)", L2);
           for (int i=0; i<nidpA; i++ ){kappa_barA->set(i,kappa_barA_vec->get(i));}
         }
       }

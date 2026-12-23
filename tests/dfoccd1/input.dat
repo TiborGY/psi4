@@ -1,0 +1,31 @@
+#! DF-OCCD cc-pVDZ energy for the H2O molecule.
+
+# Reference energies from a spin-orbital code that minimizes the DF-CCD energy with respect to orbital rotations. #TEST
+refnuc      =   9.18738642147759 #TEST
+refscf      = -76.02674017997 #TEST
+refref      =   0.00065185344 #TEST
+refoccd     = -76.23813476725 #TEST
+
+molecule h2o {
+0 1
+o
+h 1 0.958
+h 1 0.958 2 104.4776 
+}
+
+set {
+  basis cc-pvdz
+  df_basis_scf cc-pvdz-jkfit
+  df_basis_cc cc-pvdz-ri
+  scf_type df
+  guess sad
+  freeze_core true
+  cc_type df
+}
+energy('occd')
+
+compare_values(refnuc, variable("NUCLEAR REPULSION ENERGY"), 6, "Nuclear Repulsion Energy (a.u.)");  #TEST
+compare_values(refscf, variable("SCF TOTAL ENERGY"), 6, "DF-HF Energy (a.u.)");                        #TEST
+compare_values(refref, variable("OCCD REFERENCE CORRECTION ENERGY"), 6, "DF-OCCD Reference Correction Energy (a.u.)");  #TEST
+compare_values(refoccd, variable("OCCD TOTAL ENERGY"), 6, "DF-OCCD Total Energy (a.u.)");              #TEST
+
