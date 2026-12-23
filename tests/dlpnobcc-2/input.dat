@@ -1,0 +1,104 @@
+#! Lambda1 of DLPNO-BCCD for stretched HF without local approximations: DLPNO-BCCD(T)_L energies with and without
+#! Lambda1, and the DLPNO-BCCD dipole moment, which is compared with a finite-field derivative of the energy
+
+memory 1 GB
+
+set {
+    freeze_core                   true
+    guess                         sad
+    e_convergence                 1.0e-10
+    d_convergence                 1.0e-10
+    r_convergence                 1.0e-9
+    brueckner_orbs_r_convergence  1.0e-8
+
+    # No local approximations, as in dlpnobcc-1
+    t_cut_pno                     0.0
+    t_cut_pno_mp2                 0.0
+    t_cut_do                      0.0
+    t_cut_do_pre                  0.0
+    t_cut_do_ij                   0.0
+    t_cut_do_uv                   0.0
+    t_cut_mkn                     0.0
+    t_cut_pairs                   0.0
+    t_cut_pairs_mp2               0.0
+    t_cut_pre                     0.0
+    t_cut_clmo                    0.0
+    t_cut_cpao                    0.0
+    f_cut                         0.0
+    dlpno_ao_ints_tol             1.0e-14
+    t_cut_tno                     0.0
+    t_cut_tno_pre                 0.0
+    t_cut_do_triples              0.0
+    t_cut_do_triples_pre          0.0
+    t_cut_mkn_triples             0.0
+    t_cut_mkn_triples_pre         0.0
+    t_cut_triples_weak            0.0
+    f_cut_t                       0.0
+    t_cut_iter                    0.0
+    dlpno_toggle_memory           false
+}
+
+# ==> Energies <==
+
+# Reference values are from an independent NumPy program that uses the same density-fitted integrals. The equations of
+# that program were verified against operator algebra in the full space of determinants.
+ebccd   = -100.0298597834  #TEST
+et      =   -0.0076109863  #TEST
+et_noL1 =   -0.0074238347  #TEST
+
+molecule hf {
+0 1
+H
+F 1 1.8
+symmetry c1
+}
+
+set basis 6-31g**
+set scf_type direct
+
+energy('dlpno-bccd(t)_l')
+
+compare_values(ebccd, variable("BCCD TOTAL ENERGY"), 7, "DLPNO-BCCD energy")                      #TEST
+compare_values(et, variable("A-(T) CORRECTION ENERGY"), 7, "DLPNO-BCCD(T)_L correction")          #TEST
+clean()
+
+set dlpno_brueckner_lambda1 false
+
+energy('dlpno-bccd(t)_l')
+
+compare_values(et_noL1, variable("A-(T) CORRECTION ENERGY"), 7,
+               "DLPNO-BCCD(T)_L correction, Lambda1 = 0")                                         #TEST
+clean()
+
+# ==> Dipole moment <==
+
+# The density is the derivative of the BCCD energy only if Lambda1 includes the response of the Brueckner orbitals. The
+# SCF and the correlation treatment have to use the same auxiliary basis set for this comparison.
+molecule hf_dipole {
+0 1
+H
+F 1 1.3
+symmetry c1
+}
+
+set basis cc-pvdz
+set freeze_core false
+set scf_type df
+set df_basis_scf cc-pvtz-jkfit
+set df_basis_cc cc-pvtz-jkfit
+set dlpno_brueckner_lambda1 true
+
+e, wfn = properties('dlpno-bccd', properties=['dipole'], return_wfn=True)
+dipole = wfn.array_variable("DLPNO-BCCD DIPOLE").to_array().ravel()
+clean()
+
+set perturb_h true
+set perturb_with dipole
+energies = []
+for field in [5.0e-4, -5.0e-4]:
+    set perturb_dipole [0, 0, $field]
+    energies.append(energy('dlpno-bccd'))
+    clean()
+
+compare_values((energies[0] - energies[1]) / 1.0e-3, dipole[2], 5,
+               "DLPNO-BCCD dipole moment vs. finite field")                                       #TEST

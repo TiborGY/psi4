@@ -72,7 +72,7 @@ namespace dlpno {
  * row a and flattened column (b * nvirtual + c).
  */
 
-void DLPNOCCSD::estimate_lambda_memory() {
+void DLPNOCCSD::estimate_lambda_memory(bool orbital_response) {
 
     int n_lmo_pairs = ij_to_i_j_.size();
 
@@ -160,14 +160,26 @@ void DLPNOCCSD::estimate_lambda_memory() {
         K_mbij_bar_size += nlmo_ij * n_pno_[ij];
     } // end ij
 
+    // Pair intermediates V, Z, and G of add_brueckner_L_ia()
+    size_t response_size = 0;
+    if (orbital_response) {
+#pragma omp parallel for schedule(dynamic, 1) reduction(+ : response_size)
+        for (int ij = 0; ij < n_lmo_pairs; ++ij) {
+            response_size += 3 * n_pno_[ij] * n_pno_[ij];
+        } // end ij
+    }
+
     // 1 GB = 1000^3 = 10^9 Bytes
     const double DOUBLES_TO_GB = pow(10.0, -9) * sizeof(double);
-    size_t total_size = delta_imae_size + K_maef_dt_size + K_eimn_dt_size + 2 * M_kace_bar_size + 2 * M_mkic_bar_size + F_knia_hat_size + L_ieab_bar_size + K_mbij_bar_size;
+    size_t total_size = delta_imae_size + K_maef_dt_size + K_eimn_dt_size + 2 * M_kace_bar_size + 2 * M_mkic_bar_size + F_knia_hat_size + L_ieab_bar_size + K_mbij_bar_size + response_size;
 
     outfile->Printf("     delta_{im}^{a_{ii} e_{mm}}   : %8.3f [GB]\n", delta_imae_size * DOUBLES_TO_GB);
     outfile->Printf("    (a_{ii}, b_{ij}, c_{ij})-like : %8.3f [GB]\n", (K_maef_dt_size + 2 * M_kace_bar_size + L_ieab_bar_size) * DOUBLES_TO_GB);
     outfile->Printf("    (k_{ij}, a_{ij})-like         : %8.3f [GB]\n", (K_eimn_dt_size + 2 * M_mkic_bar_size + K_mbij_bar_size) * DOUBLES_TO_GB);
     outfile->Printf("    F_knia_hat                    : %8.3f [GB]\n", F_knia_hat_size * DOUBLES_TO_GB);
+    if (orbital_response) {
+        outfile->Printf("    Orbital response              : %8.3f [GB]\n", response_size * DOUBLES_TO_GB);
+    }
     outfile->Printf("    Total Memory Required         : %8.3f [GB]\n\n", total_size * DOUBLES_TO_GB);
 
 } // end function
@@ -1593,16 +1605,18 @@ void DLPNOCCSD::reset_lambda_state() {
     }
 }
 
-void DLPNOCCSD::solve_lambda(bool include_singles) {
+void DLPNOCCSD::solve_lambda(bool include_singles, bool orbital_response) {
 
     // Solve dL_CCSD/dT = 0 for the left amplitudes after the right-hand CCSD
-    // amplitudes have converged. For converged Brueckner orbitals, Lambda1 is
-    // omitted because the orbital stationarity condition replaces the singles
-    // equation; canonical/reference-orbital and property calculations include it.
+    // amplitudes have converged. For converged Brueckner orbitals, orbital
+    // rotations take the place of T1, so that Lambda1 also requires the terms
+    // in brueckner_lambda.cc (orbital_response). Without include_singles,
+    // Lambda1 is zero, which gives DLPNO-BCCD(T)_L2.
 
     reset_lambda_state();
-    estimate_lambda_memory();
+    estimate_lambda_memory(orbital_response);
     compute_lambda_intermediates();
+    if (orbital_response) add_brueckner_delta_imae();
 
     int n_lmo_pairs = ij_to_i_j_.size();
     int naocc = nalpha_ - nfrzc();
@@ -1615,7 +1629,10 @@ void DLPNOCCSD::solve_lambda(bool include_singles) {
 
     outfile->Printf("\n  ==> Lambda DLPNO-CCSD <==\n\n");
     outfile->Printf("    E_CONVERGENCE = %.2e\n", options_.get_double("E_CONVERGENCE"));
-    outfile->Printf("    R_CONVERGENCE = %.2e\n\n", options_.get_double("R_CONVERGENCE"));
+    outfile->Printf("    R_CONVERGENCE = %.2e\n", options_.get_double("R_CONVERGENCE"));
+    outfile->Printf("    Lambda1 from  = %s\n\n", !include_singles    ? "none (set to zero)"
+                                                   : orbital_response ? "stationarity w.r.t. orbital rotations (BCCD)"
+                                                                      : "stationarity w.r.t. T1 (CCSD)");
     outfile->Printf("                            Corr. Energy    Delta E     Max L1     Max L2     Time (s)\n");
 
     // => Initialize Residuals and Amplitudes <= //
@@ -1717,6 +1734,7 @@ void DLPNOCCSD::solve_lambda(bool include_singles) {
 
             // Lambda-singles residual (Toth Eqs. 58 and 67--72).
             compute_L_ia(L_ia, L_ia_buffer);
+            if (orbital_response) add_brueckner_L_ia(L_ia, L_ia_buffer);
 
             // Track the largest occupied-domain RMS as the Lambda1 metric.
 #pragma omp parallel for schedule(dynamic, 1)

@@ -837,3 +837,8 @@ Bibliography
    E. Aprà, E. J. Bylaska, W. A. de Jong, et. al.,
    *J. Chem. Phys.* **152**, 184102 (2020)
    https://doi.org/10.1063/5.0004997
+
+.. [Taube:2008:thesis]
+   "Developments in Coupled-Cluster Theory Gradients and Potential Energy Surfaces",
+   A. G. Taube, Ph.D. dissertation,
+   University of Florida (2008).

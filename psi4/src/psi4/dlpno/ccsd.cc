@@ -3095,9 +3095,10 @@ void DLPNOCCSD::post_ccsd_correction(DLPNOCCSDPhase phase) {
     // triples override; here Lambda is solved only for a requested final result.
     if (!lambda_requested_ || phase == DLPNOCCSDPhase::InitialBrueckner) return;
 
-    // This is kept for backwards compatibility with our DLPNO-BCCD(T)L2 method
-    bool compute_lambda1 = !brueckner_orbs_ || options_.get_bool("DLPNO_BRUECKNER_LAMBDA1");
-    solve_lambda(compute_lambda1);
+    // With Brueckner orbitals, Lambda1 is determined by orbital rotations instead of
+    // T1. It is optional in order to support our DLPNO-BCCD(T)_L2 method.
+    const bool compute_lambda1 = !brueckner_orbs_ || options_.get_bool("DLPNO_BRUECKNER_LAMBDA1");
+    solve_lambda(compute_lambda1, brueckner_orbs_ && compute_lambda1);
     if (onepdm_requested_) compute_ao_opdm();
 }
 

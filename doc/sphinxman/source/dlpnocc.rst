@@ -123,6 +123,13 @@ DLPNO-CCSD(T)\ :sub:`L` result at macroiteration zero, then reevaluates the
 requested correction after the Brueckner orbitals converge. The initial results
 are retained in PSI variables whose names begin with ``INITIAL DLPNO-``.
 
+The :math:`\Lambda` equations of DLPNO-BCCD differ from those of DLPNO-CCSD. Orbital rotations take the place of
+the singles amplitudes as wave function parameters, so :math:`\lambda_1` is determined by requiring that the BCCD
+Lagrangian be stationary with respect to orbital rotations, not to :math:`t_1` [Taube:2008:thesis]_. If
+|dlpno__dlpno_brueckner_lambda1| is set to ``false``, :math:`\lambda_1` is zero instead. This gives the variant
+known as DLPNO-BCCD(T)\ :math:`_{\Lambda 2}`, but should not be used for properties. Both variants set the same PSI
+variables.
+
 One-electron properties are requested through the standard properties driver,
 for example::
 

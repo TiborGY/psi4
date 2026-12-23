@@ -519,7 +519,7 @@ class PSI_API DLPNOCCSD : public DLPNO {
     /// Clear Lambda quantities that became stale after an orbital update.
     void reset_lambda_state();
     /// Estimate the incremental memory required by the Lambda equations.
-    void estimate_lambda_memory();
+    void estimate_lambda_memory(bool orbital_response);
     /// Compute occupied-occupied and virtual-virtual Lambda density intermediates (Toth Eqs. 53--54).
     void form_goo();
     /// Compute intermediates required by the Lambda equations.
@@ -530,8 +530,13 @@ class PSI_API DLPNOCCSD : public DLPNO {
     void compute_L_iajb(std::vector<SharedMatrix>& L_iajb, std::vector<SharedMatrix>& Ln_iajb);
     /// Compute the occupied-space Lambda contraction (Toth Eq. 81).
     std::vector<SharedMatrix> compute_alpha_ijkl();
-    /// Solve the Lambda equations for the current converged right-hand CCSD state.
-    void solve_lambda(bool include_singles);
+    /// Add the orbital-response terms of Brueckner CCD that are linear in Lambda1 to delta_imae_tilde_.
+    void add_brueckner_delta_imae();
+    /// Add all other orbital-response terms of Brueckner CCD to the Lambda singles residual.
+    void add_brueckner_L_ia(std::vector<SharedMatrix>& L_ia, std::vector<std::vector<SharedMatrix>>& L_ia_buffer);
+    /// Solve the Lambda equations for the current converged right-hand CCSD state. If orbital_response is true, Lambda1
+    /// makes the energy stationary with respect to orbital rotations (Brueckner CCD) instead of T1 (CCSD).
+    void solve_lambda(bool include_singles, bool orbital_response = false);
     /// Form local blocks of the unrelaxed correlated one-particle density matrix (Toth Eqs. A2--A5).
     void compute_opdm();
     /// Assemble and publish the spin-summed AO one-particle density for OEProp.
