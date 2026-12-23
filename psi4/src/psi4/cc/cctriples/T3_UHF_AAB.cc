@@ -98,6 +98,9 @@
 **   double omega: constant to add to denominators - needed for
 **   CC3 EOM
 **
+**   bool incore: If true, the caller holds all four-index quantities
+**   except F in core, and they are neither read nor freed here.
+**
 ** TDC, July 2004
 */
 
@@ -112,17 +115,13 @@
 namespace psi {
 namespace cctriples {
 
-/* T3_UHF_AAB_incore(): Compute-only part of T3_UHF_AAB(), taking the same arguments.  The caller must already
-** hold every irrep of the T2 and E buffers, plus fIJ, fij, fAB, and fab, in core.  If disc is nonzero, DAA, DAB, T1A,
-** T1B, fIA, and fia must be in core, too; otherwise they and V are not touched.  The F buffers are always read from
-** disk, one block of rows at a time.
-*/
-void T3_UHF_AAB_incore(double ***W, double ***V, int disc, int nirreps, int I, int Gi, int J, int Gj, int K, int Gk,
-                       dpdbuf4 *T2AA, dpdbuf4 *T2AB, dpdbuf4 *T2BA, dpdbuf4 *FAA, dpdbuf4 *FAB, dpdbuf4 *FBA,
-                       dpdbuf4 *EAA, dpdbuf4 *EAB, dpdbuf4 *EBA, dpdfile2 *T1A, dpdfile2 *T1B, dpdbuf4 *DAA,
-                       dpdbuf4 *DAB, dpdfile2 *fIA, dpdfile2 *fia, dpdfile2 *fIJ, dpdfile2 *fij, dpdfile2 *fAB,
-                       dpdfile2 *fab, Dimension const& aoccpi, int *aocc_off, Dimension const& boccpi, int *bocc_off,
-                       Dimension const& avirtpi, int *avir_off, Dimension const& bvirtpi, int *bvir_off, double omega) {
+void T3_UHF_AAB(double ***W, double ***V, int disc, int nirreps, int I, int Gi, int J, int Gj, int K, int Gk,
+                dpdbuf4 *T2AA, dpdbuf4 *T2AB, dpdbuf4 *T2BA, dpdbuf4 *FAA, dpdbuf4 *FAB, dpdbuf4 *FBA, dpdbuf4 *EAA,
+                dpdbuf4 *EAB, dpdbuf4 *EBA, dpdfile2 *T1A, dpdfile2 *T1B, dpdbuf4 *DAA, dpdbuf4 *DAB, dpdfile2 *fIA,
+                dpdfile2 *fia, dpdfile2 *fIJ, dpdfile2 *fij, dpdfile2 *fAB, dpdfile2 *fab, Dimension const& aoccpi, int *aocc_off,
+                Dimension const& boccpi, int *bocc_off, Dimension const& avirtpi, int *avir_off, Dimension const& bvirtpi, int *bvir_off, double omega,
+                bool incore) {
+    int h;
     int i, j, k;
     int ij, ji, ik, ki, jk, kj;
     int Gij, Gji, Gik, Gki, Gjk, Gkj, Gijk;
@@ -150,6 +149,56 @@ void T3_UHF_AAB_incore(double ***W, double ***V, int disc, int nirreps, int I, i
     /* F and E are assumed to have same irrep */
     GF = GE = FAA->file.my_irrep;
     GX3 = GC ^ GF;
+
+    global_dpd_->file2_mat_init(fIJ);
+    global_dpd_->file2_mat_init(fAB);
+    global_dpd_->file2_mat_init(fij);
+    global_dpd_->file2_mat_init(fab);
+    if (disc) {
+        global_dpd_->file2_mat_init(fIA);
+        global_dpd_->file2_mat_init(fia);
+        global_dpd_->file2_mat_init(T1A);
+        global_dpd_->file2_mat_init(T1B);
+    }
+
+    global_dpd_->file2_mat_rd(fIJ);
+    global_dpd_->file2_mat_rd(fAB);
+    global_dpd_->file2_mat_rd(fij);
+    global_dpd_->file2_mat_rd(fab);
+    if (disc) {
+        global_dpd_->file2_mat_rd(fIA);
+        global_dpd_->file2_mat_rd(fia);
+        global_dpd_->file2_mat_rd(T1A);
+        global_dpd_->file2_mat_rd(T1B);
+    }
+
+    for (h = 0; h < nirreps && !incore; h++) {
+        global_dpd_->buf4_mat_irrep_init(T2AA, h);
+        global_dpd_->buf4_mat_irrep_rd(T2AA, h);
+
+        global_dpd_->buf4_mat_irrep_init(T2AB, h);
+        global_dpd_->buf4_mat_irrep_rd(T2AB, h);
+
+        global_dpd_->buf4_mat_irrep_init(T2BA, h);
+        global_dpd_->buf4_mat_irrep_rd(T2BA, h);
+
+        if (disc) {
+            global_dpd_->buf4_mat_irrep_init(DAA, h);
+            global_dpd_->buf4_mat_irrep_rd(DAA, h);
+
+            global_dpd_->buf4_mat_irrep_init(DAB, h);
+            global_dpd_->buf4_mat_irrep_rd(DAB, h);
+        }
+
+        global_dpd_->buf4_mat_irrep_init(EAA, h);
+        global_dpd_->buf4_mat_irrep_rd(EAA, h);
+
+        global_dpd_->buf4_mat_irrep_init(EAB, h);
+        global_dpd_->buf4_mat_irrep_rd(EAB, h);
+
+        global_dpd_->buf4_mat_irrep_init(EBA, h);
+        global_dpd_->buf4_mat_irrep_rd(EBA, h);
+    }
 
     i = I - aocc_off[Gi];
     j = J - aocc_off[Gj];
@@ -180,7 +229,7 @@ void T3_UHF_AAB_incore(double ***W, double ***V, int disc, int nirreps, int I, i
 
         if (FAA->params->coltot[Gab] && bvirtpi[Gc]) {
             memset(W[Gab][0], 0, sizeof(double) * FAA->params->coltot[Gab] * bvirtpi[Gc]);
-            if (disc) memset(V[Gab][0], 0, sizeof(double) * FAA->params->coltot[Gab] * bvirtpi[Gc]);
+            memset(V[Gab][0], 0, sizeof(double) * FAA->params->coltot[Gab] * bvirtpi[Gc]);
         }
     }
 
@@ -692,66 +741,6 @@ void T3_UHF_AAB_incore(double ***W, double ***V, int disc, int nirreps, int I, i
     }
 
     free(W2);
-}
-
-void T3_UHF_AAB(double ***W, double ***V, int disc, int nirreps, int I, int Gi, int J, int Gj, int K, int Gk,
-                dpdbuf4 *T2AA, dpdbuf4 *T2AB, dpdbuf4 *T2BA, dpdbuf4 *FAA, dpdbuf4 *FAB, dpdbuf4 *FBA, dpdbuf4 *EAA,
-                dpdbuf4 *EAB, dpdbuf4 *EBA, dpdfile2 *T1A, dpdfile2 *T1B, dpdbuf4 *DAA, dpdbuf4 *DAB, dpdfile2 *fIA,
-                dpdfile2 *fia, dpdfile2 *fIJ, dpdfile2 *fij, dpdfile2 *fAB, dpdfile2 *fab, Dimension const& aoccpi, int *aocc_off,
-                Dimension const& boccpi, int *bocc_off, Dimension const& avirtpi, int *avir_off, Dimension const& bvirtpi, int *bvir_off, double omega) {
-    global_dpd_->file2_mat_init(fIJ);
-    global_dpd_->file2_mat_init(fAB);
-    global_dpd_->file2_mat_init(fij);
-    global_dpd_->file2_mat_init(fab);
-    if (disc) {
-        global_dpd_->file2_mat_init(fIA);
-        global_dpd_->file2_mat_init(fia);
-        global_dpd_->file2_mat_init(T1A);
-        global_dpd_->file2_mat_init(T1B);
-    }
-
-    global_dpd_->file2_mat_rd(fIJ);
-    global_dpd_->file2_mat_rd(fAB);
-    global_dpd_->file2_mat_rd(fij);
-    global_dpd_->file2_mat_rd(fab);
-    if (disc) {
-        global_dpd_->file2_mat_rd(fIA);
-        global_dpd_->file2_mat_rd(fia);
-        global_dpd_->file2_mat_rd(T1A);
-        global_dpd_->file2_mat_rd(T1B);
-    }
-
-    for (int h = 0; h < nirreps; h++) {
-        global_dpd_->buf4_mat_irrep_init(T2AA, h);
-        global_dpd_->buf4_mat_irrep_rd(T2AA, h);
-
-        global_dpd_->buf4_mat_irrep_init(T2AB, h);
-        global_dpd_->buf4_mat_irrep_rd(T2AB, h);
-
-        global_dpd_->buf4_mat_irrep_init(T2BA, h);
-        global_dpd_->buf4_mat_irrep_rd(T2BA, h);
-
-        if (disc) {
-            global_dpd_->buf4_mat_irrep_init(DAA, h);
-            global_dpd_->buf4_mat_irrep_rd(DAA, h);
-
-            global_dpd_->buf4_mat_irrep_init(DAB, h);
-            global_dpd_->buf4_mat_irrep_rd(DAB, h);
-        }
-
-        global_dpd_->buf4_mat_irrep_init(EAA, h);
-        global_dpd_->buf4_mat_irrep_rd(EAA, h);
-
-        global_dpd_->buf4_mat_irrep_init(EAB, h);
-        global_dpd_->buf4_mat_irrep_rd(EAB, h);
-
-        global_dpd_->buf4_mat_irrep_init(EBA, h);
-        global_dpd_->buf4_mat_irrep_rd(EBA, h);
-    }
-
-    T3_UHF_AAB_incore(W, V, disc, nirreps, I, Gi, J, Gj, K, Gk, T2AA, T2AB, T2BA, FAA, FAB, FBA, EAA, EAB, EBA, T1A, T1B,
-                      DAA, DAB, fIA, fia, fIJ, fij, fAB, fab, aoccpi, aocc_off, boccpi, bocc_off, avirtpi, avir_off,
-                      bvirtpi, bvir_off, omega);
 
     global_dpd_->file2_mat_close(fIJ);
     global_dpd_->file2_mat_close(fij);
@@ -764,7 +753,7 @@ void T3_UHF_AAB(double ***W, double ***V, int disc, int nirreps, int I, int Gi, 
         global_dpd_->file2_mat_close(T1B);
     }
 
-    for (int h = 0; h < nirreps; h++) {
+    for (h = 0; h < nirreps && !incore; h++) {
         global_dpd_->buf4_mat_irrep_close(T2AA, h);
         global_dpd_->buf4_mat_irrep_close(T2AB, h);
         global_dpd_->buf4_mat_irrep_close(T2BA, h);

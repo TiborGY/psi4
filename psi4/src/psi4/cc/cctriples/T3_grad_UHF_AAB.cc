@@ -48,7 +48,7 @@ extern void T3_UHF_AAB(double ***W, double ***V, int disc, int nirreps, int I, i
                        dpdbuf4 *EAA, dpdbuf4 *EAB, dpdbuf4 *EBA, dpdfile2 *T1A, dpdfile2 *T1B, dpdbuf4 *DAA,
                        dpdbuf4 *DAB, dpdfile2 *fIA, dpdfile2 *fia, dpdfile2 *fIJ, dpdfile2 *fij, dpdfile2 *fAB,
                        dpdfile2 *fab, Dimension const& aoccpi, int *aocc_off, Dimension const& boccpi, int *bocc_off, Dimension const& avirtpi,
-                       int *avir_off, Dimension const& bvirtpi, int *bvir_off, double omega);
+                       int *avir_off, Dimension const& bvirtpi, int *bvir_off, double omega, bool incore);
 
 extern void T3_UHF_AAB_abc(double ***W, double ***V, int disc, int nirreps, int I, int Gi, int J, int Gj, int K, int Gk,
                            dpdbuf4 *T2AA, dpdbuf4 *T2AB, dpdbuf4 *T2BA, dpdbuf4 *FAA, dpdbuf4 *FAB, dpdbuf4 *FBA,
@@ -216,7 +216,7 @@ double T3_grad_UHF_AAB() {
                             T3_UHF_AAB(WABc, VABc, 1, nirreps, I, Gi, J, Gj, K, Gk, &T2AA, &T2AB, &T2BA, &FAAints,
                                        &FABints, &FBAints, &EAAints, &EABints, &EBAints, &T1A, &T1B, &DAAints, &DABints,
                                        &fIA, &fia, &fIJ, &fij, &fAB, &fab, aoccpi, aocc_off, boccpi, bocc_off, avirtpi,
-                                       avir_off, bvirtpi, bvir_off, 0.0);
+                                       avir_off, bvirtpi, bvir_off, 0.0, false);
 
                             global_dpd_->file2_mat_init(&fIJ);
                             global_dpd_->file2_mat_init(&fij);

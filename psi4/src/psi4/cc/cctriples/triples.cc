@@ -59,6 +59,7 @@ void exit_io();
 void cleanup();
 double ET_RHF();
 double EaT_RHF();
+double EaT_UHF();
 double ET_AAA();
 double ET_AAB();
 double ET_ABB();
@@ -67,10 +68,6 @@ double ET_UHF_AAA();
 double ET_UHF_BBB();
 double ET_UHF_AAB();
 double ET_UHF_ABB();
-double EaT_UHF_AAA();
-double EaT_UHF_BBB();
-double EaT_UHF_AAB();
-double EaT_UHF_ABB();
 void count_ijk();
 void setup();
 int **cacheprep_rhf(int level, int *cachefiles);
@@ -134,7 +131,7 @@ PsiReturnType cctriples(std::shared_ptr<Wavefunction> reference_wavefunction, Op
 
     count_ijk();
 
-    if (params.ref == 0) { /** RHF **/
+    if (params.ref == 0 || params.wfn == "CCSD_AT") { /** RHF, or asymmetric triples for any reference **/
 
         if (params.wfn == "CCSD_T" || params.wfn == "BCCD_T") {
             ET = ET_RHF();
@@ -148,7 +145,7 @@ PsiReturnType cctriples(std::shared_ptr<Wavefunction> reference_wavefunction, Op
             reference_wavefunction->set_scalar_variable("CCSD(T) CORRELATION ENERGY", ET + moinfo.ecc);
             reference_wavefunction->set_scalar_variable("CCSD(T) TOTAL ENERGY", ET + moinfo.ecc + moinfo.eref);
         } else if (params.wfn == "CCSD_AT") {
-            ET = EaT_RHF();
+            ET = (params.ref == 0) ? EaT_RHF() : EaT_UHF();
             outfile->Printf("    (aT) energy                                = %20.15f\n", ET);
             outfile->Printf("      * CCSD(aT) total energy                  = %20.15f\n",
                             ET + moinfo.ecc + moinfo.eref);
@@ -191,38 +188,6 @@ PsiReturnType cctriples(std::shared_ptr<Wavefunction> reference_wavefunction, Op
         reference_wavefunction->set_scalar_variable("(T) CORRECTION ENERGY", ET);
         reference_wavefunction->set_scalar_variable("CCSD(T) CORRELATION ENERGY", ET + moinfo.ecc);
         reference_wavefunction->set_scalar_variable("CCSD(T) TOTAL ENERGY", ET + moinfo.ecc + moinfo.eref);
-    } else if (params.ref == 2 && params.wfn == "CCSD_AT") { /** UHF, asymmetric triples **/
-
-        if (params.dertype != 0) throw PsiException("UHF-CCSD(aT) gradients are not available", __FILE__, __LINE__);
-
-        /* cclambda updates LIjAb but not LiJaB after its last iteration, so LiJaB must be regenerated. */
-        dpdbuf4 L2;
-        global_dpd_->buf4_init(&L2, PSIF_CC_LAMBDA, 0, 22, 28, 22, 28, 0, "LIjAb");
-        global_dpd_->buf4_sort(&L2, PSIF_CC_LAMBDA, qpsr, 23, 29, "LiJaB");
-        global_dpd_->buf4_close(&L2);
-
-        ETAAA = EaT_UHF_AAA();
-        outfile->Printf("    AAA (aT) energy                            = %20.15f\n", ETAAA);
-
-        ETBBB = EaT_UHF_BBB();
-        outfile->Printf("    BBB (aT) energy                            = %20.15f\n", ETBBB);
-
-        ETAAB = EaT_UHF_AAB();
-        outfile->Printf("    AAB (aT) energy                            = %20.15f\n", ETAAB);
-
-        ETABB = EaT_UHF_ABB();
-        outfile->Printf("    ABB (aT) energy                            = %20.15f\n", ETABB);
-
-        ET = ETAAA + ETAAB + ETABB + ETBBB;
-        outfile->Printf("    (aT) energy                                = %20.15f\n", ET);
-        outfile->Printf("      * CCSD(aT) total energy                  = %20.15f\n", ET + moinfo.ecc + moinfo.eref);
-
-        Process::environment.globals["A-(T) CORRECTION ENERGY"] = ET;
-        Process::environment.globals["A-CCSD(T) CORRELATION ENERGY"] = ET + moinfo.ecc;
-        Process::environment.globals["A-CCSD(T) TOTAL ENERGY"] = ET + moinfo.ecc + moinfo.eref;
-        reference_wavefunction->set_scalar_variable("A-(T) CORRECTION ENERGY", ET);
-        reference_wavefunction->set_scalar_variable("A-CCSD(T) CORRELATION ENERGY", ET + moinfo.ecc);
-        reference_wavefunction->set_scalar_variable("A-CCSD(T) TOTAL ENERGY", ET + moinfo.ecc + moinfo.eref);
     } else if (params.ref == 2) { /** UHF **/
 
         if (params.dertype == 0) {

@@ -44,7 +44,7 @@ namespace cctriples {
 
 extern void T3_UHF_AAA(double ***W, double ***V, int disc, int nirreps, int I, int Gi, int J, int Gj, int K, int Gk,
                        dpdbuf4 *C2, dpdbuf4 *F, dpdbuf4 *E, dpdfile2 *C1, dpdbuf4 *D, dpdfile2 *fIA, dpdfile2 *fIJ,
-                       dpdfile2 *fAB, Dimension const& occpi, int *occ_off, Dimension const& virtpi, int *vir_off, double omega);
+                       dpdfile2 *fAB, Dimension const& occpi, int *occ_off, Dimension const& virtpi, int *vir_off, double omega, bool incore);
 
 extern void T3_UHF_AAA_abc(double ***W, double ***V, int disc, int nirreps, int A, int Ga, int B, int Gb, int C, int Gc,
                            dpdbuf4 *C2, dpdbuf4 *F, dpdbuf4 *E, dpdfile2 *C1, dpdbuf4 *D, dpdfile2 *fIA, dpdfile2 *fIJ,
@@ -142,7 +142,7 @@ double T3_grad_UHF_AAA() {
                             K = occ_off[Gk] + k;
 
                             T3_UHF_AAA(WABC, VABC, 1, nirreps, I, Gi, J, Gj, K, Gk, &T2, &Fints, &Eints, &T1, &Dints,
-                                       &fIA, &fIJ, &fAB, occpi, occ_off, virtpi, vir_off, 0.0);
+                                       &fIA, &fIJ, &fAB, occpi, occ_off, virtpi, vir_off, 0.0, false);
 
                             global_dpd_->file2_mat_init(&T1);
                             global_dpd_->file2_mat_rd(&T1);
