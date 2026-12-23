@@ -119,7 +119,7 @@ int DPD::buf4_mat_irrep_row_wrt(dpdbuf4 *Buf, int irrep, int pq) {
         case 12: /* No change in pq or rs */
 
             if (Buf->file.incore) {
-                for (rs = 0; rs < rowtot; rs++) Buf->file.matrix[irrep][pq][rs] = Buf->matrix[irrep][0][rs];
+                for (rs = 0; rs < coltot; rs++) Buf->file.matrix[irrep][pq][rs] = Buf->matrix[irrep][0][rs];
                 file4_cache_dirty(&(Buf->file));
             } else {
                 Buf->file.matrix[irrep] = Buf->matrix[irrep];
