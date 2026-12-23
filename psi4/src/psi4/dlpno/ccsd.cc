@@ -166,6 +166,12 @@ std::vector<SharedMatrix> DLPNOCCSD::QAB_PNO(const int ij) {
     }
 }
 
+void DLPNOCCSD::delete_pno_integral_files() {
+    for (const int file : {PSIF_DLPNO_QIA_PNO, PSIF_DLPNO_QAB_PNO}) {
+        if (psio_->open_check(file)) psio_->close(file, 0);
+    }
+}
+
 void DLPNOCCSD::compute_pno_overlaps() {
 
     const int naocc = i_j_to_ij_.size();
@@ -1449,6 +1455,9 @@ void DLPNOCCSD::compute_pno_integrals() {
     i_Qa_ij_.resize(n_lmo_pairs);
     i_Qk_ij_.resize(n_lmo_pairs);
 
+    // The files of the previous Brueckner macroiteration still exist if the Lambda
+    // equations are requested but were not solved for those orbitals.
+    delete_pno_integral_files();
     psio_->open(PSIF_DLPNO_QIA_PNO, PSIO_OPEN_NEW);
     psio_->open(PSIF_DLPNO_QAB_PNO, PSIO_OPEN_NEW);
 
@@ -3063,10 +3072,9 @@ double DLPNOCCSD::compute_dlpno_ccsd_energy() {
     lccsd_iterations();
     timer_off("LCCSD");
 
-    // Bye bye (Q_ij | m_ij a_ij) integrals. You won't be missed
-    psio_->close(PSIF_DLPNO_QIA_PNO, 0);
-    // Bye bye (Q_ij | a_ij b_ij) integrals. You won't be missed
-    psio_->close(PSIF_DLPNO_QAB_PNO, 0);
+    // Bye bye (Q_ij | m_ij a_ij) and (Q_ij | a_ij b_ij) integrals. You won't be missed,
+    // unless the Lambda equations still need you. Then solve_lambda() deletes the files.
+    if (!lambda_requested_) delete_pno_integral_files();
 
     print_results();
 

@@ -1814,6 +1814,10 @@ void DLPNOCCSD::solve_lambda(bool include_singles) {
         e_prev = e_curr;
     } // end iter
 
+    // Neither the density nor the triples correction needs the (Q_ij | m_ij a_ij)
+    // and (Q_ij | a_ij b_ij) integrals.
+    delete_pno_integral_files();
+
     lambda_solved_ = true;
 }
 

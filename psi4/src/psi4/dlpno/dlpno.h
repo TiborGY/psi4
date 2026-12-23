@@ -487,6 +487,8 @@ class PSI_API DLPNOCCSD : public DLPNO {
     void estimate_memory();
     /// Compute PNO integrals for CC computations
     void compute_pno_integrals();
+    /// Close and delete the files with the (Q_{ij}|m_{ij} a_{ij}) and (Q_{ij}|a_{ij} b_{ij}) integrals, if they are open
+    void delete_pno_integral_files();
 
     // => CCSD intermediates <= //
 
