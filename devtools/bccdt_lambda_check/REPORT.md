@@ -150,6 +150,9 @@ The Λ2 energy converges to the untruncated limit, with the same error as the or
 
 * **Same label, different quantities.** Both codes publish `A-BCCD(T) TOTAL ENERGY` for every variant, so the same variable
   can hold any of three methods.
+* **The meaning of `dlpno-bccd(t)_l` changed on 2026-11-25.** Until then it was always BCCD(T)_Λ2. Commit `a0b74d991` added Λ1
+  and made it the default, so newer builds need `DLPNO_BRUECKNER_LAMBDA1 false` to give BCCD(T)_Λ2. arXiv:2611.06600v1 (4
+  November) is older than this commit, v2 (15 December) is newer. Calculations added for v2 should be checked for this option.
 * **DLPNO comments contradict the default.** `ccsd_lambda.cc:1599` and `triples.cc:1860` say that Λ1 is omitted for converged
   Brueckner orbitals, but `DLPNO_BRUECKNER_LAMBDA1` is true by default (`read_options.cc:2714`).
 * **Correlation energies have different zeros.** `dlpno.cc:754` overwrites `SCF TOTAL ENERGY` with the energy of the Brueckner
