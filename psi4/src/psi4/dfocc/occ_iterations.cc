@@ -276,7 +276,7 @@ void DFOCC::occ_iterations() {
         }
 
         else if (wfn_type_ == "DF-OCCD")
-            occd_amps();
+            occd_amps_pdms();
 
         //==========================================================================================
         //========================= PDMs ===========================================================
@@ -307,9 +307,6 @@ void DFOCC::occ_iterations() {
             oremp_tpdm();
             sep_tpdm_cc();
         }
-
-        else if (wfn_type_ == "DF-OCCD")
-            occd_pdms();
 
         //==========================================================================================
         //========================= GFM ============================================================
@@ -366,8 +363,6 @@ void DFOCC::occ_iterations() {
             rms_t2 = MAX0(rms_t2AA, rms_t2BB);
             rms_t2 = MAX0(rms_t2, rms_t2AB);
         }
-
-        // OCCD: report the larger one of the T2 and L2 residuals
         if (wfn_type_ == "DF-OCCD") rms_t2 = MAX0(rms_t2, rms_l2);
 
         if (wfn_type_ == "DF-OMP2") {
@@ -376,11 +371,8 @@ void DFOCC::occ_iterations() {
         } else if (wfn_type_ == "DF-OMP3" || wfn_type_ == "DF-OMP2.5") {
             outfile->Printf(" %3d     %12.10f  %12.2e   %12.2e     %12.2e    %12.2e \n", itr_occ, Emp3L, DE, rms_wog,
                             biggest_mograd, rms_t2);
-        } else if (wfn_type_ == "DF-OLCCD" || wfn_type_ == "DF-OREMP") {
+        } else if (wfn_type_ == "DF-OLCCD" || wfn_type_ == "DF-OREMP" || wfn_type_ == "DF-OCCD") {
             outfile->Printf(" %3d     %12.10f  %12.2e   %12.2e     %12.2e    %12.2e \n", itr_occ, ElccdL, DE, rms_wog,
-                            biggest_mograd, rms_t2);
-        } else if (wfn_type_ == "DF-OCCD") {
-            outfile->Printf(" %3d     %12.10f  %12.2e   %12.2e     %12.2e    %12.2e \n", itr_occ, EccdL, DE, rms_wog,
                             biggest_mograd, rms_t2);
         }
 
@@ -446,6 +438,48 @@ void DFOCC::occ_iterations() {
       orbitalDIIS->delete_diis_file();
     }
 }  // end occ_iterations
+
+//=========================
+// OCCD amplitudes and PDMs
+//=========================
+// Updates T2 and then L2, once each, and forms their response PDMs. The amplitudes are on disk between the calls,
+// where oo_diis() may extrapolate them. Only the RHF kernels need them in core; the UHF ones do their own I/O.
+void DFOCC::occd_amps_pdms() {
+    malloc_mo_df_ints();
+
+    timer_on("T2");
+    if (reference_ == "RESTRICTED") {
+        t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
+        t2->read_symm(psio_, PSIF_DFOCC_AMPS);
+    }
+    ccd_3index_intr();
+    ccd_F_intr();
+    ccd_t2_amps();
+    if (reference_ == "RESTRICTED") t2->write_symm(psio_, PSIF_DFOCC_AMPS);
+    timer_off("T2");
+
+    // L2: rebuild all intermediates from the new T2
+    timer_on("L2");
+    ccd_3index_intr();
+    ccd_F_intr();
+    ccdl_init();  // resets L2 to T2, the guess for the first iteration
+    if (reference_ == "RESTRICTED" && itr_occ > 1) l2->read_symm(psio_, PSIF_DFOCC_AMPS);
+    ccdl_3index_intr();
+    ccdl_l2_amps();
+    if (reference_ == "RESTRICTED") l2->write_symm(psio_, PSIF_DFOCC_AMPS);
+    timer_off("L2");
+
+    timer_on("CCD PDM intr");
+    ccd_pdm_3index_intr();
+    l2.reset();
+    ccd_pdm_yQia();
+    timer_off("CCD PDM intr");
+    reset_mo_df_ints();
+
+    ccd_opdm();
+    ccd_tpdm();
+    sep_tpdm_cc();
+}  // end occd_amps_pdms
 
 //=========================
 // SAVE MOs to wfn
@@ -550,27 +584,23 @@ void DFOCC::oo_diis() {
         }
       }
       else if (wfn_type_ == "DF-OCCD") {
-        // amplitudes and residuals of T2 and L2
-        auto to_mat = [&](const std::string& name) {
-            auto T = std::make_shared<Tensor2d>(name, naoccA, navirA, naoccA, navirA);
-            T->read_symm(psio_, PSIF_DFOCC_AMPS);
-            auto M = std::make_shared<Matrix>(name, naoccA * navirA, naoccA * navirA);
-            T->to_matrix(M);
-            return M;
+        auto load = [&](const std::string& name) {
+          auto T = std::make_shared<Tensor2d>(name, naoccA, navirA, naoccA, navirA);
+          T->read_symm(psio_, PSIF_DFOCC_AMPS);
+          auto M = std::make_shared<Matrix>(name, naoccA * navirA, naoccA * navirA);
+          T->to_matrix(M);
+          return M;
         };
-        auto from_mat = [&](const std::string& name, const SharedMatrix& M) {
-            auto T = std::make_shared<Tensor2d>(name, naoccA, navirA, naoccA, navirA);
-            T->set2(M);
-            T->write_symm(psio_, PSIF_DFOCC_AMPS);
-        };
-        auto T2 = to_mat("T2 (IA|JB)");
-        auto L2 = to_mat("L2 (IA|JB)");
-        orbitalDIIS->add_entry(wogA_vec.get(), to_mat("RT2 (IA|JB)").get(), to_mat("RL2 (IA|JB)").get(),
-                               kappa_barA_vec.get(), T2.get(), L2.get());
+        SharedMatrix amps[] = {load("T2 (IA|JB)"), load("L2 (IA|JB)")};
+        orbitalDIIS->add_entry(wogA_vec.get(), load("RT2 (IA|JB)").get(), load("RL2 (IA|JB)").get(),
+                               kappa_barA_vec.get(), amps[0].get(), amps[1].get());
         if (orbitalDIIS->subspace_size() >= cc_mindiis_) {
-          orbitalDIIS->extrapolate(kappa_barA_vec.get(), T2.get(), L2.get());
-          from_mat("T2 (IA|JB)", T2);
-          from_mat("L2 (IA|JB)", L2);
+          orbitalDIIS->extrapolate(kappa_barA_vec.get(), amps[0].get(), amps[1].get());
+          for (const auto& M : amps) {
+            t1 = std::make_shared<Tensor2d>(M->name(), naoccA, navirA, naoccA, navirA);
+            t1->set2(M);
+            t1->write_symm(psio_, PSIF_DFOCC_AMPS);
+          }
           for (int i=0; i<nidpA; i++ ){kappa_barA->set(i,kappa_barA_vec->get(i));}
         }
       }

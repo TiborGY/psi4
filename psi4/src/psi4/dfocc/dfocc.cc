@@ -519,7 +519,7 @@ double DFOCC::compute_energy() {
     else if (wfn_type_ == "DF-OREMP")
         Etotal = ElccdL;        //CSB this might need adjustment // FIXME (behnle#1#14.06.2021): maybe replace by an own variable
     else if (wfn_type_ == "DF-OCCD")
-        Etotal = EccdL;
+        Etotal = ElccdL;
     else if (wfn_type_ == "QCHF")
         Etotal = Eref;
 

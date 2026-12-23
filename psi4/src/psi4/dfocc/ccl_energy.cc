@@ -250,8 +250,7 @@ void DFOCC::lccdl_energy() {
     double Eov = 0.0;
     double Evv = 0.0;
 
-    if (wfn_type_ == "DF-OLCCD" | wfn_type_ == "DF-OREMP" ) ElccdL_old = ElccdL;
-    else if (wfn_type_ == "DF-OCCD") EccdL_old = EccdL;
+    if (wfn_type_ == "DF-OLCCD" || wfn_type_ == "DF-OREMP" || wfn_type_ == "DF-OCCD") ElccdL_old = ElccdL;
 
     if (reference_ == "RESTRICTED") {
         // DE = \sum_{p,q} G_pq f_pq
@@ -355,13 +354,10 @@ void DFOCC::lccdl_energy() {
 
     }  // else if (reference_ == "UNRESTRICTED")
 
-    if (wfn_type_ == "DF-OLCCD" || wfn_type_ == "DF-OREMP") {
+    if (wfn_type_ == "DF-OLCCD" || wfn_type_ == "DF-OREMP" || wfn_type_ == "DF-OCCD") {
         ElccdL = Eref + EcorrL;
         ErempL = ElccdL;
         DE = ElccdL - ElccdL_old;
-    } else if (wfn_type_ == "DF-OCCD") {
-        EccdL = Eref + EcorrL;
-        DE = EccdL - EccdL_old;
     }
 
     /*

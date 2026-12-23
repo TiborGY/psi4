@@ -37,23 +37,95 @@
 namespace psi {
 namespace dfoccwave {
 
-void DFOCC::ccdl_iterations() {
+// T2-dependent intermediates of the L2 equations, and the initial guess L2 = T2
+void DFOCC::ccdl_init() {
     //==========================================================================================
     //========================= Before iterations ==============================================
     //==========================================================================================
-    SharedTensor2d U;
+    SharedTensor2d U, T;
 
-    // Intermediates that depend only on T2
-    ccdl_W_intr();
+    // 3-index intermediates
+    //timer_on("CCD 3-index intr");
+    //ccd_3index_intr();
+    //timer_off("CCD 3-index intr");
 
-    // Initial guess: L2 = T2
-    ccdl_l2_guess();
+    //// F intermediates
+    //timer_on("CCD F intr");
+    //ccd_F_intr();
+    //timer_off("CCD F intr");
 
     if (reference_ == "RESTRICTED") {
-        t2.reset();
+        // W intermediates
+        ccdl_Wmnij();
+        ccdl_Wmbej();
+        ccdl_Wmbje();
+
+        // Write
+        // Form U_ij^ab
+        U = std::make_shared<Tensor2d>("U2 (IA|JB)", naoccA, navirA, naoccA, navirA);
+        ccsd_u2_amps(U, t2);
+        U->write_symm(psio_, PSIF_DFOCC_AMPS);
+        U.reset();
+        // Form T'(ib,ja) = t_ij^ab
+        U = std::make_shared<Tensor2d>("T2p (IA|JB)", naoccA, navirA, naoccA, navirA);
+        ccsd_t2_prime_amps(U, t2);
+        U->write_symm(psio_, PSIF_DFOCC_AMPS);
+        U.reset();
+
+        // Malloc and Free
+        //gQ = std::make_shared<Tensor1d>("CCDL G_Q", nQ);
         l2 = std::make_shared<Tensor2d>("L2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-        l2->read_symm(psio_, PSIF_DFOCC_AMPS);
-    }
+        l2->copy(t2);
+        //if (orbs_already_opt == 1)
+        //    l2->read_symm(psio_, PSIF_DFOCC_AMPS);
+        //else l2->copy(t2);
+        t2.reset();
+    }// if (reference_ == "RESTRICTED")
+
+    else if (reference_ == "UNRESTRICTED") {
+        // W intermediates
+        timer_on("CCSDL W intr");
+        ccdl_WmnijAA();
+        ccdl_WmnijBB();
+        ccdl_WmnijAB();
+
+        ccdl_WMBEJ_AAAA();
+        ccdl_Wmbej_BBBB();
+        ccdl_WMbEj_ABAB();
+        ccdl_WmBeJ_BABA();
+        ccdl_WMbeJ_ABBA();
+        ccdl_WmBEj_BAAB();
+        timer_off("CCSDL W intr");
+
+        SharedTensor2d T2, L2;
+        T2 = std::make_shared<Tensor2d>("T2 <IJ|AB>", naoccA, naoccA, navirA, navirA);
+        T2->read_anti_symm(psio_, PSIF_DFOCC_AMPS);
+        L2 = std::make_shared<Tensor2d>("L2 <IJ|AB>", naoccA, naoccA, navirA, navirA);
+        L2->copy(T2);
+        T2.reset();
+        L2->write_anti_symm(psio_, PSIF_DFOCC_AMPS);
+        L2.reset();
+
+        T2 = std::make_shared<Tensor2d>("T2 <ij|ab>", naoccB, naoccB, navirB, navirB);
+        T2->read_anti_symm(psio_, PSIF_DFOCC_AMPS);
+        L2 = std::make_shared<Tensor2d>("L2 <ij|ab>", naoccB, naoccB, navirB, navirB);
+        L2->copy(T2);
+        T2.reset();
+        L2->write_anti_symm(psio_, PSIF_DFOCC_AMPS);
+        L2.reset();
+
+        T2 = std::make_shared<Tensor2d>("T2 <Ij|Ab>", naoccA, naoccB, navirA, navirB);
+        T2->read(psio_, PSIF_DFOCC_AMPS);
+        L2 = std::make_shared<Tensor2d>("L2 <Ij|Ab>", naoccA, naoccB, navirA, navirB);
+        L2->copy(T2);
+        T2.reset();
+        L2->write(psio_, PSIF_DFOCC_AMPS);
+    }// else if (reference_ == "UNRESTRICTED")
+}  // end ccdl_init
+
+void DFOCC::ccdl_iterations() {
+    SharedTensor2d U;
+    ccdl_init();
 
     //==========================================================================================
     //========================= Title ==========================================================
@@ -176,92 +248,6 @@ void DFOCC::ccdl_iterations() {
     //}
 
 }  // end ccdl_iterations
-
-//======================================================================
-//    Intermediates of the L2 equations that depend only on T2
-//======================================================================
-// Requires T2 (Q|IA) of ccd_3index_intr and, for RHF, t2 in core
-void DFOCC::ccdl_W_intr() {
-    if (reference_ == "RESTRICTED") {
-        SharedTensor2d U;
-
-        // W intermediates
-        ccdl_Wmnij();
-        ccdl_Wmbej();
-        ccdl_Wmbje();
-
-        // Form U_ij^ab
-        U = std::make_shared<Tensor2d>("U2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-        ccsd_u2_amps(U, t2);
-        U->write_symm(psio_, PSIF_DFOCC_AMPS);
-        U.reset();
-
-        // Form T'(ib,ja) = t_ij^ab
-        U = std::make_shared<Tensor2d>("T2p (IA|JB)", naoccA, navirA, naoccA, navirA);
-        ccsd_t2_prime_amps(U, t2);
-        U->write_symm(psio_, PSIF_DFOCC_AMPS);
-        U.reset();
-    }  // if (reference_ == "RESTRICTED")
-
-    else if (reference_ == "UNRESTRICTED") {
-        // W intermediates
-        timer_on("CCSDL W intr");
-        ccdl_WmnijAA();
-        ccdl_WmnijBB();
-        ccdl_WmnijAB();
-
-        ccdl_WMBEJ_AAAA();
-        ccdl_Wmbej_BBBB();
-        ccdl_WMbEj_ABAB();
-        ccdl_WmBeJ_BABA();
-        ccdl_WMbeJ_ABBA();
-        ccdl_WmBEj_BAAB();
-        timer_off("CCSDL W intr");
-    }  // else if (reference_ == "UNRESTRICTED")
-
-}  // end ccdl_W_intr
-
-//======================================================================
-//    Initial guess for L2: L2 = T2 (from disk to disk)
-//======================================================================
-void DFOCC::ccdl_l2_guess() {
-    SharedTensor2d T, L;
-
-    if (reference_ == "RESTRICTED") {
-        T = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-        T->read_symm(psio_, PSIF_DFOCC_AMPS);
-        L = std::make_shared<Tensor2d>("L2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-        L->copy(T);
-        T.reset();
-        L->write_symm(psio_, PSIF_DFOCC_AMPS);
-    }  // if (reference_ == "RESTRICTED")
-
-    else if (reference_ == "UNRESTRICTED") {
-        T = std::make_shared<Tensor2d>("T2 <IJ|AB>", naoccA, naoccA, navirA, navirA);
-        T->read_anti_symm(psio_, PSIF_DFOCC_AMPS);
-        L = std::make_shared<Tensor2d>("L2 <IJ|AB>", naoccA, naoccA, navirA, navirA);
-        L->copy(T);
-        T.reset();
-        L->write_anti_symm(psio_, PSIF_DFOCC_AMPS);
-        L.reset();
-
-        T = std::make_shared<Tensor2d>("T2 <ij|ab>", naoccB, naoccB, navirB, navirB);
-        T->read_anti_symm(psio_, PSIF_DFOCC_AMPS);
-        L = std::make_shared<Tensor2d>("L2 <ij|ab>", naoccB, naoccB, navirB, navirB);
-        L->copy(T);
-        T.reset();
-        L->write_anti_symm(psio_, PSIF_DFOCC_AMPS);
-        L.reset();
-
-        T = std::make_shared<Tensor2d>("T2 <Ij|Ab>", naoccA, naoccB, navirA, navirB);
-        T->read(psio_, PSIF_DFOCC_AMPS);
-        L = std::make_shared<Tensor2d>("L2 <Ij|Ab>", naoccA, naoccB, navirA, navirB);
-        L->copy(T);
-        T.reset();
-        L->write(psio_, PSIF_DFOCC_AMPS);
-    }  // else if (reference_ == "UNRESTRICTED")
-
-}  // end ccdl_l2_guess
 
 }  // namespace dfoccwave
 }  // namespace psi

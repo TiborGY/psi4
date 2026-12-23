@@ -1183,7 +1183,9 @@ def select_ccd(name, **kwargs):
     module = core.get_global_option("QC_MODULE")
 
     func = None
-    if reference in ["RHF", "UHF"]:
+    if name == "occd" and (reference, mtd_type) != ("RHF", "DF"):
+        core.print_out("""\nOCCD is available only with "set reference rhf" and "set cc_type df".\n""")
+    elif reference in ["RHF", "UHF"]:
         if mtd_type == "CONV":
             if module in [""]:
                 core.print_out("""\nThis method is not available with conventional integrals. Add "set """
@@ -1227,34 +1229,6 @@ def select_ccd_gradient(name, **kwargs):
         raise ManagedMethodError([__name__, name, type_var, mtd_type, reference, module])
 
     if kwargs.pop("probe", False):
-        return
-    else:
-        return func(name, **kwargs)
-
-
-def select_occd(name, **kwargs):
-    """Function selecting the algorithm for an OCCD energy call
-    and directing to specified or best-performance default modules.
-
-    """
-    reference = core.get_option("SCF", "REFERENCE")
-    type_var, _, mtd_type = method_algorithm_type(name)
-    module = core.get_global_option("QC_MODULE")
-
-    func = None
-    if reference in ["RHF"]:
-        if mtd_type == "CONV":
-            if module in [""]:
-                core.print_out("""\nThis method is not available with conventional integrals. Add "set """
-                               """cc_type df" to input to access this method.\n""")
-        elif mtd_type == "DF":
-            if module in ["", "OCC"]:
-                func = run_dfocc
-
-    if func is None:
-        raise ManagedMethodError([__name__, name, type_var, mtd_type, reference, module])
-
-    if kwargs.pop('probe', False):
         return
     else:
         return func(name, **kwargs)

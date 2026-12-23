@@ -428,6 +428,8 @@ class DFOCC : public Wavefunction {
 
     // OLCCD
     void olccd_manager();
+    void occd_manager();
+    void occd_amps_pdms();
     void lccd_manager();
     void olccd_manager_cd();
     void lccd_manager_cd();
@@ -555,8 +557,6 @@ class DFOCC : public Wavefunction {
     // CCD
     void ccd_manager();
     void ccd_manager_cd();
-    void ccd_memory();   // memory estimates and algorithm selection
-    void mp2_summary();  // print the MP2 energies and set the MP2 variables
     void ccd_mp2();
     void ccd_iterations();
     void ccd_3index_intr();
@@ -595,9 +595,8 @@ class DFOCC : public Wavefunction {
 
     // CCDL
     void ccdl_l2_amps();
+    void ccdl_init();
     void ccdl_iterations();
-    void ccdl_W_intr();    // T2-dependent intermediates of the L2 equations
-    void ccdl_l2_guess();  // L2 = T2
     void ccdl_3index_intr();
     void ccdl_Wmbej();  // OVVO
     void ccdl_Wmbje();  // OVOV
@@ -634,11 +633,6 @@ class DFOCC : public Wavefunction {
     void ccd_tpdm();
     void ccd_tpdm_pplA(SharedTensor2d& G, std::string amps);
     void ccd_tpdm_pplB(SharedTensor2d& G, std::string amps);
-
-    // OCCD
-    void occd_manager();
-    void occd_amps();  // one T2 and one L2 update in the current MO basis
-    void occd_pdms();  // response PDMs of the current T2 and L2
 
     // QCHF
     void qchf_manager();

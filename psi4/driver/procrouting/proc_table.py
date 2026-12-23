@@ -87,7 +87,7 @@ procedures = {
         # 'dfocc'         : proc.run_dfocc,  # full control over dfocc  # canceled Jul 2022 as Error raising and not useful
         'qchf'          : proc.run_qchf,
         'ccd'           : proc.select_ccd,
-        'occd'          : proc.select_occd,
+        'occd'          : proc.select_ccd,
         'sf-sapt'       : sapt.run_sf_sapt,
         'sapt(dft)'     : sapt.run_sapt_dft,
         'sapt0'         : proc.run_sapt,

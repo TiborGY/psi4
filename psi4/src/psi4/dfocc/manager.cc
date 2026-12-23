@@ -1865,138 +1865,6 @@ void DFOCC::ccd_manager() {
         Jc = std::make_shared<Tensor1d>("DF_BASIS_SCF J_Q", nQ_ref);
     }
 
-    // memory estimates and algorithm selection
-    ccd_memory();
-
-    if (reference_ == "RESTRICTED") {
-        // Mem alloc for DF ints
-        malloc_mo_df_ints();
-
-        //  Malloc
-        if (t2_incore) {
-            t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-        }
-    }  // end if (reference_ == "RESTRICTED")
-
-    // memalloc for density intermediates
-    if (qchf_ == "TRUE" || dertype == "FIRST") {
-        g1Qc = std::make_shared<Tensor1d>("DF_BASIS_SCF G1_Q", nQ_ref);
-        g1Qt = std::make_shared<Tensor1d>("DF_BASIS_SCF G1t_Q", nQ_ref);
-        g1Qp = std::make_shared<Tensor1d>("DF_BASIS_SCF G1p_Q", nQ_ref);
-        g1Q = std::make_shared<Tensor1d>("DF_BASIS_CC G1_Q", nQ);
-        g1Qt2 = std::make_shared<Tensor1d>("DF_BASIS_CC G1t_Q", nQ);
-    }
-
-    // QCHF
-    if (qchf_ == "TRUE") qchf();
-
-    // Fock
-    if (dertype == "FIRST" || oeprop_ == "TRUE" || ekt_ip_ == "TRUE") fock();
-
-    // Compute MP2 energy
-    if (reference == "ROHF") t1_1st_sc();
-    if (t2_incore || reference_ == "UNRESTRICTED")
-        ccd_mp2();
-    else
-        ccd_mp2_low();
-
-    outfile->Printf("\n");
-    if (reference == "ROHF")
-        outfile->Printf("\tComputing DF-MP2 energy (DF-ROHF-MP2)... \n");
-    else
-        outfile->Printf("\tComputing DF-MP2 energy ... \n");
-    mp2_summary();
-
-    // Mem alloc for DF ints
-    if (reference_ == "UNRESTRICTED") {
-        malloc_mo_df_ints();
-    }
-
-    // Perform CCD iterations
-    timer_on("CCD");
-    if (t2_incore || reference_ == "UNRESTRICTED")
-        ccd_iterations();
-    else
-        ccd_iterations_low();
-    timer_off("CCD");
-
-    outfile->Printf("\n");
-    outfile->Printf("\t======================================================================= \n");
-    outfile->Printf("\t================ CCD FINAL RESULTS ==================================== \n");
-    outfile->Printf("\t======================================================================= \n");
-    outfile->Printf("\tNuclear Repulsion Energy (a.u.)    : %20.14f\n", Enuc);
-    outfile->Printf("\tSCF Energy (a.u.)                  : %20.14f\n", Escf);
-    outfile->Printf("\tREF Energy (a.u.)                  : %20.14f\n", Eref);
-    outfile->Printf("\tDF-CCD Correlation Energy (a.u.)   : %20.14f\n", Ecorr);
-    outfile->Printf("\tDF-CCD Total Energy (a.u.)         : %20.14f\n", Eccd);
-    outfile->Printf("\t======================================================================= \n");
-    outfile->Printf("\n");
-
-    variables_["CURRENT ENERGY"] = Eccd;
-    variables_["CURRENT REFERENCE ENERGY"] = Escf;
-    variables_["CURRENT CORRELATION ENERGY"] = Eccd - Escf;
-    variables_["CCD TOTAL ENERGY"] = Eccd;
-    variables_["CCD CORRELATION ENERGY"] = Eccd - Escf;
-
-    if ((reference == "RHF") or (reference == "UHF")) {
-        variables_["CCD DOUBLES ENERGY"] = Eccd - Escf;
-        variables_["CCD SINGLES ENERGY"] = 0.0;
-    }
-
-    /* updates the wavefunction for checkpointing */
-    energy_ = variables_["CCD TOTAL ENERGY"];
-    name_ = "DF-CCD";
-
-    // CCDL
-    if (dertype == "FIRST" || cc_lambda_ == "TRUE") {
-        // memalloc
-        gQt = std::make_shared<Tensor1d>("CCD PDM G_Qt", nQ);
-        gQ = std::make_shared<Tensor1d>("CCSDL G_Q", nQ);
-        gQp = std::make_shared<Tensor1d>("CCSDL G_Qp", nQ);
-
-        timer_on("CCDL");
-        if (t2_incore || reference_ == "UNRESTRICTED") {
-            tstop();
-            tstart();
-            lambda_title();
-            outfile->Printf("\tSolving Lambda amplitude equations...\n");
-            ccdl_iterations();
-        } else
-            throw PSIEXCEPTION("There is NOT enough memory for Lambda equations!");
-        timer_off("CCDL");
-    }
-
-    // Compute Analytic Gradients
-    if (dertype == "FIRST" || ekt_ip_ == "TRUE") {
-        tstop();
-        tstart();
-        pdm_title();
-
-        // memalloc
-        if (reference_ == "RESTRICTED") {
-            G1c_ov = std::make_shared<Tensor2d>("Correlation OPDM <O|V>", noccA, nvirA);
-            G1c_vo = std::make_shared<Tensor2d>("Correlation OPDM <V|O>", nvirA, noccA);
-        } else if (reference_ == "UNRESTRICTED") {
-            G1c_ovA = std::make_shared<Tensor2d>("Correlation OPDM <O|V>", noccA, nvirA);
-            G1c_ovB = std::make_shared<Tensor2d>("Correlation OPDM <o|v>", noccB, nvirB);
-            G1c_voA = std::make_shared<Tensor2d>("Correlation OPDM <V|O>", nvirA, noccA);
-            G1c_voB = std::make_shared<Tensor2d>("Correlation OPDM <v|o>", nvirB, noccB);
-        }
-
-        outfile->Printf("\tComputing unrelaxed response density matrices...\n");
-        ccd_opdm();
-        ccd_tpdm();
-        // ccl_energy();
-        prepare4grad();
-        response_helper();
-    }  // if (dertype == "FIRST" || ekt_ip_ == "TRUE")
-
-}  // end ccd_manager
-
-//======================================================================
-//    Memory estimates and algorithm selection for CCD
-//======================================================================
-void DFOCC::ccd_memory() {
     if (reference_ == "RESTRICTED") {
         // avaliable mem
         memory = Process::environment.get_memory();
@@ -2093,6 +1961,16 @@ void DFOCC::ccd_memory() {
             outfile->Printf("\tI will use the HIGH_MEM Wabef algorithm! \n");
         }
 
+        // Mem alloc for DF ints
+        //if (df_ints_incore) {
+            malloc_mo_df_ints();
+        //}
+
+        //  Malloc
+        if (t2_incore) {
+            t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
+        }
+
     }  // end if (reference_ == "RESTRICTED")
 
     else if (reference_ == "UNRESTRICTED") {
@@ -2115,12 +1993,34 @@ void DFOCC::ccd_memory() {
         outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
         outfile->Printf("\tMinimum required memory for amplitudes: %9.2lf MB \n", cost_amp);
     }  // else if (reference_ == "UNRESTRICTED")
-}  // end ccd_memory
 
-//======================================================================
-//    Print the MP2 energies and set the MP2 variables
-//======================================================================
-void DFOCC::mp2_summary() {
+    // memalloc for density intermediates
+    if (qchf_ == "TRUE" || dertype == "FIRST") {
+        g1Qc = std::make_shared<Tensor1d>("DF_BASIS_SCF G1_Q", nQ_ref);
+        g1Qt = std::make_shared<Tensor1d>("DF_BASIS_SCF G1t_Q", nQ_ref);
+        g1Qp = std::make_shared<Tensor1d>("DF_BASIS_SCF G1p_Q", nQ_ref);
+        g1Q = std::make_shared<Tensor1d>("DF_BASIS_CC G1_Q", nQ);
+        g1Qt2 = std::make_shared<Tensor1d>("DF_BASIS_CC G1t_Q", nQ);
+    }
+
+    // QCHF
+    if (qchf_ == "TRUE") qchf();
+
+    // Fock
+    if (dertype == "FIRST" || oeprop_ == "TRUE" || ekt_ip_ == "TRUE") fock();
+
+    // Compute MP2 energy
+    if (reference == "ROHF") t1_1st_sc();
+    if (t2_incore || reference_ == "UNRESTRICTED")
+        ccd_mp2();
+    else
+        ccd_mp2_low();
+
+    outfile->Printf("\n");
+    if (reference == "ROHF")
+        outfile->Printf("\tComputing DF-MP2 energy (DF-ROHF-MP2)... \n");
+    else
+        outfile->Printf("\tComputing DF-MP2 energy ... \n");
     outfile->Printf("\t======================================================================= \n");
     outfile->Printf("\tNuclear Repulsion Energy (a.u.)    : %20.14f\n", Enuc);
     outfile->Printf("\tDF-HF Energy (a.u.)                : %20.14f\n", Escf);
@@ -2157,104 +2057,92 @@ void DFOCC::mp2_summary() {
         variables_["MP2 DOUBLES ENERGY"] = Ecorr - Emp2_t1;
     }
     variables_["MP2 SINGLES ENERGY"] = Emp2_t1;
-}  // end mp2_summary
 
-//======================================================================
-//             OCCD Manager
-//======================================================================
-void DFOCC::occd_manager() {
-    if (reference_ == "UNRESTRICTED") throw PSIEXCEPTION("DF-OCCD is available only for closed-shell (RHF) references.");
-
-    time4grad = 0;         // means I will not compute the gradient
-    mo_optimized = 0;      // means MOs are not optimized
-    orbs_already_opt = 0;  // means orbitals are not optimized yet.
-    orbs_already_sc = 0;   // means orbitals are not semicanonical yet.
-
-    timer_on("DF CC Integrals");
-    df_corr();
-    trans_corr();
-    df_ref();
-    trans_ref();
-    outfile->Printf("\tNumber of basis functions in the DF-HF basis: %3d\n", nQ_ref);
-    outfile->Printf("\tNumber of basis functions in the DF-CC basis: %3d\n", nQ);
-    timer_off("DF CC Integrals");
-
-    // memory estimates and algorithm selection
-    ccd_memory();
-    if (reference_ == "RESTRICTED" && !t2_incore) throw PSIEXCEPTION("There is NOT enough memory for DF-OCCD!");
-
-    // memalloc for density intermediates
-    Jc = std::make_shared<Tensor1d>("DF_BASIS_SCF J_Q", nQ_ref);
-    g1Qc = std::make_shared<Tensor1d>("DF_BASIS_SCF G1_Q", nQ_ref);
-    g1Qt = std::make_shared<Tensor1d>("DF_BASIS_SCF G1t_Q", nQ_ref);
-    g1Qp = std::make_shared<Tensor1d>("DF_BASIS_SCF G1p_Q", nQ_ref);
-    g1Q = std::make_shared<Tensor1d>("DF_BASIS_CC G1_Q", nQ);
-    g1Qt2 = std::make_shared<Tensor1d>("DF_BASIS_CC G1t_Q", nQ);
-    gQ = std::make_shared<Tensor1d>("CCDL G_Q", nQ);
-    gQt = std::make_shared<Tensor1d>("CCD PDM G_Qt", nQ);
-    if (reference_ == "RESTRICTED") {
-        G1c_ov = std::make_shared<Tensor2d>("Correlation OPDM <O|V>", noccA, nvirA);
-        G1c_vo = std::make_shared<Tensor2d>("Correlation OPDM <V|O>", nvirA, noccA);
+    // Mem alloc for DF ints
+    if (reference_ == "UNRESTRICTED") {
+        malloc_mo_df_ints();
     }
 
-    // Fock
-    fock();
-
-    // QCHF
-    if (qchf_ == "TRUE") qchf();
-
-    // MP2 amplitudes as the initial guess
-    lccd_t2_1st_sc();
-    EccdL = Emp2;
-    outfile->Printf("\n");
-    outfile->Printf("\tComputing DF-MP2 energy using SCF MOs (Canonical DF-MP2)... \n");
-    mp2_summary();
-    ccdl_l2_guess();
-
-    // Orbital gradient at the SCF MOs
-    occd_amps();
-    occd_pdms();
-    gfock_cc_vo();
-    gfock_cc_ov();
-    gfock_cc_oo();
-    gfock_cc_vv();
-    idp();
-    mograd();
-
-    // Optimize the orbitals, T2, and L2; throws if not converged
-    occ_iterations();
+    // Perform CCD iterations
+    timer_on("CCD");
+    if (t2_incore || reference_ == "UNRESTRICTED")
+        ccd_iterations();
+    else
+        ccd_iterations_low();
+    timer_off("CCD");
 
     outfile->Printf("\n");
     outfile->Printf("\t======================================================================= \n");
-    outfile->Printf("\t================ DF-OCCD FINAL RESULTS ================================ \n");
+    outfile->Printf("\t================ CCD FINAL RESULTS ==================================== \n");
     outfile->Printf("\t======================================================================= \n");
     outfile->Printf("\tNuclear Repulsion Energy (a.u.)    : %20.14f\n", Enuc);
-    outfile->Printf("\tDF-HF Energy (a.u.)                : %20.14f\n", Escf);
+    outfile->Printf("\tSCF Energy (a.u.)                  : %20.14f\n", Escf);
     outfile->Printf("\tREF Energy (a.u.)                  : %20.14f\n", Eref);
-    outfile->Printf("\tProjected DF-CCD Energy (a.u.)     : %20.14f\n", Eccd);
-    outfile->Printf("\tDF-OCCD Correlation Energy (a.u.)  : %20.14f\n", EccdL - Escf);
-    outfile->Printf("\tEdfoccd - Eref (a.u.)              : %20.14f\n", EccdL - Eref);
-    outfile->Printf("\tDF-OCCD Total Energy (a.u.)        : %20.14f\n", EccdL);
+    outfile->Printf("\tDF-CCD Correlation Energy (a.u.)   : %20.14f\n", Ecorr);
+    outfile->Printf("\tDF-CCD Total Energy (a.u.)         : %20.14f\n", Eccd);
     outfile->Printf("\t======================================================================= \n");
     outfile->Printf("\n");
 
-    // Set the global variables with the energies
-    variables_["CURRENT ENERGY"] = EccdL;
+    variables_["CURRENT ENERGY"] = Eccd;
     variables_["CURRENT REFERENCE ENERGY"] = Escf;
-    variables_["CURRENT CORRELATION ENERGY"] = EccdL - Escf;
-    variables_["OCCD TOTAL ENERGY"] = EccdL;
-    variables_["OCCD CORRELATION ENERGY"] = EccdL - Escf;
-    variables_["OCCD REFERENCE CORRECTION ENERGY"] = Eref - Escf;
+    variables_["CURRENT CORRELATION ENERGY"] = Eccd - Escf;
+    variables_["CCD TOTAL ENERGY"] = Eccd;
+    variables_["CCD CORRELATION ENERGY"] = Eccd - Escf;
+
+    if ((reference == "RHF") or (reference == "UHF")) {
+        variables_["CCD DOUBLES ENERGY"] = Eccd - Escf;
+        variables_["CCD SINGLES ENERGY"] = 0.0;
+    }
 
     /* updates the wavefunction for checkpointing */
-    energy_ = EccdL;
+    energy_ = variables_["CCD TOTAL ENERGY"];
+    name_ = "DF-CCD";
 
-    // Save MOs to wfn
-    save_mo_to_wfn();
+    // CCDL
+    if (dertype == "FIRST" || cc_lambda_ == "TRUE") {
+        // memalloc
+        gQt = std::make_shared<Tensor1d>("CCD PDM G_Qt", nQ);
+        gQ = std::make_shared<Tensor1d>("CCSDL G_Q", nQ);
+        gQp = std::make_shared<Tensor1d>("CCSDL G_Qp", nQ);
 
-    response_helper();
+        timer_on("CCDL");
+        if (t2_incore || reference_ == "UNRESTRICTED") {
+            tstop();
+            tstart();
+            lambda_title();
+            outfile->Printf("\tSolving Lambda amplitude equations...\n");
+            ccdl_iterations();
+        } else
+            throw PSIEXCEPTION("There is NOT enough memory for Lambda equations!");
+        timer_off("CCDL");
+    }
 
-}  // end occd_manager
+    // Compute Analytic Gradients
+    if (dertype == "FIRST" || ekt_ip_ == "TRUE") {
+        tstop();
+        tstart();
+        pdm_title();
+
+        // memalloc
+        if (reference_ == "RESTRICTED") {
+            G1c_ov = std::make_shared<Tensor2d>("Correlation OPDM <O|V>", noccA, nvirA);
+            G1c_vo = std::make_shared<Tensor2d>("Correlation OPDM <V|O>", nvirA, noccA);
+        } else if (reference_ == "UNRESTRICTED") {
+            G1c_ovA = std::make_shared<Tensor2d>("Correlation OPDM <O|V>", noccA, nvirA);
+            G1c_ovB = std::make_shared<Tensor2d>("Correlation OPDM <o|v>", noccB, nvirB);
+            G1c_voA = std::make_shared<Tensor2d>("Correlation OPDM <V|O>", nvirA, noccA);
+            G1c_voB = std::make_shared<Tensor2d>("Correlation OPDM <v|o>", nvirB, noccB);
+        }
+
+        outfile->Printf("\tComputing unrelaxed response density matrices...\n");
+        ccd_opdm();
+        ccd_tpdm();
+        // ccl_energy();
+        prepare4grad();
+        response_helper();
+    }  // if (dertype == "FIRST" || ekt_ip_ == "TRUE")
+
+}  // end ccd_manager
 
 //======================================================================
 //             OMP3 Manager
@@ -3568,6 +3456,17 @@ void DFOCC::olccd_manager() {
     cost_amp = MAX0(cost_ampAA, cost_ampAA2);
     outfile->Printf("\tMemory requirement for Wabef term     : %9.2lf MB \n", cost_amp);
 
+    // OCCD needs T2 in core, and chooses the Wabef algorithm as in ccd_manager
+    if (wfn_type_ == "DF-OCCD") {
+        if (!t2_incore) throw PSIEXCEPTION("There is NOT enough memory for DF-OCCD!");
+        cost_ppl_hm = cost_amp + std::pow(ntri_abAA / 1024.0, 2) * sizeof(double);
+        outfile->Printf("\tMemory for high mem Wabef algorithm   : %9.2lf MB \n", cost_ppl_hm);
+        do_ppl_hm = (cost_ppl_hm <= memory_mb);
+        if (Wabef_type_ == "AUTO")
+            outfile->Printf("\tI will use the %s Wabef algorithm! \n", do_ppl_hm ? "HIGH_MEM" : "LOW_MEM");
+        gQ = std::make_shared<Tensor1d>("CCDL G_Q", nQ);
+    }
+
     // Fock
     fock();
 
@@ -3591,7 +3490,42 @@ void DFOCC::olccd_manager() {
         outfile->Printf("\tComputing DF-MP2 energy using SCF MOs (DF-ROHF-MP2)... \n");
     else
         outfile->Printf("\tComputing DF-MP2 energy using SCF MOs (Canonical DF-MP2)... \n");
-    mp2_summary();
+    outfile->Printf("\t======================================================================= \n");
+    outfile->Printf("\tNuclear Repulsion Energy (a.u.)    : %20.14f\n", Enuc);
+    outfile->Printf("\tDF-HF Energy (a.u.)                : %20.14f\n", Escf);
+    outfile->Printf("\tREF Energy (a.u.)                  : %20.14f\n", Eref);
+    if (reference_ == "UNRESTRICTED") outfile->Printf("\tAlpha-Alpha Contribution (a.u.)    : %20.14f\n", Emp2AA);
+    if (reference_ == "UNRESTRICTED") outfile->Printf("\tAlpha-Beta Contribution (a.u.)     : %20.14f\n", Emp2AB);
+    if (reference_ == "UNRESTRICTED") outfile->Printf("\tBeta-Beta Contribution (a.u.)      : %20.14f\n", Emp2BB);
+    if (reference_ == "UNRESTRICTED")
+        outfile->Printf("\tScaled_SS Correlation Energy (a.u.): %20.14f\n", Escsmp2AA + Escsmp2BB);
+    if (reference_ == "UNRESTRICTED") outfile->Printf("\tScaled_OS Correlation Energy (a.u.): %20.14f\n", Escsmp2AB);
+    if (reference_ == "UNRESTRICTED") outfile->Printf("\tDF-SCS-MP2 Total Energy (a.u.)     : %20.14f\n", Escsmp2);
+    if (reference_ == "UNRESTRICTED") outfile->Printf("\tDF-SOS-MP2 Total Energy (a.u.)     : %20.14f\n", Esosmp2);
+    if (reference_ == "UNRESTRICTED") outfile->Printf("\tDF-SCS(N)-MP2 Total Energy (a.u.)  : %20.14f\n", Escsnmp2);
+    if (reference == "ROHF") outfile->Printf("\tDF-MP2 Singles Energy (a.u.)       : %20.14f\n", Emp2_t1);
+    if (reference == "ROHF") outfile->Printf("\tDF-MP2 Doubles Energy (a.u.)       : %20.14f\n", Ecorr - Emp2_t1);
+    outfile->Printf("\tDF-MP2 Correlation Energy (a.u.)   : %20.14f\n", Ecorr);
+    outfile->Printf("\tDF-MP2 Total Energy (a.u.)         : %20.14f\n", Emp2);
+    outfile->Printf("\t======================================================================= \n");
+
+    variables_["MP2 TOTAL ENERGY"] = Emp2;
+    Process::environment.globals["SCS-MP2 TOTAL ENERGY"] = Escsmp2;
+    Process::environment.globals["SOS-MP2 TOTAL ENERGY"] = Esosmp2;
+    Process::environment.globals["SCS(N)-MP2 TOTAL ENERGY"] = Escsnmp2;
+    variables_["MP2 CORRELATION ENERGY"] = Emp2 - Escf;
+    Process::environment.globals["SCS-MP2 CORRELATION ENERGY"] = Escsmp2 - Escf;
+    Process::environment.globals["SOS-MP2 CORRELATION ENERGY"] = Esosmp2 - Escf;
+    Process::environment.globals["SCS(N)-MP2 CORRELATION ENERGY"] = Escsnmp2 - Escf;
+    if (reference_ == "UNRESTRICTED") {
+        variables_["MP2 OPPOSITE-SPIN CORRELATION ENERGY"] = Emp2AB;
+        variables_["MP2 SAME-SPIN CORRELATION ENERGY"] = Emp2AA + Emp2BB;
+        variables_["MP2 DOUBLES ENERGY"] = Emp2AB + Emp2AA + Emp2BB;
+    }
+    else {
+        variables_["MP2 DOUBLES ENERGY"] = Ecorr - Emp2_t1;
+    }
+    variables_["MP2 SINGLES ENERGY"] = Emp2_t1;
 
     // Malloc for PDMs
     gQt = std::make_shared<Tensor1d>("CCD PDM G_Qt", nQ);
@@ -3616,6 +3550,7 @@ void DFOCC::olccd_manager() {
     idp();
     mograd();
     occ_iterations();
+    if (wfn_type_ == "DF-OCCD") return;  // the results are up to occd_manager
     Elccd = ElccdL;
 
     // main if
@@ -3709,6 +3644,41 @@ void DFOCC::olccd_manager() {
     }  // end if (conver == 1)
 
 }  // end olccd_manager
+
+//======================================================================
+//             OCCD Manager
+//======================================================================
+void DFOCC::occd_manager() {
+    if (reference_ == "UNRESTRICTED") throw PSIEXCEPTION("DF-OCCD is available only for RHF references.");
+
+    // Same setup and orbital optimization as OLCCD
+    olccd_manager();
+
+    outfile->Printf("\n");
+    outfile->Printf("\t======================================================================= \n");
+    outfile->Printf("\t================ DF-OCCD FINAL RESULTS ================================ \n");
+    outfile->Printf("\t======================================================================= \n");
+    outfile->Printf("\tNuclear Repulsion Energy (a.u.)    : %20.14f\n", Enuc);
+    outfile->Printf("\tDF-HF Energy (a.u.)                : %20.14f\n", Escf);
+    outfile->Printf("\tREF Energy (a.u.)                  : %20.14f\n", Eref);
+    outfile->Printf("\tProjected DF-CCD Energy (a.u.)     : %20.14f\n", Eccd);
+    outfile->Printf("\tDF-OCCD Correlation Energy (a.u.)  : %20.14f\n", ElccdL - Escf);
+    outfile->Printf("\tEdfoccd - Eref (a.u.)              : %20.14f\n", ElccdL - Eref);
+    outfile->Printf("\tDF-OCCD Total Energy (a.u.)        : %20.14f\n", ElccdL);
+    outfile->Printf("\t======================================================================= \n");
+    outfile->Printf("\n");
+
+    variables_["CURRENT ENERGY"] = ElccdL;
+    variables_["CURRENT REFERENCE ENERGY"] = Escf;
+    variables_["CURRENT CORRELATION ENERGY"] = ElccdL - Escf;
+    variables_["OCCD TOTAL ENERGY"] = ElccdL;
+    variables_["OCCD CORRELATION ENERGY"] = ElccdL - Escf;
+    variables_["OCCD REFERENCE CORRECTION ENERGY"] = Eref - Escf;
+    energy_ = ElccdL;
+
+    save_mo_to_wfn();
+    response_helper();
+}  // end occd_manager
 
 //======================================================================
 //             LCCD Manager
