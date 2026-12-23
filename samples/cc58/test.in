@@ -1,0 +1,84 @@
+#! UHF- and ROHF-a-CCSD(T) frozen-core energies of planar CH3 at the equilibrium and a stretched geometry, in a Dunning
+#! DZP basis. Matches the deviations from full CI in Table V of Taube and Bartlett, JCP 128, 044110 (2008) and the CCSD
+#! energies in Table IV of Watts, Gauss, and Bartlett, JCP 98, 8718 (1993).
+
+molecule ch3 {
+0 2
+C
+H 1 R
+H 1 R 2 120.0
+H 1 R 2 120.0 3 180.0
+units bohr
+}
+
+basis {
+# Dunning double-zeta plus p(H) = 1.0 and d(C) = 0.51
+spherical
+****
+H 0
+S 3 1.00
+        19.2406000              0.0328280
+         2.8992000              0.2312080
+         0.6534000              0.8172380
+S 1 1.00
+         0.1776000              1.0000000
+P 1 1.00
+         1.0000000              1.0000000
+****
+C 0
+S 6 1.00
+      4232.6100000              0.0020290
+       634.8820000              0.0155350
+       146.0970000              0.0754110
+        42.4974000              0.2571210
+        14.1892000              0.5965550
+         1.9666000              0.2425170
+S 1 1.00
+         5.1477000              1.0000000
+S 1 1.00
+         0.4962000              1.0000000
+S 1 1.00
+         0.1533000              1.0000000
+P 4 1.00
+        18.1557000              0.0185340
+         3.9864000              0.1154420
+         1.1429000              0.3862060
+         0.3594000              0.6400890
+P 1 1.00
+         0.1146000              1.0000000
+D 1 1.00
+         0.5100000              1.0000000
+****
+}
+
+set {
+  scf_type pk
+  freeze_core true
+  e_convergence 10
+  d_convergence 8
+  r_convergence 8
+}
+
+# Published: full CI and CCSD total energies (Eh), and a-CCSD(T) deviations from full CI (mEh)  #TEST
+fci = {1.0: -39.721212, 1.5: -39.482853}  #TEST
+published = {(1.0, "uhf"): (-39.718422, 0.551), (1.0, "rohf"): (-39.718363, 0.572),  #TEST
+             (1.5, "uhf"): (-39.474085, 2.970), (1.5, "rohf"): (-39.474010, 2.450)}  #TEST
+
+# Unpublished digits, from a separate spin-orbital program: SCF, CCSD, and a-CCSD(T) total energies  #TEST
+reference_energies = {(1.0, "uhf"): (-39.57062881, -39.71842240, -39.72066099),  #TEST
+                      (1.0, "rohf"): (-39.56650926, -39.71836260, -39.72064012),  #TEST
+                      (1.5, "uhf"): (-39.29844628, -39.47408526, -39.47988326),  #TEST
+                      (1.5, "rohf"): (-39.28394488, -39.47400970, -39.48040306)}  #TEST
+
+for stretch in [1.0, 1.5]:
+    ch3.R = 2.06 * stretch
+    for ref in ["uhf", "rohf"]:
+        set reference $ref
+        energy('a-ccsd(t)')
+
+        label = f"{ref.upper()} at {stretch} Re: "  #TEST
+        e_ccsd, err_accsd_t = published[(stretch, ref)]  #TEST
+        compare_values(e_ccsd, variable("CCSD TOTAL ENERGY"), 6, label + "CCSD, published")  #TEST
+        compare_values(err_accsd_t, 1000 * (variable("A-CCSD(T) TOTAL ENERGY") - fci[stretch]), 3, label + "a-CCSD(T) - full CI, published [mEh]")  #TEST
+        for qcvar, e in zip(["SCF", "CCSD", "A-CCSD(T)"], reference_energies[(stretch, ref)]):  #TEST
+            compare_values(e, variable(f"{qcvar} TOTAL ENERGY"), 7, label + qcvar)  #TEST
