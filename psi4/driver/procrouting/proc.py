@@ -3822,6 +3822,11 @@ def run_eom_cc_gradient(name, **kwargs):
         ['CCDENSITY', 'WFN'],
         ['CCLAMBDA', 'WFN'])
 
+    # With semicanonical orbitals, these deviate slightly from finite differences, like the CCSD gradients
+    if core.get_option('SCF', 'REFERENCE') == 'ROHF' and core.get_option('CCTRANSORT', 'SEMICANONICAL'):
+        raise ValidationError("Analytic EOM-CCSD gradients are not available for semicanonical ROHF orbitals. "
+                              "Set SEMICANONICAL to false, or use finite differences (dertype='energy').")
+
     core.set_global_option('DERTYPE', 'FIRST')
 
     if name == 'eom-ccsd':

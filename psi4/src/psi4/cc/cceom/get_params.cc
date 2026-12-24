@@ -62,17 +62,8 @@ void get_params(Options &options) {
         outfile->Printf("\tCC3 energy          (file100) = %20.15f\n", moinfo.ecc);
     }
 
-    params.semicanonical = 0;
-    std::string read_ref = options.get_str("REFERENCE");
-    if (read_ref == "RHF")
-        params.ref = 0;
-    else if (read_ref == "ROHF" && params.wfn == "EOM_CC3") {
-        params.ref = 2;
-        params.semicanonical = 1;
-    } else if (read_ref == "ROHF")
-        params.ref = 1;
-    else if (read_ref == "UHF")
-        params.ref = 2;
+    /* params.ref comes from CC_INFO, see get_moinfo(). It is UHF for ROHF with semicanonical orbitals. */
+    params.semicanonical = params.ref == 2 && options.get_str("REFERENCE") == "ROHF";
 
     std::string read_eom_ref = options.get_str("EOM_REFERENCE");
     if (params.ref == 0) { /* for RHF refs, allow CCEOM to do RHF, ROHF, UHF */
