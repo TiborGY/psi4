@@ -51,6 +51,8 @@ fnocc_highmem_t = r"\(T\) algorithm:.*\(high-memory\)"
 
 fnocc_conv = {"qc_module": "fnocc", "scf_type": "pk", "cc_type": "conv", "mp_type": "conv"}
 fnocc_df = {"qc_module": "fnocc", "scf_type": "disk_df", "df_ints_io": "save", "cc_type": "df"}  # fnocc DF-CC wants C1
+dfocc_lowmem_ladder = r"I will use the LOW_MEM Wabef algorithm!"
+dfocc_df = {**fnocc_df, "qc_module": "occ"}
 
 pressure_cases = [
     # fnocc: CCSD tiles v(ab,cd) and v(ab,ci) and sorts integrals into many files; below ~1.6 MB T2 goes to disk
@@ -64,6 +66,8 @@ pressure_cases = [
     pytest.param("ethene", "fno-ccsd(t)", fnocc_conv, 1_500_000, [fnocc_t2_on_disk], id="fnocc-fno-ccsd_t_-t2disk", marks=pytest.mark.fnocc),
     # fnocc DF-CCSD: T2 goes to disk only within one T2's worth (~0.46 MB here) below the in-core requirement
     pytest.param("ethene_c1", "ccsd(t)", fnocc_df, 8_800_000, [fnocc_t2_on_disk], id="fnocc-dfccsd_t_-t2disk", marks=[pytest.mark.fnocc, pytest.mark.df]),
+    # dfocc OCCD: needs ~4.4 MB to run and ~10.7 MB for the high-memory ladder
+    pytest.param("ethene_c1", "occd", dfocc_df, 7_000_000, [dfocc_lowmem_ladder], id="dfocc-occd-lowmem", marks=[pytest.mark.dfocc, pytest.mark.df]),
 ]  # yapf: disable
 
 

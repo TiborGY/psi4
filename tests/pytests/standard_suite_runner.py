@@ -75,6 +75,7 @@ def runner_asserter(inp, subject, method, basis, tnm):
         "omp3": mp_type,
         "oremp2": cc_type,
         "olccd": cc_type,
+        "occd": cc_type,
         "mp2-f12": mp2_type,
         "svwn": "df",  # dummy
         "pbe": "df",  # dummy
@@ -148,6 +149,10 @@ def runner_asserter(inp, subject, method, basis, tnm):
     rtol_conv = 1.0e-16  # qcdb 1.0e-3
     if (method in ["ccsd", "ccsd(t)"] and corl_type in ["df", "cd"]) or (method == "wb97x"):
         # fnocc non-conv ccsd opposite-spin df error is larger than corl df error. TODO: see if other methods/module/mols show this or if suspicious.
+        atol_conv = 3.0e-4
+    if method == "occd" and fcae == "fc":
+        # conv refs are from Q-Chem, which keeps the frozen core orbitals at HF, whereas dfocc relaxes them. that's worth
+        #   1.1e-4 for hf/cc-pvdz (OCCD with fixed core orbitals reproduces the Q-Chem value), atop a similar df error.
         atol_conv = 3.0e-4
     if is_ecp and corl_type == "df":
         # iodine DF error in spin components (e.g., MP2 SS/OS ~2e-4) exceeds default, though total corl ~2e-5
@@ -355,6 +360,9 @@ def runner_asserter(inp, subject, method, basis, tnm):
             _asserter(asserter_args, contractual_args, contractual_mp2)
             _asserter(asserter_args, contractual_args, contractual_lccd)  # assert skipped
             _asserter(asserter_args, contractual_args, contractual_olccd)
+        elif method == "occd":
+            _asserter(asserter_args, contractual_args, contractual_mp2)
+            _asserter(asserter_args, contractual_args, contractual_occd)
         elif method == "mp2-f12":
             # TODO resolve df not matching ref, may need exclusions in qcng
             # _asserter(asserter_args, contractual_args, contractual_mp2)

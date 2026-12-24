@@ -24,10 +24,16 @@ _tight = {
 @pytest.mark.parametrize("geom, options, ref_energy, ref_correction", [
     pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {},
                  -76.240106460760, 0.000650439727, id="h2o ae"),
-    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {"freeze_core": "true"},
+    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {"freeze_core": True},
                  -76.238134767247, 0.000651853442, id="h2o fc"),
-    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {"ppl_type": "low_mem"},
+    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {"ppl_type": "low_mem", "freeze_core": False},
                  -76.240106460760, 0.000650439727, id="h2o ae low_mem"),
+    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {"do_diis": "false"},
+                 -76.240106460760, 0.000650439727, id="h2o ae no diis"),
+    # The orbital and energy thresholds are met after a few iterations, so only R_CONVERGENCE keeps the iterations going
+    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776",
+                 {"dfocc__e_convergence": 1.0e-4, "rms_mograd_convergence": 1.0e-2, "max_mograd_convergence": 1.0e-2},
+                 -76.240106460760, 0.000650439727, id="h2o ae r_convergence only"),
     pytest.param("O\nH 1 1.45\nH 1 1.45 2 104.4776", {},
                  -76.070497316305, 0.004824977842, id="stretched h2o ae"),
     pytest.param("N\nN 1 1.10", {"freeze_core": "true"},
@@ -48,19 +54,56 @@ def test_dfoccd_energy(geom, options, ref_energy, ref_correction):
                               "OCCD REFERENCE CORRECTION ENERGY")
 
 
-@pytest.mark.parametrize("distance", [0.74, 2.5])
-def test_dfoccd_two_electrons(distance):
+@pytest.mark.parametrize("distance, basis", [
+    pytest.param(0.74, "cc-pvdz", id="h2"),
+    pytest.param(2.5, "cc-pvdz", id="stretched h2"),
+    pytest.param(0.74, "cc-pv[dt]z", id="h2 cbs"),
+])
+def test_dfoccd_two_electrons(distance, basis):
     """For two electrons, OCCD and CCSD are both exact. The Hamiltonian is the same
     for all orbitals only if the reference and correlation fitting bases are equal."""
 
     psi4.geometry(f"H\nH 1 {distance}")
     psi4.set_options({**_tight, "df_basis_cc": "cc-pvdz-jkfit"})
 
-    assert compare_values(psi4.energy("ccsd"), psi4.energy("occd"), 8, "OCCD = CCSD for H2")
+    assert compare_values(psi4.energy(f"ccsd/{basis}"), psi4.energy(f"occd/{basis}"), 8, "OCCD = CCSD for H2")
+
+
+@pytest.mark.parametrize("freeze_core, ref_dipole", [
+    pytest.param("false", 0.767420685, id="ae"),
+    pytest.param("true", 0.766604815, id="fc"),
+])
+def test_dfoccd_density(freeze_core, ref_dipole):
+    """The orbitals are optimized, so the dipole moment from the OCCD density is the derivative of the energy
+    with respect to an electric field. The reference values are 5-point finite differences of such energies."""
+
+    psi4.geometry("O\nH 1 0.958\nH 1 0.958 2 104.4776")
+    psi4.set_options({**_tight, "freeze_core": freeze_core})
+
+    _, wfn = psi4.energy("occd", return_wfn=True)
+    psi4.oeprop(wfn, "DIPOLE", title="OCCD")
+
+    assert compare_values([0.0, 0.0, ref_dipole], wfn.variable("OCCD DIPOLE"), 6, "OCCD dipole moment")
+
+
+@pytest.mark.parametrize("options, memory, message", [
+    pytest.param({}, 400_000, "NOT enough memory for DF-OCCD", id="memory"),
+    pytest.param({"mo_maxiter": 3}, 500_000_000, "iterations did not converge", id="mo_maxiter"),
+])
+def test_dfoccd_stops(options, memory, message):
+    psi4.geometry("O\nH 1 0.958\nH 1 0.958 2 104.4776\nsymmetry c1")
+    psi4.set_options({**_tight, "scf_type": "disk_df", "df_ints_io": "save", **options})
+    _, ref_wfn = psi4.energy("scf", return_wfn=True)
+    psi4.core.set_memory_bytes(memory)  # has no lower limit, unlike psi4.set_memory
+
+    with pytest.raises(RuntimeError, match=message):
+        psi4.energy("occd", ref_wfn=ref_wfn)
 
 
 @pytest.mark.parametrize("options", [
     pytest.param({"reference": "uhf"}, id="uhf"),
+    pytest.param({"reference": "rohf"}, id="rohf"),
+    pytest.param({"reference": "rks"}, id="rks"),
     pytest.param({"cc_type": "conv"}, id="conv"),
     pytest.param({"cc_type": "cd"}, id="cd"),
 ])
