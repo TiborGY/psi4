@@ -204,10 +204,10 @@ void DFOCC::common_init() {
         if (options_["HESS_TYPE"].has_changed()) {
             hess_type = options_.get_str("HESS_TYPE");
         } else {
-            if (reference_ == "RESTRICTED" && freeze_core_ == "FALSE") {
+            if (reference_ == "RESTRICTED" && (freeze_core_ == "FALSE" || freeze_core_ == "0")) {
                 hess_type = "HF";
                 outfile->Printf("\tMO Hessian type is changed to 'HF'\n");
-            } else if (reference_ == "RESTRICTED" && freeze_core_ == "TRUE") {
+            } else if (reference_ == "RESTRICTED") {  // TRUE, 1, -1, -2, -3, POLICY
                 hess_type = "APPROX_DIAG";
                 outfile->Printf("\tMO Hessian type is changed to 'APPROX_DIAG'\n");
             } else if (reference_ == "UNRESTRICTED") {
