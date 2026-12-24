@@ -99,13 +99,14 @@ def test_dfoccd_broken_symmetry():
     psi4.geometry("H\nH 1 1.4\nsymmetry c1")
     psi4.set_options({**_tight, "df_basis_cc": "cc-pvdz-jkfit"})
     rhf_energy = psi4.energy("scf")
-    ref_energy = psi4.energy("ccsd")
+    ref_grad, ref_wfn = psi4.gradient("ccsd", return_wfn=True)
 
     psi4.set_options({"reference": "uhf", "guess_mix": True})
-    energy = psi4.energy("occd")
+    grad, wfn = psi4.gradient("occd", return_wfn=True)
 
-    assert psi4.variable("SCF TOTAL ENERGY") < rhf_energy - 0.005
-    assert compare_values(ref_energy, energy, 8, "OCCD = CCSD energy")
+    assert wfn.variable("SCF TOTAL ENERGY") < rhf_energy - 0.005
+    assert compare_values(ref_wfn.variable("CURRENT ENERGY"), wfn.variable("CURRENT ENERGY"), 8, "OCCD = CCSD energy")
+    assert compare_values(ref_grad, grad, 7, "OCCD = CCSD gradient")
 
 
 @pytest.mark.parametrize("geom, options, ref_dipole", [

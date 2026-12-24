@@ -1,0 +1,43 @@
+#! DF-OCCD cc-pVDZ frozen-core gradient for the CH3 radical, distorted to a geometry without symmetry.
+#! UHF and ROHF orbitals give the same gradient, because the orbitals are optimized.
+
+# Reference gradient from 5-point finite differences of DF-OCCD energies.       #TEST
+refoccd = -39.70853751364                                                       #TEST
+ref = psi4.Matrix.from_list([                                                   #TEST
+        [ -0.0299314242,   0.0146609819,   0.0297939653],                       #TEST
+        [  0.0074821325,  -0.0005021842,  -0.0302353119],                       #TEST
+        [  0.0032471754,   0.0040001911,   0.0031422500],                       #TEST
+        [  0.0192021163,  -0.0181589888,  -0.0027009034]                        #TEST
+      ])                                                                        #TEST
+
+molecule ch3 {
+0 2
+c
+h 1 1.06
+h 1 1.10 2 116.0
+h 1 1.14 2 112.0 3 140.0
+}
+
+set {
+  basis cc-pvdz
+  df_basis_scf cc-pvdz-jkfit
+  df_basis_cc cc-pvdz-ri
+  scf_type df
+  cc_type df
+  reference uhf
+  freeze_core true
+  e_convergence 10
+  d_convergence 9
+  r_convergence 8
+}
+
+grad = gradient('occd')
+
+compare_values(refoccd, variable("OCCD TOTAL ENERGY"), 7, "DF-OCCD Total Energy (a.u.)")  #TEST
+compare_matrices(ref, grad, 7, "Analytic gradients")                                      #TEST
+
+set reference rohf
+grad = gradient('occd')
+
+compare_values(refoccd, variable("OCCD TOTAL ENERGY"), 7, "DF-OCCD Total Energy from ROHF (a.u.)")  #TEST
+compare_matrices(ref, grad, 7, "Analytic gradients from ROHF")                                      #TEST

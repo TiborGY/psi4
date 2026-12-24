@@ -1216,7 +1216,7 @@ def select_ccd_gradient(name, **kwargs):
     module = core.get_global_option("QC_MODULE")
 
     func = None
-    if reference in ["RHF", "UHF"] and (name == "ccd" or (reference, mtd_type) == ("RHF", "DF")):  # OCCD: only RHF
+    if (name == "ccd" and reference in ["RHF", "UHF"]) or (name == "occd" and mtd_type == "DF" and reference in ["RHF", "UHF", "ROHF"]):
         if mtd_type == "CONV":
             if module in [""]:
                 core.print_out("""\nThis method is not available with conventional integrals. Add "set """
