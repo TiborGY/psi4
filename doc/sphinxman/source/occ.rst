@@ -274,8 +274,8 @@ these methods may default to implementations in :ref:`other modules
    +-------------------------+---------------------------------------------------------------+-------+
 
 .. [#occd] Only with density-fitted integrals (``set cc_type df``).
-.. [#occdt] Only with density-fitted integrals and RHF references. Unlike the OCCD energy, (T) is not stationary,
-   so |dfocc__r_convergence| defaults to 1.0e-7. The wavefunction keeps the orbitals and density of OCCD.
+.. [#occdt] Only with density-fitted integrals. Unlike the OCCD energy, (T) is not stationary, so
+   |dfocc__r_convergence| defaults to 1.0e-7. The wavefunction keeps the orbitals and density of OCCD.
 
 .. include:: autodoc_capabilities_occ_oo.rst
 

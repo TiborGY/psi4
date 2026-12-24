@@ -1185,7 +1185,7 @@ def select_ccd(name, **kwargs):
     func = None
     if name != "ccd" and mtd_type != "DF":
         core.print_out(f"""\n{name.upper()} is available only with density-fitted integrals. Add "set cc_type df" to input to access this method.\n""")
-    elif reference in {"ccd": ["RHF", "UHF"], "occd": ["RHF", "UHF", "ROHF"], "occd(t)": ["RHF"]}[name]:
+    elif reference in ["RHF", "UHF"] or (name != "ccd" and reference == "ROHF"):
         if mtd_type == "CONV":
             if module in [""]:
                 core.print_out("""\nThis method is not available with conventional integrals. Add "set """

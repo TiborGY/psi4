@@ -3682,7 +3682,7 @@ void DFOCC::occd_manager() {
 //             OCCD(T) Manager
 //======================================================================
 void DFOCC::occd_t_manager() {
-    if (reference_ != "RESTRICTED") throw PSIEXCEPTION("DF-OCCD(T) is available only for RHF references.");
+    const bool uhf = (reference_ == "UNRESTRICTED");  // also for ROHF
 
     // OCCD first. The wavefunction keeps its orbitals and density
     wfn_type_ = "DF-OCCD";
@@ -3702,32 +3702,58 @@ void DFOCC::occd_t_manager() {
     trans_ref();
     fock();
     t1A = std::make_shared<Tensor2d>("T1 <I|A>", naoccA, navirA);
+    if (uhf) t1B = std::make_shared<Tensor2d>("T1 <i|a>", naoccB, navirB);
 
     // Rotate all four indices of T2 to these orbitals
-    SharedTensor2d Uoo = std::make_shared<Tensor2d>("UorbA <I|J>", naoccA, naoccA);
-    SharedTensor2d Uvv = std::make_shared<Tensor2d>("UorbA <A|B>", navirA, navirA);
-    SharedTensor2d X = std::make_shared<Tensor2d>("X (IA|JB)", naoccA, navirA, naoccA, navirA);
-    Uoo->form_act_oo(nfrzc, UorbA);
-    Uvv->form_act_vv(noccA, UorbA);
-    t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-    t2->read_symm(psio_, PSIF_DFOCC_AMPS);
-    X->contract424(1, 1, t2, Uoo, 1.0, 0.0);
-    t2->contract424(2, 1, X, Uvv, 1.0, 0.0);
-    X->contract424(3, 1, t2, Uoo, 1.0, 0.0);
-    t2->contract424(4, 1, X, Uvv, 1.0, 0.0);
-    X.reset();
-    t2->write_symm(psio_, PSIF_DFOCC_AMPS);
-    t2.reset();
+    auto rotate = [](SharedTensor2d T, std::vector<SharedTensor2d> U) {
+        SharedTensor2d X = std::make_shared<Tensor2d>("X", U[0]->dim1(), U[1]->dim1(), U[2]->dim1(), U[3]->dim1());
+        X->contract424(1, 1, T, U[0], 1.0, 0.0);
+        T->contract424(2, 1, X, U[1], 1.0, 0.0);
+        X->contract424(3, 1, T, U[2], 1.0, 0.0);
+        T->contract424(4, 1, X, U[3], 1.0, 0.0);
+    };
+    SharedTensor2d UooA = std::make_shared<Tensor2d>("UorbA <I|J>", naoccA, naoccA);
+    SharedTensor2d UvvA = std::make_shared<Tensor2d>("UorbA <A|B>", navirA, navirA);
+    UooA->form_act_oo(nfrzc, UorbA);
+    UvvA->form_act_vv(noccA, UorbA);
+    if (uhf) {
+        SharedTensor2d UooB = std::make_shared<Tensor2d>("UorbB <i|j>", naoccB, naoccB);
+        SharedTensor2d UvvB = std::make_shared<Tensor2d>("UorbB <a|b>", navirB, navirB);
+        UooB->form_act_oo(nfrzc, UorbB);
+        UvvB->form_act_vv(noccB, UorbB);
+        SharedTensor2d T = std::make_shared<Tensor2d>("T2 <IJ|AB>", naoccA, naoccA, navirA, navirA);
+        T->read_anti_symm(psio_, PSIF_DFOCC_AMPS);
+        rotate(T, {UooA, UooA, UvvA, UvvA});
+        T->write_anti_symm(psio_, PSIF_DFOCC_AMPS);
+        T = std::make_shared<Tensor2d>("T2 <ij|ab>", naoccB, naoccB, navirB, navirB);
+        T->read_anti_symm(psio_, PSIF_DFOCC_AMPS);
+        rotate(T, {UooB, UooB, UvvB, UvvB});
+        T->write_anti_symm(psio_, PSIF_DFOCC_AMPS);
+        T = std::make_shared<Tensor2d>("T2 <Ij|Ab>", naoccA, naoccB, navirA, navirB);
+        T->read(psio_, PSIF_DFOCC_AMPS);
+        rotate(T, {UooA, UooB, UvvA, UvvB});
+        T->write(psio_, PSIF_DFOCC_AMPS);
+    } else {
+        SharedTensor2d T = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
+        T->read_symm(psio_, PSIF_DFOCC_AMPS);
+        rotate(T, {UooA, UvvA, UooA, UvvA});
+        T->write_symm(psio_, PSIF_DFOCC_AMPS);
+    }
 
-    // Memory: 2*O^2V^2 + O^3V + V^2N, plus OV^3 + 2*V^3 (INCORE) or 5.5*V^3 (DIRECT, DISK)
-    const double o = naoccA, v = navirA, mb = sizeof(double) / (1024.0 * 1024.0);
-    const double cost_common = mb * (2.0 * o * o * v * v + o * o * o * v + v * v * nQ);
+    // Memory: 2*O^2V^2 + O^3V + V^2N (twice for UHF), plus OV^3 + 2*V^3 (INCORE) or 5.5*V^3 (DIRECT, DISK)
+    const double o = naoccA, v = uhf ? navirB : navirA, mb = sizeof(double) / (1024.0 * 1024.0);
+    const double cost_common = mb * (uhf ? 2.0 : 1.0) * (2.0 * o * o * v * v + o * o * o * v + v * v * nQ);
     cost_triples_iabc = cost_common + mb * (o + 2.0) * v * v * v;
+    if (uhf) triples_iabc_type_ = "DISK";  // the only algorithm of uccsd_triples_hm
     if (triples_iabc_type_ == "AUTO") triples_iabc_type_ = (cost_triples_iabc <= memory_mb) ? "INCORE" : "DIRECT";
     if (triples_iabc_type_ != "INCORE") cost_triples_iabc = cost_common + mb * 5.5 * v * v * v;
     outfile->Printf("\tI will use the %s algorithm for (ia|bc) in (T)! \n", triples_iabc_type_.c_str());
     outfile->Printf("\tMemory requirement for (T) correction : %9.2lf MB \n", cost_triples_iabc);
-    if (triples_iabc_type_ == "INCORE")
+    if (uhf) {
+        malloc_mo_df_ints();
+        uccsd_triples_hm();
+        reset_mo_df_ints();
+    } else if (triples_iabc_type_ == "INCORE")
         ccsd_canonic_triples_hm();
     else if (triples_iabc_type_ == "DIRECT")
         ccsd_canonic_triples();
