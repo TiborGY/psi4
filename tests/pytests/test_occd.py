@@ -18,6 +18,8 @@ _tight = {
     "r_convergence": 1.0e-8,
 }
 
+_nh = "0 3\nN\nH 1 1.0362"
+
 
 # Reference energies are from a standalone spin-orbital code. It minimizes the DF-CCD energy with respect to the orbital
 # rotations, with Lambda and the orbital gradient from automatic differentiation of the CCD Lagrangian.
@@ -38,6 +40,24 @@ _tight = {
                  -76.070497316305, 0.004824977842, id="stretched h2o ae"),
     pytest.param("N\nN 1 1.10", {"freeze_core": "true"},
                  -109.263391157664, 0.002511902874, id="n2 fc"),
+    # Open shells. The orbitals are optimized, so the total energy does not depend on the reference
+    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {"reference": "uhf"},
+                 -76.240106460760, 0.000650439727, id="h2o uhf ae"),
+    pytest.param(_nh, {"reference": "uhf"}, -55.091505838916, 0.000773470467, id="nh uhf ae"),
+    pytest.param(_nh, {"reference": "rohf"}, -55.091505838916, -0.006182181686, id="nh rohf ae"),
+    pytest.param(_nh, {"reference": "uhf", "freeze_core": True}, -55.090034782674, 0.000775660338, id="nh uhf fc"),
+    pytest.param(_nh, {"reference": "rohf", "freeze_core": True}, -55.090034782674, -0.006179987293, id="nh rohf fc"),
+    pytest.param(_nh, {"reference": "uhf", "do_diis": "false"},
+                 -55.091505838916, 0.000773470467, id="nh uhf ae no diis"),
+    pytest.param(_nh, {"reference": "uhf", "dfocc__e_convergence": 1.0e-4, "rms_mograd_convergence": 1.0e-2,
+                       "max_mograd_convergence": 1.0e-2},
+                 -55.091505838916, 0.000773470467, id="nh uhf ae r_convergence only"),
+    pytest.param("0 2\nH\nH 1 0.93\nH 1 0.93 2 180", {"reference": "uhf"},  # a single beta electron
+                 -1.646128352761, 0.001584663559, id="h3 uhf"),
+    # At default thresholds, this accuracy needs densities that use the latest amplitudes throughout
+    pytest.param("0 2\nN\nH 1 1.008\nH 1 1.008 2 105", {"reference": "rohf", "freeze_core": True, "e_convergence": 1.0e-6,
+                                                       "r_convergence": 1.0e-5},
+                 -55.728840950752, -0.003527463020, id="nh2 rohf fc default thresholds"),
 ])  # yapf: disable
 def test_dfoccd_energy(geom, options, ref_energy, ref_correction):
     psi4.geometry(geom)
@@ -73,16 +93,32 @@ def test_dfoccd_two_electrons(distance, basis):
     assert compare_values(ref_grad, grad, 7, "OCCD = CCSD gradient")
 
 
-@pytest.mark.parametrize("freeze_core, ref_dipole", [
-    pytest.param("false", 0.767420685, id="ae"),
-    pytest.param("true", 0.766604815, id="fc"),
+def test_dfoccd_broken_symmetry():
+    """Stretched H2 has a symmetry-broken UHF solution. For two electrons, OCCD is exact from there, too."""
+
+    psi4.geometry("H\nH 1 1.4\nsymmetry c1")
+    psi4.set_options({**_tight, "df_basis_cc": "cc-pvdz-jkfit"})
+    rhf_energy = psi4.energy("scf")
+    ref_energy = psi4.energy("ccsd")
+
+    psi4.set_options({"reference": "uhf", "guess_mix": True})
+    energy = psi4.energy("occd")
+
+    assert psi4.variable("SCF TOTAL ENERGY") < rhf_energy - 0.005
+    assert compare_values(ref_energy, energy, 8, "OCCD = CCSD energy")
+
+
+@pytest.mark.parametrize("geom, options, ref_dipole", [
+    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {"freeze_core": "false"}, 0.767420685, id="h2o ae"),
+    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {"freeze_core": "true"}, 0.766604815, id="h2o fc"),
+    pytest.param(_nh, {"reference": "uhf", "freeze_core": "true"}, 0.607751665, id="nh uhf fc"),
 ])
-def test_dfoccd_density(freeze_core, ref_dipole):
+def test_dfoccd_density(geom, options, ref_dipole):
     """The orbitals are optimized, so the dipole moment from the OCCD density is the derivative of the energy
     with respect to an electric field. The reference values are 5-point finite differences of such energies."""
 
-    psi4.geometry("O\nH 1 0.958\nH 1 0.958 2 104.4776")
-    psi4.set_options({**_tight, "freeze_core": freeze_core})
+    psi4.geometry(geom)
+    psi4.set_options({**_tight, **options})
 
     _, wfn = psi4.energy("occd", return_wfn=True)
     psi4.oeprop(wfn, "DIPOLE", title="OCCD")
@@ -106,8 +142,6 @@ def test_dfoccd_stops(options, memory, message):
 
 @pytest.mark.parametrize("driver", ["energy", "gradient"])
 @pytest.mark.parametrize("options", [
-    pytest.param({"reference": "uhf"}, id="uhf"),
-    pytest.param({"reference": "rohf"}, id="rohf"),
     pytest.param({"reference": "rks"}, id="rks"),
     pytest.param({"cc_type": "conv"}, id="conv"),
     pytest.param({"cc_type": "cd"}, id="cd"),

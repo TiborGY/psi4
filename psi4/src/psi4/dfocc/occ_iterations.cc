@@ -185,6 +185,13 @@ void DFOCC::occ_iterations() {
             T2BB.reset();
             T2AB.reset();
           }
+          else if (wfn_type_ == "DF-OCCD"){
+            // T2 and L2 share the same prototype, with one block per spin case
+            auto T2 = std::make_shared<Matrix>("T2", Dimension({ntri_anti_ijAA, ntri_anti_ijBB, naoccA * naoccB}),
+                                               Dimension({ntri_anti_abAA, ntri_anti_abBB, navirA * navirB}));
+            orbitalDIIS->set_error_vector_size(kappa_barA_.get(), kappa_barB_.get(), T2.get(), T2.get());
+            orbitalDIIS->set_vector_size(kappa_barA_.get(), kappa_barB_.get(), T2.get(), T2.get());
+          }
           kappa_barB_.reset();
       }
       kappa_barA_.reset();
@@ -360,8 +367,6 @@ void DFOCC::occ_iterations() {
             biggest_mograd = MAX0(biggest_mogradA, biggest_mogradB);
             rms_kappa = MAX0(rms_kappaA, rms_kappaB);
             biggest_kappa = MAX0(biggest_kappaA, biggest_kappaB);
-            rms_t2 = MAX0(rms_t2AA, rms_t2BB);
-            rms_t2 = MAX0(rms_t2, rms_t2AB);
         }
         if (wfn_type_ == "DF-OCCD") rms_t2 = MAX0(rms_t2, rms_l2);
 
@@ -462,14 +467,14 @@ void DFOCC::occd_amps_pdms() {
     timer_on("L2");
     ccd_3index_intr();
     ccd_F_intr();
-    ccdl_init();  // resets L2 to T2, the guess for the first iteration
-    if (reference_ == "RESTRICTED" && itr_occ > 1) l2->read_symm(psio_, PSIF_DFOCC_AMPS);
+    ccdl_init();
     ccdl_3index_intr();
     ccdl_l2_amps();
     if (reference_ == "RESTRICTED") l2->write_symm(psio_, PSIF_DFOCC_AMPS);
     timer_off("L2");
 
     timer_on("CCD PDM intr");
+    if (reference_ == "UNRESTRICTED") ccdl_3index_intr();  // from the new L2; for RHF, ccd_pdm_3index_intr does it
     ccd_pdm_3index_intr();
     l2.reset();
     ccd_pdm_yQia();
@@ -824,6 +829,28 @@ void DFOCC::oo_diis() {
             for (int i=0; i<nidpB; i++ ){kappa_barB->set(i,kappa_barB_vec->get(i));} // if someone can do better: go for it
 
 
+        }
+      } else if (wfn_type_ == "DF-OCCD") {
+        // One block per spin case, packed as on disk. The UHF CCD kernels use no other order.
+        const std::string spin[] = {" <IJ|AB>", " <ij|ab>", " <Ij|Ab>"};
+        const Dimension ij({ntri_anti_ijAA, ntri_anti_ijBB, naoccA * naoccB});
+        const Dimension ab({ntri_anti_abAA, ntri_anti_abBB, navirA * navirB});
+        auto load = [&](const std::string& name) {
+          auto M = std::make_shared<Matrix>(name, ij, ab);
+          for (int h = 0; h < 3; h++)
+            psio_->read_entry(PSIF_DFOCC_AMPS, name + spin[h], (char*)M->get_pointer(h), sizeof(double) * M->size(h));
+          return M;
+        };
+        SharedMatrix amps[] = {load("T2"), load("L2")};
+        orbitalDIIS->add_entry(wogA_vec.get(), wogB_vec.get(), load("RT2").get(), load("RL2").get(),
+                               kappa_barA_vec.get(), kappa_barB_vec.get(), amps[0].get(), amps[1].get());
+        if (orbitalDIIS->subspace_size() >= cc_mindiis_) {
+          orbitalDIIS->extrapolate(kappa_barA_vec.get(), kappa_barB_vec.get(), amps[0].get(), amps[1].get());
+          for (const auto& M : amps)
+            for (int h = 0; h < 3; h++)
+              psio_->write_entry(PSIF_DFOCC_AMPS, M->name() + spin[h], (char*)M->get_pointer(h), sizeof(double) * M->size(h));
+          for (int i=0; i<nidpA; i++ ){kappa_barA->set(i,kappa_barA_vec->get(i));}
+          for (int i=0; i<nidpB; i++ ){kappa_barB->set(i,kappa_barB_vec->get(i));}
         }
       }
     }

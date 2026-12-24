@@ -627,8 +627,7 @@ void DFOCC::ccdl_l2AB_amps()
 
 
     // DIIS
-    //if (orb_opt_ == "FALSE" && do_diis_ == 1) {
-    if (do_diis_ == 1) {
+    if (orb_opt_ == "FALSE" && do_diis_ == 1) {
         SharedTensor2d RAA, LAA, RBB, LBB, RAB, LAB;
 
             // RAA

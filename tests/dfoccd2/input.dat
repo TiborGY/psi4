@@ -1,0 +1,34 @@
+#! DF-OCCD cc-pVDZ energy for the NH2 radical, from UHF and from ROHF orbitals.
+#! The orbitals are optimized, so both give the same total energy.
+
+# Reference energies from a spin-orbital code that minimizes the DF-CCD energy with respect to orbital rotations. #TEST
+refuhf      = -55.56686957779 #TEST
+refrohf     = -55.56266858981 #TEST
+refoccd     = -55.72884095075 #TEST
+
+molecule nh2 {
+0 2
+n
+h 1 1.008
+h 1 1.008 2 105.0
+}
+
+set {
+  basis cc-pvdz
+  df_basis_scf cc-pvdz-jkfit
+  df_basis_cc cc-pvdz-ri
+  scf_type df
+  freeze_core true
+  cc_type df
+  reference uhf
+}
+energy('occd')
+
+compare_values(refuhf, variable("SCF TOTAL ENERGY"), 6, "DF-UHF Energy (a.u.)");                       #TEST
+compare_values(refoccd, variable("OCCD TOTAL ENERGY"), 6, "DF-OCCD Total Energy (a.u.)");              #TEST
+
+set reference rohf
+energy('occd')
+
+compare_values(refrohf, variable("SCF TOTAL ENERGY"), 6, "DF-ROHF Energy (a.u.)");                     #TEST
+compare_values(refoccd, variable("OCCD TOTAL ENERGY"), 6, "DF-OCCD Total Energy from ROHF (a.u.)");    #TEST

@@ -37,8 +37,9 @@
 namespace psi {
 namespace dfoccwave {
 
-// T2-dependent intermediates of the L2 equations, and the initial guess L2 = T2
+// T2-dependent intermediates of the L2 equations, and the initial guess L2 = T2 (later OCCD iterations read L2 instead)
 void DFOCC::ccdl_init() {
+    const bool guess = orb_opt_ == "FALSE" || itr_occ == 1;
     //==========================================================================================
     //========================= Before iterations ==============================================
     //==========================================================================================
@@ -75,7 +76,8 @@ void DFOCC::ccdl_init() {
         // Malloc and Free
         //gQ = std::make_shared<Tensor1d>("CCDL G_Q", nQ);
         l2 = std::make_shared<Tensor2d>("L2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-        l2->copy(t2);
+        if (guess) l2->copy(t2);
+        else l2->read_symm(psio_, PSIF_DFOCC_AMPS);
         //if (orbs_already_opt == 1)
         //    l2->read_symm(psio_, PSIF_DFOCC_AMPS);
         //else l2->copy(t2);
@@ -97,6 +99,7 @@ void DFOCC::ccdl_init() {
         ccdl_WmBEj_BAAB();
         timer_off("CCSDL W intr");
 
+        if (!guess) return;
         SharedTensor2d T2, L2;
         T2 = std::make_shared<Tensor2d>("T2 <IJ|AB>", naoccA, naoccA, navirA, navirA);
         T2->read_anti_symm(psio_, PSIF_DFOCC_AMPS);

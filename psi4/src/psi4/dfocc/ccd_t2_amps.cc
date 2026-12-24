@@ -556,7 +556,7 @@ void DFOCC::ccd_t2AB_amps()
 
     // DIIS
     //if (orb_opt_ == "FALSE" || mo_optimized == 1) {
-    if (do_diis_ == 1) {
+    if (do_diis_ == 1 && orb_opt_ == "FALSE") {
         SharedTensor2d RAA, TAA, RBB, TBB, RAB, TAB;
         // RAA
         RAA = std::make_shared<Tensor2d>("RT2 <IJ|AB>", ntri_anti_ijAA, ntri_anti_abAA);

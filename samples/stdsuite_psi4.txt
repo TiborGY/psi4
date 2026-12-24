@@ -1748,60 +1748,72 @@
 {'module': 'psi4', 'driver': 'energy', 'method': 'mp4(sdq)', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no open-shell energies in fnocc'}
 {'module': 'psi4', 'driver': 'energy', 'method': 'mp4(sdq)', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no open-shell energies in fnocc'}
 {'module': 'psi4', 'driver': 'energy', 'method': 'mp4(sdq)', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no open-shell energies in fnocc'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
 {'module': 'aaaa-', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
 {'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
 {'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': 'default'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
 {'module': 'aaaa-', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
 {'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
 {'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': 'default'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'aaaa-', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
+{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
+{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': 'default'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'aaaa-', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
+{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
+{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': 'default'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'aaaa-', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
+{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
+{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': 'default'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'aaaa-', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
+{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
+{'module': 'psi4-occ', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': 'default'}
+{'module': 'psi4', 'driver': 'energy', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
 {'module': 'aaaa-', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': ''}
 {'module': 'aaaa-', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
 {'module': 'psi4-occ', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': 'default'}
 {'module': 'psi4-occ', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
 {'module': 'psi4-occ', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': 'default'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
 {'module': 'aaaa-', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': ''}
 {'module': 'aaaa-', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
 {'module': 'psi4-occ', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': 'default'}
 {'module': 'psi4-occ', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': ''}
 {'module': 'psi4-occ', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'pass', 'note': 'default'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
-{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd or open-shell occd by occ'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'aaaa-', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': ''}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no open-shell gradients for occd by occ'}
+{'module': 'psi4-occ', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': 'default'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'ae', 'sdsc': 'sc', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'aaaa-', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': ''}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no open-shell gradients for occd by occ'}
+{'module': 'psi4-occ', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': 'default'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'rohf', 'fcae': 'fc', 'sdsc': 'sc', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'aaaa-', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': ''}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no open-shell gradients for occd by occ'}
+{'module': 'psi4-occ', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': 'default'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
+{'module': 'aaaa-', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': ''}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'error', 'note': 'nyi: no open-shell gradients for occd by occ'}
+{'module': 'psi4-occ', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'df', 'corl_type': 'df', 'status': 'fd', 'note': 'default'}
+{'module': 'psi4', 'driver': 'gradient', 'method': 'occd', 'reference': 'uhf', 'fcae': 'fc', 'sdsc': 'sd', 'scf_type': 'pk', 'corl_type': 'conv', 'status': 'error', 'note': 'nyi: no conv/cd occd by occ'}
 {'module': 'aaaa-', 'driver': 'energy', 'method': 'olccd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'pass', 'note': ''}
 {'module': 'psi4-occ', 'driver': 'energy', 'method': 'olccd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'pass', 'note': ''}
 {'module': 'psi4-occ', 'driver': 'energy', 'method': 'olccd', 'reference': 'rhf', 'fcae': 'ae', 'sdsc': 'sd', 'scf_type': 'cd', 'corl_type': 'cd', 'status': 'pass', 'note': 'default'}

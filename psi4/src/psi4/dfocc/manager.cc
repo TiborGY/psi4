@@ -3456,15 +3456,14 @@ void DFOCC::olccd_manager() {
     cost_amp = MAX0(cost_ampAA, cost_ampAA2);
     outfile->Printf("\tMemory requirement for Wabef term     : %9.2lf MB \n", cost_amp);
 
-    // OCCD needs T2 in core, and chooses the Wabef algorithm as in ccd_manager
-    if (wfn_type_ == "DF-OCCD") {
+    // RHF-OCCD needs T2 in core, and chooses the Wabef algorithm as in ccd_manager
+    if (wfn_type_ == "DF-OCCD" && reference_ == "RESTRICTED") {
         if (!t2_incore) throw PSIEXCEPTION("There is NOT enough memory for DF-OCCD!");
         cost_ppl_hm = cost_amp + std::pow(ntri_abAA / 1024.0, 2) * sizeof(double);
         outfile->Printf("\tMemory for high mem Wabef algorithm   : %9.2lf MB \n", cost_ppl_hm);
         do_ppl_hm = (cost_ppl_hm <= memory_mb);
         if (Wabef_type_ == "AUTO")
             outfile->Printf("\tI will use the %s Wabef algorithm! \n", do_ppl_hm ? "HIGH_MEM" : "LOW_MEM");
-        gQ = std::make_shared<Tensor1d>("CCDL G_Q", nQ);
     }
 
     // Fock
@@ -3528,6 +3527,7 @@ void DFOCC::olccd_manager() {
     variables_["MP2 SINGLES ENERGY"] = Emp2_t1;
 
     // Malloc for PDMs
+    gQ = std::make_shared<Tensor1d>("CCDL G_Q", nQ);
     gQt = std::make_shared<Tensor1d>("CCD PDM G_Qt", nQ);
     if (reference_ == "RESTRICTED") {
         G1c_ov = std::make_shared<Tensor2d>("Correlation OPDM <O|V>", noccA, nvirA);
@@ -3649,8 +3649,6 @@ void DFOCC::olccd_manager() {
 //             OCCD Manager
 //======================================================================
 void DFOCC::occd_manager() {
-    if (reference_ == "UNRESTRICTED") throw PSIEXCEPTION("DF-OCCD is available only for RHF references.");
-
     // Same setup and orbital optimization as OLCCD
     olccd_manager();
 
