@@ -3,9 +3,9 @@ r"""Equation-level check of BCCD(T)_Lambda and its Lambda1 = 0 variant, BCCD(T)_
 
 The equations of the two prototype implementations are transcribed below, term by term, from their source code:
 
-* DLPNO:      psi4/src/psi4/dlpno/{ccsd,ccsd_lambda,brueckner_lambda,triples}.cc of this branch, in the limit of
-              complete domains, where every PNO overlap is a unit matrix in a common virtual basis. All files except
-              brueckner_lambda.cc have the same equations as andyj10224/psi4 @ brueckner_lambda (558f19470).
+* DLPNO:      psi4/src/psi4/dlpno/{ccsd,ccsd_lambda,triples}.cc of this branch, in the limit of complete domains, where
+              every PNO overlap is a unit matrix in a common virtual basis. Except for the orbital response of
+              Brueckner CCD, the equations are those of andyj10224/psi4 @ brueckner_lambda (558f19470).
 * canonical:  TiborGY/psi4 @ claude/epic-bohr-tc5rbb (b7bf19e90), psi4/src/psi4/cc/{cchbar,cclambda,cctriples}, T1 = 0
 
 Both are compared with operator algebra in the full space of determinants, which uses neither set of equations. The
@@ -229,41 +229,50 @@ def dlpno_lambda(h, t1, t2, l1, l2, m=None, parts=False):
     return (r1, r2) if parts else (sum(r1.values()), sum(r2.values()))
 
 
-def dlpno_brueckner_terms(h, t2, l1, l2):
-    """The orbital-response part of the Lambda1 residual (T1 = 0), i.e. brueckner_lambda.cc. Returns terms (a)-(g)."""
-    t, u, f = t2, 2 * t2 - tab(t2), h.fov
-    lbar = 0.5 * l2 + tab(l2)
+def dlpno_brueckner_gamma(h, t, l2):
+    """compute_brueckner_gamma(): Gamma, V, Z, and the densities of form_goo() for the same lambda2"""
+    u, lbar = 2 * t - tab(t), 0.5 * l2 + tab(l2)
     rho_oo = es("mnef,mkef->nk", l2, t)  # T53
     rho_vv = es("mnef,mnec->fc", l2, t)  # T54, summed over pairs
+    V, Z = es("ikac,kjcb->ijab", l2, u), es("ikac,jkcb->ijab", lbar, t)
+    W, X = es("imac,mjcb->ijab", u, V), es("miac,mjcb->ijab", t, Z)
+    gamma = 2 * u + W - 0.5 * tab(W) + tab(X) + es("mnef,ijef,mnab->ijab", l2, t, t)
+    gamma = gamma - es("mj,imab->ijab", rho_oo, u) - es("mi,mjab->ijab", rho_oo, u)
+    gamma = gamma - es("ijae,eb->ijab", u, rho_vv) - es("ea,ijeb->ijab", rho_vv, u)
+    return gamma, V, Z, rho_oo, rho_vv
+
+
+def dlpno_brueckner_terms(h, t, l1, l2):
+    """The orbital response in the Lambda1 residual (T1 = 0): what compute_L_ia() adds for Brueckner orbitals.
+
+    The terms with lambda1 are only valid if t satisfies the T2 equations, see add_brueckner_delta_imae().
+    """
+    u, f, one_o, one_v = 2 * t - tab(t), h.fov, np.eye(h.no), np.eye(h.nv)
     alpha = es("klab,ijab->ijkl", t, l2)  # T81
     M_kace = 2 * es("kcae->kace", h.K_ivvv) - h.K_ivvv  # T61
     M_mkic = 2 * h.K_mibj - h.J_ijmb  # T62
     J_kmic, J_kaec = h.J_ijmb, h.K_ivvv  # T63, T64
     F_knia = 2 * h.J_ijmb - es("nkia->knia", h.K_mibj)  # T66
 
-    # ---- add_brueckner_L_ia ----
-    V, Z = es("ikac,kjcb->ijab", u, l2), es("kiac,kjcb->ijab", t, lbar)
-    W, X = es("ikac,kjcb->ijab", V, u), es("ikac,jkcb->ijab", Z, t)
-    gamma = u + 0.5 * W - 0.25 * tab(W) + 0.5 * tab(X) - es("kj,ikab->ijab", rho_oo, u)
-    gamma = pij(gamma + 0.5 * es("mnij,mnab->ijab", alpha, t) - es("ijae,eb->ijab", u, rho_vv))
-    exchange = es("Qke,ef,Qfa->ka", h.Bov, rho_vv, h.Bvv)
-    r = {
-        "a": 2 * f - es("mi,ma->ia", rho_oo, f) - es("ie,ea->ia", f, rho_vv),
-        "bc": es("qaef,pqfe->pa", M_kace, 0.5 * (gamma + V)) + es("qaef,pqfe->pa", J_kaec, 0.5 * gamma - Z),
-        "b": -es("pqke,pqae->ka", h.K_mibj, gamma),
-        "d": es("mnae,mnie->ia", Z, J_kmic) - 0.5 * es("mnae,mnie->ia", V, M_mkic),
-        "e": 2 * es("Qka,Qgf,gf->ka", h.Bov, h.Bvv, rho_vv) - exchange - es("mn,mnia->ia", rho_oo, F_knia),
-        "f": es("pqkl,qpla->ka", alpha, h.K_mibj) - es("Qke,mnef,Qfg,mnag->ka", h.Bov, l2, h.Bvv, t),
-    }
-
     # ---- add_brueckner_delta_imae ----
-    K, J = h.K, h.J_ikac  # K_iakc_non_proj_[im][n](a,f) = (ia|nf), J_ikac_non_proj_[im][n](a,f) = (in|af)
-    M = h.L + es("ac,imce->imae", h.fvv, u) + ladder(h.Bvv, u) + es("ikml,klae->imae", h.oooo, u)
-    M = M - es("ni,nmae->imae", h.foo, u) + es("inaf,nmfe->imae", 2 * K - J, u)
-    M = M - es("mnaf,nife->imae", K, u) - es("mnaf,infe->imae", J, u)
-    M = M - es("inef,nmfa->imae", K, u) - es("inef,nmaf->imae", J, u)
-    r["g"] = es("imae,me->ia", M, l1)
-    return r
+    M = u - 0.5 * dlpno_brueckner_gamma(h, t, 2 * h.L)[0]
+    A = 2 * h.K - h.J_ikac + es("lm,de->lmde", one_o, h.fvv) - es("lm,de->lmde", h.foo, one_v)
+    M = M - es("ilad,lmde->imae", u, A)
+
+    # ---- compute_L_ia ----
+    gamma, V, Z, rho_oo, rho_vv = dlpno_brueckner_gamma(h, t, l2)
+    V, Z = 0.5 * (V + gamma), Z - 0.5 * gamma
+    exchange = es("Qic,cf,Qfa->ia", h.Bov, rho_vv, h.Bvv)
+    return {
+        "V, Z, Gamma (mi|ne)": es("mnie,nmea->ia", J_kmic, Z) - es("mnie,nmea->ia", M_mkic, V),
+        "V, Z, Gamma (me|fa)": es("maef,mief->ia", M_kace, V) - es("maef,mief->ia", J_kaec, Z),
+        "f": 2 * f - es("ie,ea->ia", f, rho_vv) - es("mi,ma->ia", rho_oo, f),
+        "alpha": es("mnil,nmla->ia", alpha, h.K_mibj),
+        "T68a, transposed": 2 * es("Qia,Qfc,fc->ia", h.Bov, h.Bvv, rho_vv) - exchange,
+        "K_lambda": -es("Qie,mnef,Qfg,mnag->ia", h.Bov, l2, h.Bvv, t),
+        "T68b, transposed": -es("mn,mnia->ia", rho_oo, F_knia),
+        "delta": es("imae,me->ia", M, l1),
+    }
 
 
 # ======================================================================================================================
@@ -596,7 +605,7 @@ def solve_lambda(h, t2, variant, tol=1e-10, maxiter=200):
     lambda2-only     lambda1 = 0
     ccsd-lambda1     lambda1 from the residual of DLPNOCCSD::compute_L_ia()
     orbital-lambda1  the same plus 2 M_ia of brueckner_L1(), i.e. stationarity w.r.t. orbital rotations. The canonical
-                     code is used here so that this solver is independent of brueckner_lambda.cc.
+                     code is used here so that this solver is independent of the DLPNO implementation.
     """
     assert variant in LAMBDA_VARIANTS
     zero = np.zeros((h.no, h.nv))
@@ -657,6 +666,29 @@ def lagrangian_derivative(h, t2, l1, l2, x):
     return 2 * np.trace(x[: h.no, : h.no]) + e1 - e0 + np.sum(l1 * (a1 - b1)) + 0.5 * np.sum(l2 * (a2 - b2))
 
 
+class Model:
+    """A small random Hamiltonian in which BCCD converges, with a random one-electron perturbation"""
+
+    def __init__(self, seed, no, nv, nq=12):
+        rng = np.random.default_rng(seed)
+        self.no, self.n = no, no + nv
+        B = rng.normal(size=(nq, self.n, self.n)) * 0.06
+        self.B = B + B.transpose(0, 2, 1)
+        mix = rng.normal(size=(self.n, self.n)) * 0.08
+        levels = np.r_[np.sort(rng.uniform(-2.0, -1.1, no)), np.sort(rng.uniform(0.1, 1.2, nv))]
+        self.h1 = np.diag(levels) + mix + mix.T - fock(np.zeros((self.n, self.n)), self.B, no)
+        x = rng.normal(size=(self.n, self.n)) * 0.5
+        self.x = x + x.T
+
+    def bccd(self, step=0.0, U=None, t2=None):
+        def h_of_U(U):
+            b, h1 = es("Qpq,pr,qs->Qrs", self.B, U, U), U.T @ (self.h1 + step * self.x) @ U
+            f = fock(h1, b, self.no)
+            return np.trace((h1 + f)[: self.no, : self.no]), Hamiltonian(f, b, self.no)
+
+        return solve_bccd(h_of_U, self.n, self.no, U, t2, tol=3e-13)
+
+
 # ======================================================================================================================
 
 
@@ -693,16 +725,20 @@ def main():
         s1, s2 = dlpno_lambda(h, T1, T2, l1, l2)
         report(f"DLPNO  Lambda2 residual, {label}", dev(s2, d2), 1e-11)
         report(f"DLPNO  Lambda1 residual, CCSD part (compute_L_ia) vs. <[H,E_ai]>, {label}", dev(s1, d1), 1e-11)
-    response = dlpno_brueckner_terms(h, T2, l1, l2)
-    report("DLPNO  Lambda1 residual, orbital response (brueckner_lambda.cc) vs. <[E_ia,H]>", dev(sum(response.values()), k1), 1e-11)
-    report("       smallest of its seven groups of terms", min(np.abs(x).max() for x in response.values()), 1e-3, True)
     x, y, M = canonical_lambda(h, T2, L1, L2)
     report("canon. Lambda2 (L2_build)", dev(2 * (2 * x - tab(x)), d2), 1e-11)
     report("canon. Lambda1, CCSD part (L1_build) vs. <[H,E_ai]>", dev(2 * y, d1), 1e-11)
     report("canon. Lambda1, orbital response (brueckner_L1) vs. <[E_ia,H]>", dev(2 * M, k1), 1e-11)
     report("DLPNO vs. canon. Lambda2 residual", dev(s2, 2 * (2 * x - tab(x))), 1e-11)
     report("DLPNO vs. canon. Lambda1 residual, CCSD part", dev(s1, 2 * y), 1e-11)
-    report("DLPNO vs. canon. Lambda1 residual, orbital response", dev(sum(response.values()), 2 * M), 1e-11)
+    # add_brueckner_delta_imae() makes use of the T2 equations, so this part needs a converged BCCD solution
+    _, hb, _, t2 = Model(3, no, nv).bccd()
+    response = dlpno_brueckner_terms(hb, t2, l1, l2)
+    k1 = DeterminantSpace(hb.F, hb.B, no).stationarity(zero, t2, L1, L2)[2]
+    report("DLPNO  Lambda1 residual, orbital response vs. <[E_ia,H]>, converged T2", dev(sum(response.values()), k1), 1e-11)
+    report("       smallest of its eight groups of terms", min(np.abs(r).max() for r in response.values()), 1e-6, True)
+    M = canonical_lambda(hb, t2, L1, L2)[2]
+    report("DLPNO vs. canon. Lambda1 residual, orbital response, converged T2", dev(sum(response.values()), 2 * M), 1e-11)
     s1, s2 = dlpno_lambda(h, zero, T2, l1, l2, parts=True)
     x, y, _ = canonical_lambda(h, T2, L1, L2, parts=True)
     for name, mapping, dlpno, canon, convert in (
@@ -724,32 +760,14 @@ def main():
 
     print("\nWhich Lambda1 is the Lagrange multiplier of BCCD? d(E_BCCD)/dx for a random one-electron perturbation x\n")
     for seed in (5, 21):
-        rng = np.random.default_rng(seed)
-        no, nv, nq = 3, 4, 12
-        n = no + nv
-        B0 = rng.normal(size=(nq, n, n)) * 0.06
-        B0 = B0 + B0.transpose(0, 2, 1)
-        mix = rng.normal(size=(n, n)) * 0.08
-        h0 = np.diag(np.r_[np.sort(rng.uniform(-2.0, -1.1, no)), np.sort(rng.uniform(0.1, 1.2, nv))]) + mix + mix.T
-        h0 = h0 - fock(np.zeros((n, n)), B0, no)
-        x0 = rng.normal(size=(n, n)) * 0.5
-        x0 = x0 + x0.T
-
-        def bccd(step, U=None, t2=None):
-            def h_of_U(U):
-                b, h1 = es("Qpq,pr,qs->Qrs", B0, U, U), U.T @ (h0 + step * x0) @ U
-                f = fock(h1, b, no)
-                return np.trace((h1 + f)[:no, :no]), Hamiltonian(f, b, no)
-
-            return solve_bccd(h_of_U, n, no, U, t2, tol=3e-13)
-
-        _, h, U, t2 = bccd(0.0)
+        model = Model(seed, 3, 4)
+        _, h, U, t2 = model.bccd()
         d = 1e-3
-        e = {k: bccd(k * d, U, t2)[0] for k in (-2, -1, 1, 2)}
+        e = {k: model.bccd(k * d, U, t2)[0] for k in (-2, -1, 1, 2)}
         numerical = (8 * (e[1] - e[-1]) - (e[2] - e[-2])) / (12 * d)
         for variant in LAMBDA_VARIANTS:
             lam = solve_lambda(h, t2, variant, tol=1e-12)
-            err = abs(lagrangian_derivative(h, t2, *lam, U.T @ x0 @ U) - numerical)
+            err = abs(lagrangian_derivative(h, t2, *lam, U.T @ model.x @ U) - numerical)
             W, left = triples_moments(h, t2, *l_to_canonical(*lam))
             et = e_triples_canonical(W, left, triples_denominator(h))
             text = f"model {seed:2d}, {variant:<16s} E(T)_L = {et:.9f}   error of dE/dx"

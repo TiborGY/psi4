@@ -1856,8 +1856,8 @@ void DLPNOCCSD_T::compute_triples_correction(DLPNOCCSDPhase phase) {
 void DLPNOCCSD_T::post_ccsd_correction(DLPNOCCSDPhase phase) {
     if (lambda_requested_ && phase == DLPNOCCSDPhase::InitialBrueckner) {
         // The first Brueckner macroiteration is intentionally the ordinary
-        // reference-orbital CCSD(T)_L result, with the CCSD Lambda singles. At
-        // the final Brueckner point, the base hook uses those of BCCD instead.
+        // reference-orbital CCSD(T)_L result, including Lambda singles. At the
+        // final Brueckner point, the base hook uses those of BCCD instead.
         solve_lambda(true);
     } else {
         DLPNOCCSD::post_ccsd_correction(phase);

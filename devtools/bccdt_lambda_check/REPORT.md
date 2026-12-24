@@ -12,7 +12,7 @@
    are equivalent.
 2. **BCCD(T)_Λ was not consistent, and now is.** `558f19470` solves the ordinary CCSD Λ1 equation with Brueckner orbitals.
    The canonical code also has the orbital-response terms that arise because orbital rotations, not T1, are the wave
-   function parameters of BCCD. This branch adds them to the DLPNO code, in `brueckner_lambda.cc`.
+   function parameters of BCCD. This branch adds them to the DLPNO code.
 3. Without truncation, the triples corrections of both compiled codes now agree with a common reference solver to 1e-9 Eh,
    for both variants. No implementation error was found in the equations that either code solved before.
 
@@ -43,15 +43,15 @@ Line numbers of the DLPNO code are those of this branch.
 
 | Contribution | Canonical | DLPNO |
 |---|---|---|
-| ⟨ij\|ab⟩ | `DL2` :67 | :1381 |
-| W_mnij Λ2 | `WijmnL2` :74 | T87 :1422 |
-| W_abef Λ2 | `WefabL2` :80 | T86a, T86b :1401, :1404 |
-| F_ae Λ2 and G_ae ⟨ij\|ab⟩ | `FaeL2` :118, `GaeL2` :98 | T90 :1429-1446 |
-| F_mi Λ2 and G_mi ⟨ij\|ab⟩ | `FmiL2` :123, `GmiL2` :103 | T91 :1551, :1555 |
-| W_mbej Λ2 | `WmbejL2` :129 | T88a,b, T89a,b :1497, :1503, :1529, :1539 |
-| Λ1 W_amef (absent in Λ2-only) | `WejabL2` :86 | T73 :1456 |
-| Λ1 W_mnie (absent in Λ2-only) | `WijmbL2` :92 | T74 :1467 |
-| Λ1 F_me (absent in Λ2-only) | `L1FL2` :135 | T75 :1479 |
+| ⟨ij\|ab⟩ | `DL2` :67 | :1516 |
+| W_mnij Λ2 | `WijmnL2` :74 | T87 :1557 |
+| W_abef Λ2 | `WefabL2` :80 | T86a, T86b :1536, :1539 |
+| F_ae Λ2 and G_ae ⟨ij\|ab⟩ | `FaeL2` :118, `GaeL2` :98 | T90 :1564-1581 |
+| F_mi Λ2 and G_mi ⟨ij\|ab⟩ | `FmiL2` :123, `GmiL2` :103 | T91 :1686, :1690 |
+| W_mbej Λ2 | `WmbejL2` :129 | T88a,b, T89a,b :1632, :1638, :1664, :1674 |
+| Λ1 W_amef (absent in Λ2-only) | `WejabL2` :86 | T73 :1591 |
+| Λ1 W_mnie (absent in Λ2-only) | `WijmbL2` :92 | T74 :1602 |
+| Λ1 F_me (absent in Λ2-only) | `L1FL2` :135 | T75 :1614 |
 
 The triples energies agree as well: `cctriples/EaT_RHF.cc:360-389, 727-775, 814` and `triples.cc:883, 916, 1027, 1081`.
 Both contain the non-Brillouin term f_ia Λ2.
@@ -60,26 +60,27 @@ Both contain the non-Brillouin term f_ia Λ2.
 
 | Contribution | Canonical, `cclambda/L1.cc` | DLPNO, `ccsd_lambda.cc` |
 |---|---|---|
-| F_ia | :71 | :1090 |
-| Λ1 F_ae, Λ1 F_mi | :156, :161 | T58c, T58b :1092, :1111 |
-| Λ1 W_mbej | :166 | T58a :1106 |
-| Λ2 W_abei | :254 | T67a, T70, T71 :1117, :1234, :1262 |
-| Λ2 W_mbij | :346 | T67b, T69, T72 :1143, :1209, :1292 |
-| G_ef W_amef | :403 | T68a :1164 |
-| G_mn W_mnie | :516 | T68b :1179 |
-| Orbital response | :622, `brueckner_L1.cc` | `brueckner_lambda.cc` (this branch only) |
+| F_ia | :71 | :1199 |
+| Λ1 F_ae, Λ1 F_mi | :156, :161 | T58c, T58b :1201, :1220 |
+| Λ1 W_mbej | :166 | T58a :1215 |
+| Λ2 W_abei | :254 | T67a, T70, T71 :1226, :1369, :1397 |
+| Λ2 W_mbij | :346 | T67b, T69, T72 :1273, :1344, :1427 |
+| G_ef W_amef | :403 | T68a :1298 |
+| G_mn W_mnie | :516 | T68b :1313 |
+| Orbital response (this branch only) | :622, `brueckner_L1.cc` | :1065, :1128, :1187, :1248, :1288, :1314 |
 
 Both codes now solve ⟨0| (1+Λ) e^(−T2) ( [H, a†i] + [i†a, H] ) e^(T2) |0⟩ = 0. The first commutator gives the CCSD part, the
-second the orbital response. In the DLPNO convention, the latter equals 2 M_ia of the canonical code. The equations are at the
-top of `brueckner_lambda.cc`. The implementation has two parts:
+second the orbital response. In the DLPNO convention, the latter equals 2 M_ia of the canonical code. The equations are given
+at `compute_brueckner_gamma()`. The implementation has three parts:
 
-* `add_brueckner_delta_imae()`: everything that is linear in λ1. Its prefactors do not depend on Λ, so they are added once
-  to the intermediate of T57.
-* `add_brueckner_L_ia()`: all other terms, in every iteration.
+* `compute_brueckner_gamma()` forms the densities that the CCSD part does not need.
+* `compute_L_ia()` contracts them, and the transposed densities of T68-T72, with the stored integral intermediates.
+* `add_brueckner_delta_imae()` adds everything that is linear in λ1 to the intermediate of T57, once per calculation. These
+  terms contain the linear terms of the T2 equations. Because the T2 equations are converged, their quadratic terms can be used
+  instead, and `compute_brueckner_gamma()` provides them if 2 L_ij takes the place of λ_ij.
 
-The PNO projections are the same as in the corresponding CCSD terms (T57-T72). The terms are used only for converged Brueckner
-orbitals with `DLPNO_BRUECKNER_LAMBDA1 true`, so the initial Hartree-Fock-orbital step of a Brueckner calculation still gives the
-ordinary DLPNO-CCSD(T)_Λ energy.
+The terms are used only for converged Brueckner orbitals with `DLPNO_BRUECKNER_LAMBDA1 true`, so the initial
+Hartree-Fock-orbital step of a Brueckner calculation still gives the ordinary DLPNO-CCSD(T)_Λ energy.
 
 ## Which Λ1 belongs to BCCD?
 
@@ -141,10 +142,10 @@ Errors in Eh relative to the untruncated reference solver, 6-31G. "Λ1 part" is 
 |---|---|---|---|---|---|---|
 | Two water molecules, 4 Å apart (Λ1 part: −6.4e-5) | NORMAL | 9.9e-7 | 5.7e-6 | 5.6e-6 | −4.7e-7 (0.74 %) | −2.2e-7 (0.66 %) |
 | | GLACIER | 1.7e-7 | 4.2e-6 | 4.2e-6 | 1.6e-7 (0.25 %) | |
-| | GLACIER, triples cutoffs zero | 1.7e-7 | 1.6e-8 | 1.1e-8 | 2.3e-7 (0.35 %) | 1.1e-7 (0.32 %) |
+| | GLACIER, triples cutoffs zero | 1.7e-7 | 1.6e-8 | 1.1e-8 | 2.3e-7 (0.36 %) | 1.1e-7 (0.32 %) |
 | | the same, `T_CUT_PNO` = 1e-14 | 9.1e-8 | −1.9e-10 | 2.2e-10 | −4.9e-8 (0.08 %) | −9.4e-9 (0.03 %) |
 | N2 (1.5 Å) next to a water molecule (Λ1 part: −1.92e-3) | NORMAL | 1.1e-5 | 5.8e-6 | 5.3e-6 | 3.3e-6 (0.17 %) | 2.1e-6 (0.19 %) |
-| | GLACIER, triples cutoffs zero, `T_CUT_PNO` = 1e-14 | 6.1e-9 | −1.9e-8 | −1.7e-8 | −3.5e-9 (< 0.01 %) | −2.1e-9 (< 0.01 %) |
+| | GLACIER, triples cutoffs zero, `T_CUT_PNO` = 1e-14 | 6.1e-9 | −1.9e-8 | −1.7e-8 | −3.6e-9 (< 0.01 %) | −2.1e-9 (< 0.01 %) |
 
 Percentages refer to the Λ1 part itself, in the last column to that of the CCSD-type equation. The added terms are thus about as
 insensitive to truncation as the existing ones, and they converge to the untruncated limit.
@@ -156,13 +157,13 @@ the chain in a.u., with the BCCD orbitals converged to 1e-4:
 |---|---|---|
 | Untruncated reference solver | 3.12291 | 3.12916 |
 | DLPNO, NORMAL | 3.12200 (this branch) | 3.12844 (`558f19470`) |
-| DLPNO, VERY_TIGHT | 3.12260 (this branch) | |
+| DLPNO, VERY_TIGHT | 3.12259 (this branch) | |
 
 ### Cost
 
-Six water molecules, cc-pVDZ, NORMAL, 4 threads: the added terms take 0.6 s per Λ iteration, compared with 1.4 s for the
-existing equations, and 0.3 s once. `properties('dlpno-bccd')` takes 112 s instead of 103 s. The number of Λ iterations stays
-the same to within one in all tests.
+Six water molecules, cc-pVDZ, NORMAL, 4 threads: the added terms take about 0.6 s per Λ iteration, compared with 1.5 s for the
+existing equations. This adds less than 10 % to the time of `properties('dlpno-bccd')`. The number of Λ iterations stays the
+same to within one in all tests.
 
 ## Other observations
 

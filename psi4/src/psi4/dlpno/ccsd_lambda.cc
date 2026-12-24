@@ -72,7 +72,7 @@ namespace dlpno {
  * row a and flattened column (b * nvirtual + c).
  */
 
-void DLPNOCCSD::estimate_lambda_memory(bool orbital_response) {
+void DLPNOCCSD::estimate_lambda_memory() {
 
     int n_lmo_pairs = ij_to_i_j_.size();
 
@@ -160,26 +160,14 @@ void DLPNOCCSD::estimate_lambda_memory(bool orbital_response) {
         K_mbij_bar_size += nlmo_ij * n_pno_[ij];
     } // end ij
 
-    // Pair intermediates V, Z, and G of add_brueckner_L_ia()
-    size_t response_size = 0;
-    if (orbital_response) {
-#pragma omp parallel for schedule(dynamic, 1) reduction(+ : response_size)
-        for (int ij = 0; ij < n_lmo_pairs; ++ij) {
-            response_size += 3 * n_pno_[ij] * n_pno_[ij];
-        } // end ij
-    }
-
     // 1 GB = 1000^3 = 10^9 Bytes
     const double DOUBLES_TO_GB = pow(10.0, -9) * sizeof(double);
-    size_t total_size = delta_imae_size + K_maef_dt_size + K_eimn_dt_size + 2 * M_kace_bar_size + 2 * M_mkic_bar_size + F_knia_hat_size + L_ieab_bar_size + K_mbij_bar_size + response_size;
+    size_t total_size = delta_imae_size + K_maef_dt_size + K_eimn_dt_size + 2 * M_kace_bar_size + 2 * M_mkic_bar_size + F_knia_hat_size + L_ieab_bar_size + K_mbij_bar_size;
 
     outfile->Printf("     delta_{im}^{a_{ii} e_{mm}}   : %8.3f [GB]\n", delta_imae_size * DOUBLES_TO_GB);
     outfile->Printf("    (a_{ii}, b_{ij}, c_{ij})-like : %8.3f [GB]\n", (K_maef_dt_size + 2 * M_kace_bar_size + L_ieab_bar_size) * DOUBLES_TO_GB);
     outfile->Printf("    (k_{ij}, a_{ij})-like         : %8.3f [GB]\n", (K_eimn_dt_size + 2 * M_mkic_bar_size + K_mbij_bar_size) * DOUBLES_TO_GB);
     outfile->Printf("    F_knia_hat                    : %8.3f [GB]\n", F_knia_hat_size * DOUBLES_TO_GB);
-    if (orbital_response) {
-        outfile->Printf("    Orbital response              : %8.3f [GB]\n", response_size * DOUBLES_TO_GB);
-    }
     outfile->Printf("    Total Memory Required         : %8.3f [GB]\n\n", total_size * DOUBLES_TO_GB);
 
 } // end function
@@ -1056,6 +1044,119 @@ void DLPNOCCSD::compute_lambda_intermediates() {
     outfile->Printf("   %3d seconds\n\n", (int) time_stop - (int) time_start);
 }
 
+/*
+ * Orbital response of Brueckner CCD
+ * ---------------------------------
+ * For converged Brueckner orbitals, orbital rotations take the place of T1 as wave function parameters. Lambda1 then
+ * follows from <0| (1 + \Lambda) e^{-T2} ([H, a^+ i] + [i^+ a, H]) e^{T2} |0> = 0 (A. G. Taube, Ph.D. dissertation,
+ * University of Florida, 2008, Eq. 3-70a). The first commutator gives the CCSD residual. With T1 = 0, the second one
+ * adds the terms of Toth Eqs. 68--72 with transposed densities and
+ *
+ *   2 f_{ia} - \rho^{OO}_{mi} f_{ma} - f_{ie} \rho^{VV}_{ea} + \Gamma_{mi}^{ef} (me|fa) - \Gamma_{nm}^{ea} (mi|ne)
+ *   + \alpha_{mn}^{il} (nl|ma) - \lambda_{mn}^{ef} (ie|gf) t_{mn}^{ag} + M_{im}^{ae} \lambda_{m}^{e}.
+ *
+ * compute_brueckner_gamma() returns \Gamma and the densities of Toth Eqs. 69--72, V and Z. As matrices in the virtual
+ * indices, and with W_{ij} = u_{ik} V_{kj} and X_{ij} = t_{ki} Z_{kj}, they are
+ *
+ *   V_{ij} = \lambda_{ik} u_{kj},   Z_{ij} = \overline{\lambda}_{ik} t_{jk},
+ *   \Gamma_{ij} = 2 u_{ij} + W_{ij} - 1/2 W_{ij}^T + X_{ij}^T + \alpha_{mn}^{ij} t_{mn}
+ *                 - u_{ij} \rho^{VV} - (\rho^{VV})^T u_{ij} - \rho^{OO}_{mj} u_{im} - \rho^{OO}_{mi} u_{mj}.
+ */
+std::vector<SharedMatrix> DLPNOCCSD::compute_brueckner_gamma(std::vector<SharedMatrix>& V,
+                                                             std::vector<SharedMatrix>& Z) {
+    const int n_lmo_pairs = ij_to_i_j_.size();
+    std::vector<SharedMatrix> Gamma(n_lmo_pairs);
+    V.resize(n_lmo_pairs);
+    Z.resize(n_lmo_pairs);
+
+    // A_{ik} B_{kj} in the PNO space of ij
+    auto contract = [&](int i, int k, int j, const SharedMatrix& A, const SharedMatrix& B) {
+        const int ij = i_j_to_ij_[i][j], ik = i_j_to_ij_[i][k], kj = i_j_to_ij_[k][j];
+        return linalg::triplet(linalg::triplet(S_PNO(ij, ik), A, S_PNO(ik, kj)), B, S_PNO(kj, ij));
+    };
+
+#pragma omp parallel for schedule(dynamic, 1)
+    for (int ij = 0; ij < n_lmo_pairs; ++ij) {
+        auto &[i, j] = ij_to_i_j_[ij];
+        V[ij] = std::make_shared<Matrix>(n_pno_[ij], n_pno_[ij]);
+        Z[ij] = V[ij]->clone();
+        for (int k : lmopair_to_lmos_[ij]) {
+            const int ik = i_j_to_ij_[i][k], kj = i_j_to_ij_[k][j];
+            auto lambda_bar = lambda_iajb_[ik]->transpose();
+            lambda_bar->axpy(0.5, lambda_iajb_[ik]);
+            V[ij]->add(contract(i, k, j, lambda_iajb_[ik], Tt_iajb_[kj]));
+            Z[ij]->add(contract(i, k, j, lambda_bar, T_iajb_[ij_to_ji_[kj]]));
+        } // end k
+    } // end ij
+
+#pragma omp parallel for schedule(dynamic, 1)
+    for (int ij = 0; ij < n_lmo_pairs; ++ij) {
+        auto &[i, j] = ij_to_i_j_[ij];
+        if (i > j) continue;
+
+        auto W = std::make_shared<Matrix>(n_pno_[ij], n_pno_[ij]);
+        auto X = W->clone(), rho_vv = W->clone();
+        Gamma[ij] = Tt_iajb_[ij]->clone();
+        Gamma[ij]->scale(2.0);
+        for (int m : lmopair_to_lmos_[ij]) {
+            const int im = i_j_to_ij_[i][m], mj = i_j_to_ij_[m][j];
+            W->add(contract(i, m, j, Tt_iajb_[im], V[mj]));
+            X->add(contract(i, m, j, T_iajb_[ij_to_ji_[im]], Z[mj]));
+            Gamma[ij]->axpy(-rho_oo_->get(m, j), linalg::triplet(S_PNO(ij, im), Tt_iajb_[im], S_PNO(im, ij)));
+            Gamma[ij]->axpy(-rho_oo_->get(m, i), linalg::triplet(S_PNO(ij, mj), Tt_iajb_[mj], S_PNO(mj, ij)));
+            for (int n : lmopair_to_lmos_[ij]) {
+                const int mn = i_j_to_ij_[m][n];
+                if (mn == -1) continue;
+                const auto S = S_PNO(ij, mn);
+                const auto lambda_mn = linalg::triplet(S, lambda_iajb_[mn], S, false, false, true);
+                const auto T_mn = linalg::triplet(S, T_iajb_[mn], S, false, false, true);
+                Gamma[ij]->axpy(lambda_mn->vector_dot(T_iajb_[ij]), T_mn);
+                rho_vv->add(linalg::triplet(S, rho_vv_[mn], S, false, false, true));
+            } // end n
+        } // end m
+        Gamma[ij]->add(W);
+        Gamma[ij]->axpy(-0.5, W->transpose());
+        Gamma[ij]->add(X->transpose());
+        Gamma[ij]->subtract(linalg::doublet(Tt_iajb_[ij], rho_vv));
+        Gamma[ij]->subtract(linalg::doublet(rho_vv, Tt_iajb_[ij], true, false));
+        if (i != j) Gamma[ij_to_ji_[ij]] = Gamma[ij]->transpose();
+    } // end ij
+
+    return Gamma;
+}
+
+void DLPNOCCSD::add_brueckner_delta_imae() {
+    // Add M_{im} to \widetilde{\delta}_{im} (Toth Eq. 57). It contains the linear terms of the T2 equations. Because
+    // these are converged, their quadratic terms are used instead, i.e. \Gamma with 2 L_{ij} in place of \lambda_{ij}:
+    // M_{im} = u_{im} - 1/2 \Gamma_{im} - u_{il} [2 (ld|me) - (lm|de) + \delta_{lm} f_{de} - f_{lm} \delta_{de}]
+    lambda_iajb_.clear();
+    for (const auto &L_ij : L_iajb_) {
+        lambda_iajb_.push_back(L_ij->clone());
+        lambda_iajb_.back()->scale(2.0);
+    }
+    form_goo();
+    std::vector<SharedMatrix> V, Z;
+    const auto Gamma = compute_brueckner_gamma(V, Z);
+
+#pragma omp parallel for schedule(dynamic, 1)
+    for (int im = 0; im < static_cast<int>(Gamma.size()); ++im) {
+        auto &[i, m] = ij_to_i_j_[im];
+        const int ii = i_j_to_ij_[i][i], mm = i_j_to_ij_[m][m];
+        auto M_im = Tt_iajb_[im]->clone();
+        M_im->axpy(-0.5, Gamma[im]);
+        for (int l : lmopair_to_lmos_[im]) {
+            const int il = i_j_to_ij_[i][l], li = i_j_to_ij_[l][i], m_li = lmopair_to_lmos_dense_[li][m];
+            auto A_lm = K_iakc_non_proj_[li][m_li]->clone(); // (d_li, e_im)
+            A_lm->scale(2.0);
+            A_lm->subtract(J_ikac_non_proj_[li][m_li]);
+            A_lm->axpy(-F_lmo_->get(l, m), S_PNO(li, im));
+            if (l == m) A_lm->add(Fab_[(i <= m) ? il : li]);
+            M_im->subtract(linalg::triplet(S_PNO(im, il), Tt_iajb_[il], A_lm));
+        } // end l
+        delta_imae_tilde_[im]->add(linalg::triplet(S_PNO(ii, im), M_im, S_PNO(im, mm)));
+    } // end im
+}
+
 void DLPNOCCSD::compute_L_ia(std::vector<SharedMatrix>& L_ia, std::vector<std::vector<SharedMatrix>> &L_ia_buffer) {
 
     // Assemble l_i^{a_ii} = dL_CCSD/dt_i^{a_ii}, the Lambda-singles
@@ -1078,6 +1179,14 @@ void DLPNOCCSD::compute_L_ia(std::vector<SharedMatrix>& L_ia, std::vector<std::v
         for (int i = 0; i < naocc; ++i) {
             L_ia_buffer[thread][i]->zero();
         }
+    }
+
+    // Orbital response of Brueckner CCD, see compute_brueckner_gamma()
+    const bool orbital_response = brueckner_converged_;
+    std::vector<SharedMatrix> Gamma, V, Z, alpha;
+    if (orbital_response) {
+        Gamma = compute_brueckner_gamma(V, Z);
+        alpha = compute_alpha_ijkl();
     }
 
     // + 2.0 F_{i a_{ii}} + 2.0 * (S^{a_{ii}}_{a_{in}} L_{in}^{a_{in}f_{in}} S^{f_{in}}_{f_{nn}}) T_{n}^{f_{nn}} =
@@ -1136,6 +1245,27 @@ void DLPNOCCSD::compute_L_ia(std::vector<SharedMatrix>& L_ia, std::vector<std::v
         //                  \widetilde{\lambda}_{mn}^{e_mn a_mn}S_{a_mn}^{a_ii} (Toth Eq. 67b)
         auto L1_temp = linalg::doublet(K_eimn_dt_[mn], lambda_iajb_[mn], true, false); // (e_{mn}, i_{mn}) x (e_{mn}, a_{mn}) -> (i_{mn}, a_{mn})
 
+        if (orbital_response) {
+            const int nm = ij_to_ji_[mn], nn = i_j_to_ij_[n][n], mn_idx = (m < n) ? mn : nm;
+            // V and Z contribute like \Gamma: 2 (mi|ne) = \overline{M} + \overline{J}, and similarly for (me|fa)
+            V[nm]->add(Gamma[nm]);
+            V[nm]->scale(0.5);
+            Z[nm]->axpy(-0.5, Gamma[nm]);
+            L1_temp->add(linalg::doublet(M_mkic_bar_[mn], V[nm])); // (i, e) (e, a)
+            L1_temp->subtract(linalg::doublet(J_kmic_bar_[mn], Z[nm]));
+            L1_temp->add(linalg::doublet(Fkc_bar_[mn_idx], rho_vv_[mn])); // (i, e) (e, a)
+            L1_temp->subtract(linalg::doublet(alpha[mn_idx], K_mibj_[nm], m > n)); // (i, l) (l, a)
+            V[nm]->reshape(n_pno_[mn] * n_pno_[mn], 1);
+            Z[nm]->reshape(n_pno_[mn] * n_pno_[mn], 1);
+            L_ia_buffer[thread][m]->add(linalg::doublet(M_kace_bar_[nm], V[nm])); // (a_mm, e * f) (e * f, 1)
+            L_ia_buffer[thread][m]->subtract(linalg::doublet(J_kaec_bar_[nm], Z[nm]));
+            if (m == n) L_ia_buffer[thread][m]->axpy(2.0, Fkc_[mn]);
+            const auto F_m = submatrix_rows(*Fkc_bar_[nn], {lmopair_to_lmos_dense_[nn][m]}); // (1, a_nn)
+            L_ia_buffer[thread][n]->axpy(-rho_oo_->get(m, n), F_m->transpose());
+            // Toth Eq. 68a below then includes the transposed density
+            rho_vv_[mn]->add(rho_vv_[mn]->transpose());
+        }
+
         for (int i_mn = 0; i_mn < lmopair_to_lmos_[mn].size(); ++i_mn) {
             int i = lmopair_to_lmos_[mn][i_mn];
             int ii = i_j_to_ij_[i][i];
@@ -1155,6 +1285,10 @@ void DLPNOCCSD::compute_L_ia(std::vector<SharedMatrix>& L_ia, std::vector<std::v
             auto Gvv_temp = q_ov->clone();
             Gvv_temp->scale(2.0 * rho_vv_[mn]->vector_dot(q_vv));
             Gvv_temp->subtract(linalg::triplet(q_ov, rho_vv_[mn], q_vv, false, true, false)); // (i, c) (f, c) (f, a) -> (i, a)
+            if (orbital_response) {
+                const auto K_lambda = linalg::triplet(q_ov, lambda_iajb_[mn], q_vv); // (i, e) (e, f) (f, g)
+                Gvv_temp->subtract(linalg::doublet(K_lambda, T_iajb_[mn], false, true)); // (i, g) (a, g)
+            }
 
             for (int i_mn = 0; i_mn < lmopair_to_lmos_[mn].size(); ++i_mn) {
                 int i = lmopair_to_lmos_[mn][i_mn];
@@ -1177,6 +1311,7 @@ void DLPNOCCSD::compute_L_ia(std::vector<SharedMatrix>& L_ia, std::vector<std::v
             auto F_mnia_slice = F_knia_hat_[mn][i_mn]->clone(); // (a_ii, 1)
             F_mnia_slice->scale(rho_oo_->get(n, m)); // Needs to be (n, m) not mn
             L_ia_buffer[thread][i]->subtract(F_mnia_slice);
+            if (orbital_response) L_ia_buffer[thread][i]->axpy(-rho_oo_->get(m, n), F_knia_hat_[mn][i_mn]);
         }
     } // end mn
 
@@ -1605,18 +1740,16 @@ void DLPNOCCSD::reset_lambda_state() {
     }
 }
 
-void DLPNOCCSD::solve_lambda(bool include_singles, bool orbital_response) {
+void DLPNOCCSD::solve_lambda(bool include_singles) {
 
     // Solve dL_CCSD/dT = 0 for the left amplitudes after the right-hand CCSD
-    // amplitudes have converged. For converged Brueckner orbitals, orbital
-    // rotations take the place of T1, so that Lambda1 also requires the terms
-    // in brueckner_lambda.cc (orbital_response). Without include_singles,
-    // Lambda1 is zero, which gives DLPNO-BCCD(T)_L2.
+    // amplitudes have converged. For converged Brueckner orbitals, Lambda1 comes
+    // from orbital rotations instead of T1, or is omitted (DLPNO-BCCD(T)_L2).
 
     reset_lambda_state();
-    estimate_lambda_memory(orbital_response);
+    estimate_lambda_memory();
     compute_lambda_intermediates();
-    if (orbital_response) add_brueckner_delta_imae();
+    if (include_singles && brueckner_converged_) add_brueckner_delta_imae();
 
     int n_lmo_pairs = ij_to_i_j_.size();
     int naocc = nalpha_ - nfrzc();
@@ -1629,10 +1762,8 @@ void DLPNOCCSD::solve_lambda(bool include_singles, bool orbital_response) {
 
     outfile->Printf("\n  ==> Lambda DLPNO-CCSD <==\n\n");
     outfile->Printf("    E_CONVERGENCE = %.2e\n", options_.get_double("E_CONVERGENCE"));
-    outfile->Printf("    R_CONVERGENCE = %.2e\n", options_.get_double("R_CONVERGENCE"));
-    outfile->Printf("    Lambda1 from  = %s\n\n", !include_singles    ? "none (set to zero)"
-                                                   : orbital_response ? "stationarity w.r.t. orbital rotations (BCCD)"
-                                                                      : "stationarity w.r.t. T1 (CCSD)");
+    outfile->Printf("    R_CONVERGENCE = %.2e\n\n", options_.get_double("R_CONVERGENCE"));
+    outfile->Printf("    Lambda1 equation: %s\n\n", !include_singles ? "none" : brueckner_converged_ ? "BCCD" : "CCSD");
     outfile->Printf("                            Corr. Energy    Delta E     Max L1     Max L2     Time (s)\n");
 
     // => Initialize Residuals and Amplitudes <= //
@@ -1734,7 +1865,6 @@ void DLPNOCCSD::solve_lambda(bool include_singles, bool orbital_response) {
 
             // Lambda-singles residual (Toth Eqs. 58 and 67--72).
             compute_L_ia(L_ia, L_ia_buffer);
-            if (orbital_response) add_brueckner_L_ia(L_ia, L_ia_buffer);
 
             // Track the largest occupied-domain RMS as the Lambda1 metric.
 #pragma omp parallel for schedule(dynamic, 1)

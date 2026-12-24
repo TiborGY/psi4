@@ -3,7 +3,6 @@ list(APPEND sources
   mp2.cc
   ccsd.cc
   ccsd_lambda.cc
-  brueckner_lambda.cc
   triples.cc
   wrapper.cc
   sparse.cc
