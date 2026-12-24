@@ -641,7 +641,7 @@ void DFOCC::lccd_WabefT2() {
     S = std::make_shared<Tensor2d>("S (A>=B, I>=J)", ntri_abAA, ntri_ijAA);
     A = std::make_shared<Tensor2d>("A (A>=B, I>=J)", ntri_abAA, ntri_ijAA);
     // Main loop
-    for (int a = 0; a < navirA; ++a) {
+    for (std::ptrdiff_t a = 0; a < navirA; ++a) {
         int nb = a + 1;
 
         // Form V[a](bf,e) = \sum_{Q} B(bfQ)*B(aeQ) cost = V^4N/2
@@ -748,7 +748,7 @@ void DFOCC::lccd_WabefT2AA() {
     // Anti-symmetric contributions
     A = std::make_shared<Tensor2d>("A (A>=B, I>=J)", ntri_abAA, ntri_ijAA);
     // Main loop
-    for (int a = 0; a < navirA; ++a) {
+    for (std::ptrdiff_t a = 0; a < navirA; ++a) {
         int nb = a + 1;
 
         // Form V[a](bf,e) = \sum_{Q} B(bfQ)*B(aeQ) cost = V^4N/2
@@ -847,7 +847,7 @@ void DFOCC::lccd_WabefT2BB() {
     // Anti-symmetric contributions
     A = std::make_shared<Tensor2d>("A (A>=B, I>=J)", ntri_abBB, ntri_ijBB);
     // Main loop
-    for (int a = 0; a < navirB; ++a) {
+    for (std::ptrdiff_t a = 0; a < navirB; ++a) {
         int nb = a + 1;
 
         // Form V[a](bf,e) = \sum_{Q} B(bfQ)*B(aeQ) cost = V^4N/2
@@ -1041,7 +1041,7 @@ void DFOCC::cc_WabefT2AA(std::string amps) {
     // Anti-symmetric contributions
     A = std::make_shared<Tensor2d>("A (A>=B, I>=J)", ntri_abAA, ntri_ijAA);
     // Main loop
-    for (int a = 0; a < navirA; ++a) {
+    for (std::ptrdiff_t a = 0; a < navirA; ++a) {
         int nb = a + 1;
 
         // Form V[a](bf,e) = \sum_{Q} B(bfQ)*B(aeQ) cost = V^4N/2
@@ -1152,7 +1152,7 @@ void DFOCC::cc_WabefT2BB(std::string amps) {
     // Anti-symmetric contributions
     A = std::make_shared<Tensor2d>("A (A>=B, I>=J)", ntri_abBB, ntri_ijBB);
     // Main loop
-    for (int a = 0; a < navirB; ++a) {
+    for (std::ptrdiff_t a = 0; a < navirB; ++a) {
         int nb = a + 1;
 
         // Form V[a](bf,e) = \sum_{Q} B(bfQ)*B(aeQ) cost = V^4N/2

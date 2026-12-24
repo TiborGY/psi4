@@ -402,12 +402,12 @@ void DFOCC::ccsd_canonic_triples_hm() {
     // main loop
     E_t = 0.0;
     double sum = 0.0;
-    for (long int i = 0; i < naoccA; ++i) {
+    for (std::ptrdiff_t i = 0; i < naoccA; ++i) {
         double Di = FockA->get(i + nfrzc, i + nfrzc);
-        for (long int j = 0; j <= i; ++j) {
+        for (std::ptrdiff_t j = 0; j <= i; ++j) {
             long int ij = ij_idxAA->get(i, j);
             double Dij = Di + FockA->get(j + nfrzc, j + nfrzc);
-            for (long int k = 0; k <= j; ++k) {
+            for (std::ptrdiff_t k = 0; k <= j; ++k) {
                 long int ik = ij_idxAA->get(i, k);
                 long int jk = ij_idxAA->get(j, k);
                 // W[ijk](ab,c) = \sum(e) t_jk^ec (ia|be) (1+)

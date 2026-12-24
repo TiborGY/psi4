@@ -29,6 +29,8 @@
 #ifndef _dfocc_tensors_h_
 #define _dfocc_tensors_h_
 
+#include <cstddef>
+
 #include "psi4/libpsio/psio.h"
 #include "psi4/libmints/typedefs.h"
 #include "psi4/libciomr/libciomr.h"
@@ -195,8 +197,11 @@ class Tensor2d {
     void axpy(double **a, double alpha);
     void axpy(const SharedTensor2d &a, double alpha);
     void axpy(size_t length, int inc_a, const SharedTensor2d &a, int inc_2d, double alpha);
-    void axpy(size_t length, int start_a, int inc_a, const SharedTensor2d &A, int start_2d, int inc_2d, double alpha);
-    void axpy(size_t length, int start_a, int inc_a, const SharedTensor1d &A, int start_2d, int inc_2d, double alpha);
+    // The start positions in axpy and contract can exceed the range of int, so compute them in 64 bits
+    void axpy(size_t length, std::ptrdiff_t start_a, int inc_a, const SharedTensor2d &A, std::ptrdiff_t start_2d,
+              int inc_2d, double alpha);
+    void axpy(size_t length, std::ptrdiff_t start_a, int inc_a, const SharedTensor1d &A, std::ptrdiff_t start_2d,
+              int inc_2d, double alpha);
     double **transpose2();
     SharedTensor2d transpose();
     void trans(const SharedTensor2d &A);
@@ -241,9 +246,9 @@ class Tensor2d {
     void contract(bool transa, bool transb, int m, int n, int k, const SharedTensor2d &a, const SharedTensor2d &b,
                   double alpha, double beta);
     void contract(bool transa, bool transb, int m, int n, int k, const SharedTensor2d &a, const SharedTensor2d &b,
-                  int start_a, int start_b, double alpha, double beta);
+                  std::ptrdiff_t start_a, std::ptrdiff_t start_b, double alpha, double beta);
     void contract(bool transa, bool transb, int m, int n, int k, const SharedTensor2d &a, const SharedTensor2d &b,
-                  int start_a, int start_b, int start_c, double alpha, double beta);
+                  std::ptrdiff_t start_a, std::ptrdiff_t start_b, std::ptrdiff_t start_c, double alpha, double beta);
     // contract323: C[Q](m,n) = \sum_{k} A[Q](m,k) * B(k,n). Note: contract332 should be called with beta=1.0
     void contract323(bool transa, bool transb, int m, int n, const SharedTensor2d &a, const SharedTensor2d &b,
                      double alpha, double beta);

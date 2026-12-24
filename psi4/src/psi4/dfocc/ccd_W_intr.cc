@@ -644,7 +644,7 @@ void DFOCC::ccd_WabefT2() {
     S = std::make_shared<Tensor2d>("S (A>=B, I>=J)", ntri_abAA, ntri_ijAA);
     A = std::make_shared<Tensor2d>("A (A>=B, I>=J)", ntri_abAA, ntri_ijAA);
     // Main loop
-    for (int a = 0; a < navirA; ++a) {
+    for (std::ptrdiff_t a = 0; a < navirA; ++a) {
         int nb = a + 1;
 
         // Form V[a](bf,e) = \sum_{Q} B(bfQ)*B(aeQ) cost = V^4N/2
