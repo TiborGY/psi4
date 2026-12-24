@@ -265,11 +265,10 @@ these methods may default to implementations in :ref:`other modules
    +-------------------------+---------------------------------------------------------------+-------+
    | olccd                   | orbital-optimized linear coupled cluster doubles              |  E/G  |
    +-------------------------+---------------------------------------------------------------+-------+
-   | occd                    | orbital-optimized coupled cluster doubles [#occd]_            |  E    |
+   | occd                    | orbital-optimized coupled cluster doubles [#occd]_            |  E/G  |
    +-------------------------+---------------------------------------------------------------+-------+
 
-.. [#occd] Only for RHF references with density-fitted integrals (``set cc_type df``). Gradients are available
-   by finite differences of energies.
+.. [#occd] Only for RHF references with density-fitted integrals (``set cc_type df``).
 
 .. include:: autodoc_capabilities_occ_oo.rst
 

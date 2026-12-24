@@ -1,0 +1,36 @@
+#! DF-OCCD cc-pVDZ frozen-core gradient for a H2O2 geometry without symmetry.
+
+# Reference gradient from 5-point finite differences of DF-OCCD energies.       #TEST
+refoccd = -151.18353973294                                                      #TEST
+ref = psi4.Matrix.from_list([                                                   #TEST
+        [  0.0054527634,   0.0140263441,  -0.0084553222],                       #TEST
+        [  0.0081214884,   0.0026541850,  -0.0044989233],                       #TEST
+        [  0.0003300140,  -0.0098384866,  -0.0006318756],                       #TEST
+        [ -0.0139042658,  -0.0068420425,   0.0135861211]                        #TEST
+      ])                                                                        #TEST
+
+molecule h2o2 {
+0 1
+o
+o 1 1.46
+h 1 0.96 2 100.0
+h 2 0.99 1 104.0 3 115.0
+}
+
+set {
+  basis cc-pvdz
+  df_basis_scf cc-pvdz-jkfit
+  df_basis_cc cc-pvdz-ri
+  scf_type df
+  cc_type df
+  freeze_core true
+  e_convergence 10
+  d_convergence 9
+  r_convergence 8
+}
+
+grad = gradient('occd')
+
+compare_values(refoccd, variable("OCCD TOTAL ENERGY"), 7, "DF-OCCD Total Energy (a.u.)")  #TEST
+compare_matrices(ref, grad, 7, "Analytic gradients")                                      #TEST
+

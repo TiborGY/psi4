@@ -5270,6 +5270,100 @@ def test_occd_energy_default(inp, dertype, basis, subjects, clsd_open_pmols, req
 
 
 #
+#   ,-----.  ,-----. ,-----.,------.       ,----.                     ,--.,--.                 ,--.
+#  '  .-.  ''  .--./'  .--./|  .-.  \     '  .-./   ,--.--. ,--,--. ,-|  |`--' ,---. ,--,--, ,-'  '-.
+#  |  | |  ||  |    |  |    |  |  \  :    |  | .---.|  .--'' ,-.  |' .-. |,--.| .-. :|      \'-.  .-'
+#  '  '-'  ''  '--'\'  '--'\|  '--'  /    '  '--'  ||  |   \ '-'  |\ `-' ||  |\   --.|  ||  |  |  |
+#   `-----'  `-----' `-----'`-------'      `------' `--'    `--`--' `---' `--' `----'`--''--'  `--'
+#
+#  <<<  OCCD Gradient
+
+
+@pytest.mark.parametrize(
+    "dertype",
+    [
+        pytest.param(1, id="grd1"),
+        pytest.param(0, id="grd0", marks=[pytest.mark.nonroutine, pytest.mark.findif]),
+    ],
+)
+@pytest.mark.parametrize(
+    "basis, subjects",
+    [
+        pytest.param("cc-pvdz", ["hf", "bh3p", "bh3p"], id="dz"),
+        pytest.param("aug-cc-pvdz", ["h2o", "nh2", "nh2"], id="adz", marks=pytest.mark.long),
+        pytest.param("cfour-qz2p", ["h2o", "nh2", "nh2"], id="qz2p", marks=pytest.mark.long),
+    ],
+)
+@pytest.mark.parametrize(
+    "inp",
+    [
+        # yapf: disable
+        ######## Are all possible ways of computing <method> working?
+        # * no mixed-type gradients available (like pk+df) so no grad tests
+
+        ###### occ/dfocc
+        pytest.param({"keywords": {"reference": "rhf",  "cc_type": "df",   "qc_module": "occ", "freeze_core": "true",                     },                    }, id="occd  rhf    df   fc:   dfocc",),
+        pytest.param({"keywords": {"reference": "rhf",  "cc_type": "df",   "qc_module": "occ", "freeze_core": "false",                    },                    }, id="occd  rhf    df   ae:   dfocc",),
+        # yapf: enable
+    ],
+)
+def test_occd_gradient_module(inp, dertype, basis, subjects, clsd_open_pmols, request):
+    runner_asserter(*_processor(inp, dertype, basis, subjects, clsd_open_pmols, request, "occd", "gradient"))
+
+
+@pytest.mark.parametrize(
+    "dertype",
+    [
+        pytest.param(1, id="grd1"),
+        pytest.param(0, id="grd0", marks=pytest.mark.findif),
+    ],
+)
+@pytest.mark.parametrize(
+    "basis, subjects", [pytest.param("cc-pvdz", ["hf", "bh3p", "bh3p"], id="dz"),],
+)
+@pytest.mark.parametrize(
+    "inp",
+    [
+        # yapf: disable
+        ######## Does the simple interface (default qc_module, scf_type, cc_type) work? Here we xfail the NYI rather than catch graceful exit.
+
+        ###### default qc_module
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rhf",  "cc_type": "conv",                    "freeze_core": "true",                     }, "error": {1: _p49, 0: _p49}}, id="occd  rhf    conv fc: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "uhf",  "cc_type": "conv",                    "freeze_core": "true",                     }, "error": {1: _p49, 0: _p49}}, id="occd  uhf    conv fc: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rohf", "cc_type": "conv",                    "freeze_core": "true",                     }, "error": {1: _p49, 0: _p49}}, id="occd rohf    conv fc: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rhf",  "cc_type": "conv",                    "freeze_core": "false",                    }, "error": {1: _p49, 0: _p49}}, id="occd  rhf    conv ae: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "uhf",  "cc_type": "conv",                    "freeze_core": "false",                    }, "error": {1: _p49, 0: _p49}}, id="occd  uhf    conv ae: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rohf", "cc_type": "conv",                    "freeze_core": "false",                    }, "error": {1: _p49, 0: _p49}}, id="occd rohf    conv ae: dd     "),
+        ####
+        pytest.param({"xptd": {"qc_module": "occ"}, "keywords": {"reference": "rhf",  "cc_type": "df",                      "freeze_core": "true",                     },                            }, id="occd  rhf    df   fc: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "uhf",  "cc_type": "df",                      "freeze_core": "true",                     }, "error": {1: _p49, 0: _p49}}, id="occd  uhf    df   fc: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rohf", "cc_type": "df",                      "freeze_core": "true",                     }, "error": {1: _p49, 0: _p49}}, id="occd rohf    df   fc: dd     "),
+        pytest.param({"xptd": {"qc_module": "occ"}, "keywords": {"reference": "rhf",  "cc_type": "df",                      "freeze_core": "false",                    },                            }, id="occd  rhf    df   ae: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "uhf",  "cc_type": "df",                      "freeze_core": "false",                    }, "error": {1: _p49, 0: _p49}}, id="occd  uhf    df   ae: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rohf", "cc_type": "df",                      "freeze_core": "false",                    }, "error": {1: _p49, 0: _p49}}, id="occd rohf    df   ae: dd     "),
+        ####
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rhf",  "cc_type": "cd",                      "freeze_core": "true",                     }, "error": {1: _p49, 0: _p49}}, id="occd  rhf    cd   fc: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "uhf",  "cc_type": "cd",                      "freeze_core": "true",                     }, "error": {1: _p49, 0: _p49}}, id="occd  uhf    cd   fc: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rohf", "cc_type": "cd",                      "freeze_core": "true",                     }, "error": {1: _p49, 0: _p49}}, id="occd rohf    cd   fc: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rhf",  "cc_type": "cd",                      "freeze_core": "false",                    }, "error": {1: _p49, 0: _p49}}, id="occd  rhf    cd   ae: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "uhf",  "cc_type": "cd",                      "freeze_core": "false",                    }, "error": {1: _p49, 0: _p49}}, id="occd  uhf    cd   ae: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rohf", "cc_type": "cd",                      "freeze_core": "false",                    }, "error": {1: _p49, 0: _p49}}, id="occd rohf    cd   ae: dd     "),
+
+        ###### default qc_module, cc_type
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rhf",                                        "freeze_core": "true",                     }, "error": {1: _p49, 0: _p49}}, id="occd  rhf         fc: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "uhf",                                        "freeze_core": "true",                     }, "error": {1: _p49, 0: _p49}}, id="occd  uhf         fc: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rohf",                                       "freeze_core": "true",                     }, "error": {1: _p49, 0: _p49}}, id="occd rohf         fc: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rhf",                                        "freeze_core": "false",                    }, "error": {1: _p49, 0: _p49}}, id="occd  rhf         ae: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "uhf",                                        "freeze_core": "false",                    }, "error": {1: _p49, 0: _p49}}, id="occd  uhf         ae: dd     "),
+        pytest.param({"xptd": {},                   "keywords": {"reference": "rohf",                                       "freeze_core": "false",                    }, "error": {1: _p49, 0: _p49}}, id="occd rohf         ae: dd     "),
+        # yapf: enable
+    ],
+)
+def test_occd_gradient_default(inp, dertype, basis, subjects, clsd_open_pmols, request):
+    runner_asserter(*_processor(inp, dertype, basis, subjects, clsd_open_pmols, request, "occd", "gradient"))
+
+
+#
 #  ,--.   ,--.,------.  ,---.        ,------. ,--. ,---.
 #  |   `.'   ||  .--. ''.-.  \,-----.|  .---'/   |'.-.  \
 #  |  |'.'|  ||  '--' | .-' .''-----'|  `--, `|  | .-' .'

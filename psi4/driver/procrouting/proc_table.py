@@ -202,6 +202,7 @@ procedures = {
         'olccd'         : proc.select_olccd_gradient,
         'oremp2'        : proc.select_olccd_gradient,
         'ccd'           : proc.select_ccd_gradient,
+        'occd'          : proc.select_ccd_gradient,
     },
     'hessian' : {
         'hf'            : proc.run_scf_hessian,

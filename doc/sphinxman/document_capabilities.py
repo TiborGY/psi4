@@ -217,6 +217,7 @@ methods = [
 "omp3",
 "oremp2",
 "olccd",
+"occd",
 "svwn",
 "pbe",
 "b3lyp",

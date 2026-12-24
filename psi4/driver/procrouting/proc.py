@@ -1216,7 +1216,7 @@ def select_ccd_gradient(name, **kwargs):
     module = core.get_global_option("QC_MODULE")
 
     func = None
-    if reference in ["RHF", "UHF"]:
+    if reference in ["RHF", "UHF"] and (name == "ccd" or (reference, mtd_type) == ("RHF", "DF")):  # OCCD as in select_ccd
         if mtd_type == "CONV":
             if module in [""]:
                 core.print_out("""\nThis method is not available with conventional integrals. Add "set """
@@ -2380,6 +2380,7 @@ def run_dfocc_gradient(name, **kwargs):
          "olccd":     {"wfn_type": "DF-OLCCD",    "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
 
            "ccd":     {"wfn_type": "DF-CCD",      "orb_opt": "FALSE", "nat_orbs": "FALSE",},  # changes to DF-OCCD
+          "occd":     {"wfn_type": "DF-OCCD",     "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
 
            "ccsd":    {"wfn_type": "DF-CCSD",     "orb_opt": "FALSE", "nat_orbs": "FALSE",},
 

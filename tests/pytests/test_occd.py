@@ -66,7 +66,11 @@ def test_dfoccd_two_electrons(distance, basis):
     psi4.geometry(f"H\nH 1 {distance}")
     psi4.set_options({**_tight, "df_basis_cc": "cc-pvdz-jkfit"})
 
-    assert compare_values(psi4.energy(f"ccsd/{basis}"), psi4.energy(f"occd/{basis}"), 8, "OCCD = CCSD for H2")
+    ref_grad, ref_wfn = psi4.gradient(f"ccsd/{basis}", return_wfn=True)
+    grad, wfn = psi4.gradient(f"occd/{basis}", return_wfn=True)
+
+    assert compare_values(ref_wfn.variable("CURRENT ENERGY"), wfn.variable("CURRENT ENERGY"), 8, "OCCD = CCSD energy")
+    assert compare_values(ref_grad, grad, 7, "OCCD = CCSD gradient")
 
 
 @pytest.mark.parametrize("freeze_core, ref_dipole", [
@@ -100,6 +104,7 @@ def test_dfoccd_stops(options, memory, message):
         psi4.energy("occd", ref_wfn=ref_wfn)
 
 
+@pytest.mark.parametrize("driver", ["energy", "gradient"])
 @pytest.mark.parametrize("options", [
     pytest.param({"reference": "uhf"}, id="uhf"),
     pytest.param({"reference": "rohf"}, id="rohf"),
@@ -107,9 +112,9 @@ def test_dfoccd_stops(options, memory, message):
     pytest.param({"cc_type": "conv"}, id="conv"),
     pytest.param({"cc_type": "cd"}, id="cd"),
 ])
-def test_occd_not_available(options):
+def test_occd_not_available(options, driver):
     psi4.geometry("H\nH 1 0.74")
     psi4.set_options({**_tight, **options})
 
     with pytest.raises(psi4.MissingMethodError):
-        psi4.energy("occd")
+        getattr(psi4, driver)("occd")
