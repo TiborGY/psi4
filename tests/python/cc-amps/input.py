@@ -9,23 +9,28 @@ Ne = psi4.geometry("""
 Ne 0.0 0.0 0.0
 symmetry c1
 """)
-psi4.set_options({'basis': 'cc-pvdz', 'freeze_core': 'false'})
+psi4.set_options({'basis': 'cc-pvdz'})
 
-_, wfn = psi4.energy('ccsd', return_wfn=True, molecule=Ne)
-amps = wfn.get_amplitudes()
+for frozen in [{'freeze_core': 'true', 'num_frozen_uocc': 2}, {'freeze_core': 'false', 'num_frozen_uocc': 0}]:
+    psi4.core.clean()
+    psi4.set_options(frozen)
 
-TIjAb = amps['tIjAb'].to_array()
-TIA = amps['tIA'].to_array()
-tau_IjAb = TIjAb + np.einsum("ia,jb->ijab", TIA, TIA)
+    _, wfn = psi4.energy('ccsd', return_wfn=True, molecule=Ne)
+    amps = wfn.get_amplitudes()
 
-mints = psi4.core.MintsHelper(wfn.basisset())
-D = mints.mo_eri(
-    wfn.Ca_subset("AO", "OCC"), wfn.Ca_subset("AO", "VIR"), wfn.Ca_subset("AO", "OCC"),
-    wfn.Ca_subset("AO", "VIR")).to_array()
-D = D.swapaxes(1, 2)
+    TIjAb = amps['tIjAb'].to_array()
+    TIA = amps['tIA'].to_array()
+    tau_IjAb = TIjAb + np.einsum("ia,jb->ijab", TIA, TIA)
 
-RHF_ccsd_corr_e = 2 * np.einsum("ijab,ijab->", tau_IjAb, D) - np.einsum("ijab,ijba->", tau_IjAb, D)
-psi4.compare_values(RHF_ccsd_corr_e, psi4.variable('CCSD CORRELATION ENERGY'), 8, "RHF CCSD CORRELATION ENERGY")
+    mints = psi4.core.MintsHelper(wfn.basisset())
+    D = mints.mo_eri(
+        wfn.Ca_subset("AO", "ACTIVE_OCC"), wfn.Ca_subset("AO", "ACTIVE_VIR"), wfn.Ca_subset("AO", "ACTIVE_OCC"),
+        wfn.Ca_subset("AO", "ACTIVE_VIR")).to_array()
+    D = D.swapaxes(1, 2)
+
+    RHF_ccsd_corr_e = 2 * np.einsum("ijab,ijab->", tau_IjAb, D) - np.einsum("ijab,ijba->", tau_IjAb, D)
+    label = f"RHF CCSD CORRELATION ENERGY, {frozen}"
+    psi4.compare_values(RHF_ccsd_corr_e, psi4.variable('CCSD CORRELATION ENERGY'), 8, label)
 
 # END RHF
 
@@ -73,7 +78,7 @@ psi4.compare_values(UHF_ccsd_corr_e, psi4.variable("CCSD CORRELATION ENERGY"), 8
 
 psi4.core.clean()
 
-# ROHF-semicanonical
+# ROHF
 
 CN = psi4.geometry("""
   units bohr
@@ -87,41 +92,50 @@ psi4.set_options({
     'basis': 'cc-pvdz',
     'freeze_core': 'false',
     'reference': 'ROHF',
-    'semicanonical': 'True',
 })
 
-_, wfn = psi4.energy('ccsd', return_wfn=True, molecule=CN)
-amps = wfn.get_amplitudes()
-TIJAB = amps['tIJAB'].to_array()
-Tijab = amps['tijab'].to_array()
-TIjAb = amps['tIjAb'].to_array()
-Tia = amps['tia'].to_array()
-TIA = amps['tIA'].to_array()
+# CC2 always uses semicanonical orbitals, CCSD only on request
+for method, options, orbitals in [
+    ('cc2', {}, 'semicanonical'),
+    ('ccsd', {}, 'canonical'),
+    ('ccsd', {'semicanonical': 'True'}, 'semicanonical'),
+]:
+    psi4.core.clean()
+    psi4.set_options(options)
 
-tauIJAB = TIJAB + np.einsum('IA,JB->IJAB', TIA, TIA) - np.einsum("IA,JB->IJBA", TIA, TIA)
-tauijab = Tijab + np.einsum('ia,jb->ijab', Tia, Tia) - np.einsum("ia,jb->ijba", Tia, Tia)
-tauIjAb = TIjAb + np.einsum('IA,jb->IjAb', TIA, Tia)
+    _, wfn = psi4.energy(method, return_wfn=True, molecule=CN)
+    amps = wfn.get_amplitudes()
+    TIJAB = amps['tIJAB'].to_array()
+    Tijab = amps['tijab'].to_array()
+    TIjAb = amps['tIjAb'].to_array()
+    Tia = amps['tia'].to_array()
+    TIA = amps['tIA'].to_array()
 
-CO = wfn.Ca_subset("AO", "OCC")
-Co = wfn.Cb_subset("AO", "OCC")
-CV = wfn.Ca_subset("AO", "VIR")
-Cv = wfn.Cb_subset("AO", "VIR")
-fIA = psi4.core.triplet(CO, wfn.Fa(), CV, True, False, False).to_array()
-fia = psi4.core.triplet(Co, wfn.Fb(), Cv, True, False, False).to_array()
+    tauIJAB = TIJAB + np.einsum('IA,JB->IJAB', TIA, TIA) - np.einsum("IA,JB->IJBA", TIA, TIA)
+    tauijab = Tijab + np.einsum('ia,jb->ijab', Tia, Tia) - np.einsum("ia,jb->ijba", Tia, Tia)
+    tauIjAb = TIjAb + np.einsum('IA,jb->IjAb', TIA, Tia)
 
-mints = psi4.core.MintsHelper(wfn.basisset())
+    CO = wfn.Ca_subset("AO", "OCC")
+    Co = wfn.Cb_subset("AO", "OCC")
+    CV = wfn.Ca_subset("AO", "VIR")
+    Cv = wfn.Cb_subset("AO", "VIR")
+    fIA = psi4.core.triplet(CO, wfn.Fa(), CV, True, False, False).to_array()
+    fia = psi4.core.triplet(Co, wfn.Fb(), Cv, True, False, False).to_array()
 
-D_IJAB = mints.mo_eri(CO, CV, CO, CV).to_array().swapaxes(1, 2)
-D_ijab = mints.mo_eri(Co, Cv, Co, Cv).to_array().swapaxes(1, 2)
-D_IjAb = mints.mo_eri(CO, CV, Co, Cv).to_array().swapaxes(1, 2)
+    mints = psi4.core.MintsHelper(wfn.basisset())
 
-E1_A = np.einsum("IA,IA->", TIA, fIA)
-E1_B = np.einsum("ia,ia->", Tia, fia)
+    D_IJAB = mints.mo_eri(CO, CV, CO, CV).to_array().swapaxes(1, 2)
+    D_ijab = mints.mo_eri(Co, Cv, Co, Cv).to_array().swapaxes(1, 2)
+    D_IjAb = mints.mo_eri(CO, CV, Co, Cv).to_array().swapaxes(1, 2)
 
-E2AA = 0.5 * np.einsum("IJAB,IJAB->", tauIJAB, D_IJAB)
-E2BB = 0.5 * np.einsum("ijab,ijab->", tauijab, D_ijab)
-E2AB = np.einsum("IjAb,IjAb->", tauIjAb, D_IjAb)
+    E1_A = np.einsum("IA,IA->", TIA, fIA)
+    E1_B = np.einsum("ia,ia->", Tia, fia)
 
-ROHF_ccsd_corr_e = E2AA + E2BB + E2AB + E1_A + E1_B
-psi4.compare_values(psi4.variable("CCSD CORRELATION ENERGY"), ROHF_ccsd_corr_e, 8, "ROHF CCSD CORRELATION ENERGY")
+    E2AA = 0.5 * np.einsum("IJAB,IJAB->", tauIJAB, D_IJAB)
+    E2BB = 0.5 * np.einsum("ijab,ijab->", tauijab, D_ijab)
+    E2AB = np.einsum("IjAb,IjAb->", tauIjAb, D_IjAb)
+
+    ROHF_cc_corr_e = E2AA + E2BB + E2AB + E1_A + E1_B
+    label = f"{method.upper()} CORRELATION ENERGY"
+    psi4.compare_values(psi4.variable(label), ROHF_cc_corr_e, 8, f"{orbitals} ROHF {label}")
 # END ROHF

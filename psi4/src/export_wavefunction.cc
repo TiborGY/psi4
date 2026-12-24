@@ -673,6 +673,9 @@ void export_wavefunction(py::module& m) {
                UHF: tIA, tia, tIjAb, tIJAB, tijab
                ROHF: tIA, tia, tIjAb, tIJAB, tijab
 
+               The amplitudes run over the active orbitals of each spin, in the order of ``wfn.Ca()`` and ``wfn.Cb()``.
+               For example, tIjAb has the shape (alpha occupied, beta occupied, alpha virtual, beta virtual).
+
                Examples
                --------
                RHF T1 diagnostic = sqrt(sum_ia (T_ia * T_ia)/nelec)
@@ -681,8 +684,8 @@ void export_wavefunction(py::module& m) {
                ... Ne 0.0 0.0 0.0
                ... symmetry c1"""
                >>> e, wfn = psi4.energy("CCSD/cc-pvdz", return_wfn=True)
-               >>> t1 = wfn.get_amplitudes()['tia'].to_array()
-               >>> t1_diagnostic = np.sqrt(np.dot(t1.ravel(),t1.ravel())/ (2 * wfn.nalpha())
+               >>> t1 = wfn.get_amplitudes()['tIA'].to_array()
+               >>> t1_diagnostic = np.sqrt(np.dot(t1.ravel(),t1.ravel())/ (2 * wfn.nalpha()))
                >>> t1_diagnostic == psi4.variable("CC T1 DIAGNOSTIC")
                True
 
