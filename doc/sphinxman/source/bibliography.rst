@@ -1034,6 +1034,12 @@ Bibliography
    *J. Chem. Phys.* **153**, 244115 (2020).
    https://doi.org/10.1063/5.0035811
 
+.. [Alagoz:2021:dfoccdt]
+   "Efficient implementations of the symmetric and asymmetric triple excitation corrections for the orbital-optimized coupled-cluster doubles method with the density-fitting approximation",
+   Y. Alagöz, A. Ünal, and U. Bozkaya,
+   *J. Chem. Phys.* **155**, 114104 (2021).
+   https://doi.org/10.1063/5.0061351
+
 .. [Luu:2023:356]
    "Overcoming Artificial Multipoles in Intramolecular Symmetry-Adapted Perturbation Theory",
    D. Luu and K. Patkowski,

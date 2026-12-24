@@ -34,6 +34,7 @@
    single: Orbital-Optimized Methods, OMP2.5
    single: Orbital-Optimized Methods, OLCCD
    single: Orbital-Optimized Methods, OCCD
+   single: Orbital-Optimized Methods, OCCD(T)
 
 .. index::
    pair: Orbital-Optimized Methods; theory
@@ -222,6 +223,8 @@ are thus straightforward to implement in a (O)LCCD program by appropriate scalin
 
 * **OCCD** [Bozkaya:2020:dfoccd]_
 
+* **OCCD(T)** [Bozkaya:2012:odtl]_ and [Alagoz:2021:dfoccdt]_
+
 * **OREMP2** [Behnle:2021:OREMP]_, and [Behnle:2022:OREMP]_
 
 Convergence Problems
@@ -267,8 +270,12 @@ these methods may default to implementations in :ref:`other modules
    +-------------------------+---------------------------------------------------------------+-------+
    | occd                    | orbital-optimized coupled cluster doubles [#occd]_            |  E/G  |
    +-------------------------+---------------------------------------------------------------+-------+
+   | occd(t)                 | OCCD with perturbative triples [#occdt]_                      |  E    |
+   +-------------------------+---------------------------------------------------------------+-------+
 
 .. [#occd] Only with density-fitted integrals (``set cc_type df``).
+.. [#occdt] Only with density-fitted integrals and RHF references. Unlike the OCCD energy, (T) is not stationary,
+   so |dfocc__r_convergence| defaults to 1.0e-7. The wavefunction keeps the orbitals and density of OCCD.
 
 .. include:: autodoc_capabilities_occ_oo.rst
 

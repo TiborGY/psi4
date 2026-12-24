@@ -394,6 +394,11 @@ def return_energy_components():
                              'hf': 'HF TOTAL ENERGY',
                             'mp2': 'MP2 TOTAL ENERGY',
                            'occd': 'OCCD TOTAL ENERGY'}
+    VARH['occd(t)'] = {
+                             'hf': 'HF TOTAL ENERGY',
+                            'mp2': 'MP2 TOTAL ENERGY',
+                           'occd': 'OCCD TOTAL ENERGY',
+                        'occd(t)': 'OCCD(T) TOTAL ENERGY'}
     VARH['oremp2'] = {
                              'hf': 'HF TOTAL ENERGY',
                             'mp2': 'MP2 TOTAL ENERGY',
@@ -777,6 +782,7 @@ def cbs(func, label, **kwargs):
            * omp3
            * olccd
            * occd
+           * occd(t)
            * lccd
            * lccsd
            * cepa(0)

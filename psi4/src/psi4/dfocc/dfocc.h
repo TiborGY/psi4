@@ -429,6 +429,7 @@ class DFOCC : public Wavefunction {
     // OLCCD
     void olccd_manager();
     void occd_manager();
+    void occd_t_manager();
     void occd_amps_pdms();
     void lccd_manager();
     void olccd_manager_cd();

@@ -52,6 +52,7 @@ fnocc_highmem_t = r"\(T\) algorithm:.*\(high-memory\)"
 fnocc_conv = {"qc_module": "fnocc", "scf_type": "pk", "cc_type": "conv", "mp_type": "conv"}
 fnocc_df = {"qc_module": "fnocc", "scf_type": "disk_df", "df_ints_io": "save", "cc_type": "df"}  # fnocc DF-CC wants C1
 dfocc_lowmem_ladder = r"I will use the LOW_MEM Wabef algorithm!"
+dfocc_direct_t = r"I will use the DIRECT algorithm for \(ia\|bc\) in \(T\)!"
 dfocc_df = {**fnocc_df, "qc_module": "occ"}
 
 pressure_cases = [
@@ -68,6 +69,7 @@ pressure_cases = [
     pytest.param("ethene_c1", "ccsd(t)", fnocc_df, 8_800_000, [fnocc_t2_on_disk], id="fnocc-dfccsd_t_-t2disk", marks=[pytest.mark.fnocc, pytest.mark.df]),
     # dfocc OCCD: needs ~4.4 MB to run and ~10.7 MB for the high-memory ladder
     pytest.param("ethene_c1", "occd", dfocc_df, 7_000_000, [dfocc_lowmem_ladder], id="dfocc-occd-lowmem", marks=[pytest.mark.dfocc, pytest.mark.df]),
+    pytest.param("ethene_c1", "occd(t)", {**dfocc_df, "triples_iabc_type": "auto"}, 7_000_000, [dfocc_direct_t], id="dfocc-occd_t_-lowmem", marks=[pytest.mark.dfocc, pytest.mark.df]),
 ]  # yapf: disable
 
 

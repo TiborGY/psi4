@@ -1183,9 +1183,9 @@ def select_ccd(name, **kwargs):
     module = core.get_global_option("QC_MODULE")
 
     func = None
-    if name == "occd" and mtd_type != "DF":
-        core.print_out("""\nOCCD is available only with density-fitted integrals. Add "set cc_type df" to input to access this method.\n""")
-    elif reference in ["RHF", "UHF"] or (name, reference) == ("occd", "ROHF"):
+    if name != "ccd" and mtd_type != "DF":
+        core.print_out(f"""\n{name.upper()} is available only with density-fitted integrals. Add "set cc_type df" to input to access this method.\n""")
+    elif reference in {"ccd": ["RHF", "UHF"], "occd": ["RHF", "UHF", "ROHF"], "occd(t)": ["RHF"]}[name]:
         if mtd_type == "CONV":
             if module in [""]:
                 core.print_out("""\nThis method is not available with conventional integrals. Add "set """
@@ -2282,6 +2282,7 @@ def run_dfocc(name, **kwargs):
 
            "ccd":     {"wfn_type": "DF-CCD",      "orb_opt": "FALSE", "nat_orbs": "FALSE",},  # changes to DF-OCCD
           "occd":     {"wfn_type": "DF-OCCD",     "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
+          "occd(t)":  {"wfn_type": "DF-OCCD(T)",  "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
 
            "ccsd":    {"wfn_type": "DF-CCSD",     "orb_opt": "FALSE", "nat_orbs": "FALSE",},
 

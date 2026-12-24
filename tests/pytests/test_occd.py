@@ -74,6 +74,46 @@ def test_dfoccd_energy(geom, options, ref_energy, ref_correction):
                               "OCCD REFERENCE CORRECTION ENERGY")
 
 
+# The corrections are from the same code, with the spin-orbital (T) expressions for a general reference determinant
+# [J. Chem. Phys. 98, 8718 (1993)]. T1 is zero, but the off-diagonal Fock matrix elements contribute.
+@pytest.mark.parametrize("geom, options, ref_energy, ref_triples", [
+    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {},
+                 -76.240106460760, -0.003162417327, id="h2o ae"),
+    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {"freeze_core": True, "triples_iabc_type": "direct"},
+                 -76.238134767247, -0.003140221006, id="h2o fc direct"),
+    pytest.param("O\nH 1 1.45\nH 1 1.45 2 104.4776", {"triples_iabc_type": "incore"},
+                 -76.070497316305, -0.008520032643, id="stretched h2o ae incore"),
+    pytest.param("N\nN 1 1.10", {"freeze_core": "true", "triples_iabc_type": "auto"},
+                 -109.263391157664, -0.012624612223, id="n2 fc auto"),
+])
+def test_dfoccd_t_energy(geom, options, ref_energy, ref_triples):
+    psi4.geometry(geom)
+    psi4.set_options({**_tight, **options})
+
+    energy, wfn = psi4.energy("occd(t)", return_wfn=True)
+
+    ref_total = ref_energy + ref_triples
+    assert compare_values(ref_total, energy, 8, "OCCD(T) total energy")
+    assert compare_values(ref_total, wfn.energy(), 8, "OCCD(T) wavefunction energy")
+    for obj in [psi4.core, wfn]:
+        assert compare_values(ref_energy, obj.variable("OCCD TOTAL ENERGY"), 8, "OCCD TOTAL ENERGY")
+        assert compare_values(ref_triples, obj.variable("O(T) CORRECTION ENERGY"), 8, "O(T) CORRECTION ENERGY")
+        assert compare_values(ref_total, obj.variable("OCCD(T) TOTAL ENERGY"), 8, "OCCD(T) TOTAL ENERGY")
+        assert compare_values(ref_total - wfn.variable("SCF TOTAL ENERGY"),
+                              obj.variable("OCCD(T) CORRELATION ENERGY"), 8, "OCCD(T) CORRELATION ENERGY")
+
+
+def test_dfoccd_t_default_thresholds():
+    """Unlike the OCCD energy, (T) is not stationary. Without a tighter R_CONVERGENCE, it is off by 6e-6 here.
+    The reference value is from the same code as above."""
+
+    psi4.geometry("N\nN 1 1.5")
+    psi4.set_options({k: v for k, v in _tight.items() if not k.endswith("_convergence")})
+    psi4.energy("occd(t)")
+
+    assert compare_values(-0.034694332, psi4.variable("O(T) CORRECTION ENERGY"), 6, "O(T) CORRECTION ENERGY")
+
+
 @pytest.mark.parametrize("distance, basis", [
     pytest.param(0.74, "cc-pvdz", id="h2"),
     pytest.param(2.5, "cc-pvdz", id="stretched h2"),
@@ -91,6 +131,7 @@ def test_dfoccd_two_electrons(distance, basis):
 
     assert compare_values(ref_wfn.variable("CURRENT ENERGY"), wfn.variable("CURRENT ENERGY"), 8, "OCCD = CCSD energy")
     assert compare_values(ref_grad, grad, 7, "OCCD = CCSD gradient")
+    assert compare_values(ref_wfn.variable("CURRENT ENERGY"), psi4.energy(f"occd(t)/{basis}"), 8, "OCCD(T) = CCSD energy")
 
 
 def test_dfoccd_broken_symmetry():
@@ -109,19 +150,21 @@ def test_dfoccd_broken_symmetry():
     assert compare_values(ref_grad, grad, 7, "OCCD = CCSD gradient")
 
 
-@pytest.mark.parametrize("geom, options, ref_dipole", [
-    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {"freeze_core": "false"}, 0.767420685, id="h2o ae"),
-    pytest.param("O\nH 1 0.958\nH 1 0.958 2 104.4776", {"freeze_core": "true"}, 0.766604815, id="h2o fc"),
-    pytest.param(_nh, {"reference": "uhf", "freeze_core": "true"}, 0.607751665, id="nh uhf fc"),
+@pytest.mark.parametrize("method, geom, options, ref_dipole", [
+    pytest.param("occd", "O\nH 1 0.958\nH 1 0.958 2 104.4776", {"freeze_core": "false"}, 0.767420685, id="h2o ae"),
+    pytest.param("occd", "O\nH 1 0.958\nH 1 0.958 2 104.4776", {"freeze_core": "true"}, 0.766604815, id="h2o fc"),
+    pytest.param("occd(t)", "O\nH 1 0.958\nH 1 0.958 2 104.4776", {"freeze_core": "true"}, 0.766604815, id="h2o fc (t)"),
+    pytest.param("occd", _nh, {"reference": "uhf", "freeze_core": "true"}, 0.607751665, id="nh uhf fc"),
 ])
-def test_dfoccd_density(geom, options, ref_dipole):
+def test_dfoccd_density(method, geom, options, ref_dipole):
     """The orbitals are optimized, so the dipole moment from the OCCD density is the derivative of the energy
-    with respect to an electric field. The reference values are 5-point finite differences of such energies."""
+    with respect to an electric field. The reference values are 5-point finite differences of such energies.
+    After OCCD(T), the wavefunction still has the orbitals and density of OCCD."""
 
     psi4.geometry(geom)
     psi4.set_options({**_tight, **options})
 
-    _, wfn = psi4.energy("occd", return_wfn=True)
+    _, wfn = psi4.energy(method, return_wfn=True)
     psi4.oeprop(wfn, "DIPOLE", title="OCCD")
 
     assert compare_values([0.0, 0.0, ref_dipole], wfn.variable("OCCD DIPOLE"), 6, "OCCD dipole moment")
@@ -142,14 +185,18 @@ def test_dfoccd_stops(options, memory, message):
 
 
 @pytest.mark.parametrize("driver", ["energy", "gradient"])
-@pytest.mark.parametrize("options", [
-    pytest.param({"reference": "rks"}, id="rks"),
-    pytest.param({"cc_type": "conv"}, id="conv"),
-    pytest.param({"cc_type": "cd"}, id="cd"),
+@pytest.mark.parametrize("method, options", [
+    pytest.param("occd", {"reference": "rks"}, id="rks"),
+    pytest.param("occd", {"cc_type": "conv"}, id="conv"),
+    pytest.param("occd", {"cc_type": "cd"}, id="cd"),
+    pytest.param("occd(t)", {"reference": "uhf"}, id="uhf (t)"),
+    pytest.param("occd(t)", {"reference": "rohf"}, id="rohf (t)"),
+    pytest.param("occd(t)", {"cc_type": "conv"}, id="conv (t)"),
+    pytest.param("occd(t)", {"cc_type": "cd"}, id="cd (t)"),
 ])
-def test_occd_not_available(options, driver):
+def test_occd_not_available(method, options, driver):
     psi4.geometry("H\nH 1 0.74")
     psi4.set_options({**_tight, **options})
 
     with pytest.raises(psi4.MissingMethodError):
-        getattr(psi4, driver)("occd")
+        getattr(psi4, driver)(method)

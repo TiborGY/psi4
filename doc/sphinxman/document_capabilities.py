@@ -218,6 +218,7 @@ methods = [
 "oremp2",
 "olccd",
 "occd",
+"occd(t)",
 "svwn",
 "pbe",
 "b3lyp",

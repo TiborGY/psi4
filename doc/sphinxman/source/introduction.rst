@@ -541,13 +541,19 @@ Density-Fitted and Cholesky-Decomposed Orbital-Optimized Linearized Coupled-Clus
   U. Bozkaya,   *Phys. Chem. Chem. Phys.* **18**, 11362 (2016).
   (doi: `10.1039/c6cp00164e <https://doi.org/10.1039/c6cp00164e>`_).
 
-Density-Fitted Orbital-Optimized Coupled-Cluster Doubles Method (DF-OCCD)
+Density-Fitted Orbital-Optimized Coupled-Cluster Doubles Methods (DF-OCCD and DF-OCCD(T))
 
 * "Energy and analytic gradients for the orbital-optimized coupled-cluster
   doubles method with the density-fitting approximation: An efficient
   implementation," U. Bozkaya, A. Ünal, and Y. Alagöz, *J. Chem. Phys.*
   **153**, 244115 (2020).
   (doi: `10.1063/5.0035811 <https://doi.org/10.1063/5.0035811>`_).
+
+* "Efficient implementations of the symmetric and asymmetric triple excitation
+  corrections for the orbital-optimized coupled-cluster doubles method with the
+  density-fitting approximation," Y. Alagöz, A. Ünal, and U. Bozkaya,
+  *J. Chem. Phys.* **155**, 114104 (2021).
+  (doi: `10.1063/5.0061351 <https://doi.org/10.1063/5.0061351>`_).
 
 
 Algebraic-Diagrammatic Construction methods (ADC)

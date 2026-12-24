@@ -3679,6 +3679,74 @@ void DFOCC::occd_manager() {
 }  // end occd_manager
 
 //======================================================================
+//             OCCD(T) Manager
+//======================================================================
+void DFOCC::occd_t_manager() {
+    if (reference_ != "RESTRICTED") throw PSIEXCEPTION("DF-OCCD(T) is available only for RHF references.");
+
+    // OCCD first. The wavefunction keeps its orbitals and density
+    wfn_type_ = "DF-OCCD";
+    occd_manager();
+    wfn_type_ = "DF-OCCD(T)";
+    Eccsd = ElccdL;  // the (T) routines add E_t to it
+
+    tstop();
+    tstart();
+    pt_title();
+    outfile->Printf("\tComputing (T) correction...\n");
+    timer_on("(T)");
+
+    // (T) needs semicanonical orbitals. OCCD has no T1, but with optimized orbitals, f_ia is not zero
+    semi_canonic();
+    trans_corr();
+    trans_ref();
+    fock();
+    t1A = std::make_shared<Tensor2d>("T1 <I|A>", naoccA, navirA);
+
+    // Rotate all four indices of T2 to these orbitals
+    SharedTensor2d Uoo = std::make_shared<Tensor2d>("UorbA <I|J>", naoccA, naoccA);
+    SharedTensor2d Uvv = std::make_shared<Tensor2d>("UorbA <A|B>", navirA, navirA);
+    SharedTensor2d X = std::make_shared<Tensor2d>("X (IA|JB)", naoccA, navirA, naoccA, navirA);
+    Uoo->form_act_oo(nfrzc, UorbA);
+    Uvv->form_act_vv(noccA, UorbA);
+    t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
+    t2->read_symm(psio_, PSIF_DFOCC_AMPS);
+    X->contract424(1, 1, t2, Uoo, 1.0, 0.0);
+    t2->contract424(2, 1, X, Uvv, 1.0, 0.0);
+    X->contract424(3, 1, t2, Uoo, 1.0, 0.0);
+    t2->contract424(4, 1, X, Uvv, 1.0, 0.0);
+    X.reset();
+    t2->write_symm(psio_, PSIF_DFOCC_AMPS);
+    t2.reset();
+
+    // Memory: 2*O^2V^2 + O^3V + V^2N, plus OV^3 + 2*V^3 (INCORE) or 5.5*V^3 (DIRECT, DISK)
+    const double o = naoccA, v = navirA, mb = sizeof(double) / (1024.0 * 1024.0);
+    const double cost_common = mb * (2.0 * o * o * v * v + o * o * o * v + v * v * nQ);
+    cost_triples_iabc = cost_common + mb * (o + 2.0) * v * v * v;
+    if (triples_iabc_type_ == "AUTO") triples_iabc_type_ = (cost_triples_iabc <= memory_mb) ? "INCORE" : "DIRECT";
+    if (triples_iabc_type_ != "INCORE") cost_triples_iabc = cost_common + mb * 5.5 * v * v * v;
+    outfile->Printf("\tI will use the %s algorithm for (ia|bc) in (T)! \n", triples_iabc_type_.c_str());
+    outfile->Printf("\tMemory requirement for (T) correction : %9.2lf MB \n", cost_triples_iabc);
+    if (triples_iabc_type_ == "INCORE")
+        ccsd_canonic_triples_hm();
+    else if (triples_iabc_type_ == "DIRECT")
+        ccsd_canonic_triples();
+    else
+        ccsd_canonic_triples_disk();
+    timer_off("(T)");
+    outfile->Printf("\t(T) Correction (a.u.)              : %20.14f\n", E_t);
+    outfile->Printf("\tDF-OCCD(T) Total Energy (a.u.)     : %20.14f\n", Eccsd_t);
+
+    variables_["CURRENT ENERGY"] = Eccsd_t;
+    variables_["CURRENT CORRELATION ENERGY"] = Eccsd_t - Escf;
+    variables_["OCCD(T) TOTAL ENERGY"] = Eccsd_t;
+    variables_["OCCD(T) CORRELATION ENERGY"] = Eccsd_t - Escf;
+    variables_["O(T) CORRECTION ENERGY"] = E_t;
+    energy_ = Eccsd_t;
+    name_ = wfn_type_;
+}  // end occd_t_manager
+
+//======================================================================
 //             LCCD Manager
 //======================================================================
 void DFOCC::lccd_manager() {

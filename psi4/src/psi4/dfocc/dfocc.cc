@@ -117,6 +117,12 @@ void DFOCC::common_init() {
         throw PSIEXCEPTION("The wavefunction passed in lacks a PSIO object, crashing DFOCC. See GitHub issue #1851.");
     }
 
+    //   (T) is not stationary, so it needs tighter amplitudes than the OCCD energy to reach 1e-6 by default.
+    if (wfn_type_ == "DF-OCCD(T)" && !options_["R_CONVERGENCE"].has_changed()) {
+        tol_t2 = 1.0e-7;
+        outfile->Printf("\tFor the (T) correction, default residual convergence is: %12.2e\n", tol_t2);
+    }
+
     //   Given default conjugate gradient convergence, set the criteria by what should
     //   be necessary to achive the target energy convergence.
     //   This is based solely on standard suite testing to achieve 1e-6 E & G with default convcrit.
@@ -280,7 +286,7 @@ void DFOCC::title() {
         outfile->Printf("                     DF-OLCCD (DF-OO-LCCD)   \n");
     else if (wfn_type_ == "DF-OLCCD" && orb_opt_ == "FALSE" && do_cd == "FALSE")
         outfile->Printf("                       DF-LCCD   \n");
-    else if (wfn_type_ == "DF-OCCD" && orb_opt_ == "TRUE" && do_cd == "FALSE")
+    else if ((wfn_type_ == "DF-OCCD" || wfn_type_ == "DF-OCCD(T)") && orb_opt_ == "TRUE" && do_cd == "FALSE")
         outfile->Printf("                     DF-OCCD (DF-OO-CCD)   \n");
     else if (wfn_type_ == "DF-OMP2.5" && orb_opt_ == "TRUE" && do_cd == "FALSE")
         outfile->Printf("                    DF-OMP2.5 (DF-OO-MP2.5)   \n");
@@ -371,6 +377,8 @@ void DFOCC::pt_title() {
         outfile->Printf("                       DF-CCSD(T)   \n");
     else if (wfn_type_ == "DF-CCD(T)")
         outfile->Printf("                       DF-CCD(T)   \n");
+    else if (wfn_type_ == "DF-OCCD(T)")
+        outfile->Printf("                       DF-OCCD(T)   \n");
     outfile->Printf("              Program Written by Ugur Bozkaya\n");
     outfile->Printf("              Latest Revision April 16, 2017\n");
     outfile->Printf("\n");
@@ -465,6 +473,8 @@ double DFOCC::compute_energy() {
         remp_manager();
     else if (wfn_type_ == "DF-OCCD" && orb_opt_ == "TRUE" && do_cd == "FALSE")
         occd_manager();
+    else if (wfn_type_ == "DF-OCCD(T)" && orb_opt_ == "TRUE" && do_cd == "FALSE")
+        occd_t_manager();
     else if (wfn_type_ == "DF-OMP2" && orb_opt_ == "TRUE" && do_cd == "TRUE")
         cd_omp2_manager();
     else if (wfn_type_ == "DF-OMP2" && orb_opt_ == "FALSE" && do_cd == "TRUE")
@@ -504,7 +514,7 @@ double DFOCC::compute_energy() {
         Etotal = Emp2L;
     else if (wfn_type_ == "DF-CCSD")
         Etotal = Eccsd;
-    else if (wfn_type_ == "DF-CCSD(T)")
+    else if (wfn_type_ == "DF-CCSD(T)" || wfn_type_ == "DF-OCCD(T)")
         Etotal = Eccsd_t;
     else if (wfn_type_ == "DF-CCSD(AT)")
         Etotal = Eccsd_at;
