@@ -49,6 +49,11 @@ class PSIO;
 
 namespace dfoccwave {
 
+// Position of (p, q), p >= q, in the packed lower triangle of a symmetric array. With q = 0, it is also the length of p
+// packed rows. For amplitudes, index2 is not enough: with int arguments, it overflows from p = 46341 on.
+constexpr std::ptrdiff_t packed_index(std::ptrdiff_t p, std::ptrdiff_t q) { return p * (p + 1) / 2 + q; }
+static_assert(packed_index(46341, 0) == 1073767311 && packed_index(65536, 0) == 2147516416);
+
 class Tensor1d;
 class Tensor2d;
 class Tensor3d;
@@ -533,6 +538,7 @@ class Tensor2d {
     friend class Tensor3d;
     friend class Tensor1i;
     friend class Tensor2i;
+    friend void test_large_arrays();
 };
 
 class Tensor3d {

@@ -30,6 +30,7 @@
 #include <cstdio>
 #include <fstream>
 #include <cmath>
+#include <vector>
 #include "psi4/libqt/qt.h"
 #include "psi4/libciomr/libciomr.h"
 #include "psi4/libpsio/psio.hpp"
@@ -2012,13 +2013,11 @@ void Tensor2d::write(std::shared_ptr<psi::PSIO> psio, const std::string &filenam
 
 void Tensor2d::write_symm(std::shared_ptr<psi::PSIO> psio, size_t fileno) {
     // Form Lower triangular part
-    int ntri_col = 0.5 * dim1_ * (dim1_ + 1);
-    SharedTensor1d temp = std::make_shared<Tensor1d>("temp", ntri_col);
+    std::vector<double> temp(packed_index(dim1_, 0));
 #pragma omp parallel for
     for (int p = 0; p < dim1_; p++) {
         for (int q = 0; q <= p; q++) {
-            int pq = index2(p, q);
-            temp->set(pq, A2d_[p][q]);
+            temp[packed_index(p, q)] = A2d_[p][q];
         }
     }
 
@@ -2028,9 +2027,8 @@ void Tensor2d::write_symm(std::shared_ptr<psi::PSIO> psio, size_t fileno) {
         already_open = true;
     else
         psio->open(fileno, PSIO_OPEN_OLD);
-    psio->write_entry(fileno, const_cast<char *>(name_.c_str()), (char *)&(temp->A1d_[0]), sizeof(double) * ntri_col);
+    psio->write_entry(fileno, const_cast<char *>(name_.c_str()), (char *)temp.data(), sizeof(double) * temp.size());
     if (!already_open) psio->close(fileno, 1);  // Close and keep
-    temp.reset();
 
 }  //
 
@@ -2183,8 +2181,7 @@ void Tensor2d::read(std::shared_ptr<psi::PSIO> psio, size_t fileno, bool three_i
 
 void Tensor2d::read_symm(std::shared_ptr<psi::PSIO> psio, size_t fileno) {
     // Form Lower triangular part
-    int ntri_col = 0.5 * dim1_ * (dim1_ + 1);
-    SharedTensor1d temp = std::make_shared<Tensor1d>("temp", ntri_col);
+    std::vector<double> temp(packed_index(dim1_, 0));
 
     // Check to see if the file is open
     bool already_open = false;
@@ -2192,18 +2189,15 @@ void Tensor2d::read_symm(std::shared_ptr<psi::PSIO> psio, size_t fileno) {
         already_open = true;
     else
         psio->open(fileno, PSIO_OPEN_OLD);
-    psio->read_entry(fileno, const_cast<char *>(name_.c_str()), (char *)&(temp->A1d_[0]), sizeof(double) * ntri_col);
+    psio->read_entry(fileno, const_cast<char *>(name_.c_str()), (char *)temp.data(), sizeof(double) * temp.size());
     if (!already_open) psio->close(fileno, 1);  // Close and keep
 
 #pragma omp parallel for
     for (int p = 0; p < dim1_; p++) {
         for (int q = 0; q <= p; q++) {
-            int pq = index2(p, q);
-            A2d_[p][q] = temp->get(pq);
-            A2d_[q][p] = temp->get(pq);
+            A2d_[p][q] = A2d_[q][p] = temp[packed_index(p, q)];
         }
     }
-    temp.reset();
 }  //
 
 void Tensor2d::read_anti_symm(std::shared_ptr<psi::PSIO> psio, size_t fileno) {
@@ -3484,7 +3478,7 @@ double Tensor2d::rms() {
             summ += A2d_[i][j] * A2d_[i][j];
         }
     }
-    summ = std::sqrt(summ / (dim1_ * dim2_));
+    summ = std::sqrt(summ / ((double)dim1_ * dim2_));
 
     return summ;
 }  //
@@ -3497,7 +3491,7 @@ double Tensor2d::rms(const SharedTensor2d &a) {
             summ += (A2d_[i][j] - a->A2d_[i][j]) * (A2d_[i][j] - a->A2d_[i][j]);
         }
     }
-    summ = std::sqrt(summ / (dim1_ * dim2_));
+    summ = std::sqrt(summ / ((double)dim1_ * dim2_));
 
     return summ;
 }  //
@@ -7048,6 +7042,37 @@ void Tensor3i::release() {
 void Tensor3i::set(int h, int i, int j, int value) { A3i_[h][i][j] = value; }  //
 
 int Tensor3i::get(int h, int i, int j) { return A3i_[h][i][j]; }  //
+
+// Checks functions that have to count more than 2^31 elements, without the memory for such arrays
+void test_large_arrays() {
+    // All rows of a are the same one, and so are those of b. The means of 9 and of (3 - 1)^2 are exact
+    const int n = 46341;
+    std::vector<double> threes(n, 3.0), ones(n, 1.0);
+    std::vector<double *> rows_a(n, threes.data()), rows_b(n, ones.data());
+    auto a = std::make_shared<Tensor2d>(), b = std::make_shared<Tensor2d>();
+    a->dim1_ = a->dim2_ = b->dim1_ = b->dim2_ = n;
+    a->A2d_ = rows_a.data();
+    b->A2d_ = rows_b.data();
+    const double rms = a->rms(), rms_diff = a->rms(b);
+    a->A2d_ = b->A2d_ = nullptr;
+    if (rms != 3.0) throw PSIEXCEPTION("test_large_arrays: wrong result of Tensor2d::rms().");
+    if (rms_diff != 2.0) throw PSIEXCEPTION("test_large_arrays: wrong result of Tensor2d::rms(a).");
+
+    // In 32 bits, 65536 * 65536 is 0. The dot product would then take this matrix for an empty one
+    struct NoData : Matrix {
+        explicit NoData(int dim) {
+            nirrep_ = 1;
+            rowspi_ = colspi_ = Dimension(std::vector<int>{dim});
+        }
+    };
+    bool refused = false;
+    try {
+        NoData(65536).vector_dot(NoData(0));
+    } catch (const PsiException &) {
+        refused = true;
+    }
+    if (!refused) throw PSIEXCEPTION("test_large_arrays: Matrix::vector_dot() accepted different dimensions.");
+}  //
 
 /********************************************************************************************/
 /********************************************************************************************/

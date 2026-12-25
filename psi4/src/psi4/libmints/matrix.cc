@@ -1286,9 +1286,9 @@ double Matrix::sum_of_squares() {
 
 double Matrix::rms() {
     double sum = (double)0.0;
-    long terms = 0;
+    size_t terms = 0;
     for (int h = 0; h < nirrep_; ++h) {
-        terms += rowspi_[h] * colspi_[h ^ symmetry_];
+        terms += size(h);
 #pragma omp parallel for reduction(+ : sum)
         for (int i = 0; i < rowspi_[h]; ++i) {
             for (int j = 0; j < colspi_[h ^ symmetry_]; ++j) {
@@ -1726,7 +1726,7 @@ double Matrix::vector_dot(const Matrix *const rhs) {
     size_t size;
 
     for (int h = 0; h < nirrep_; ++h) {
-        size = rowspi_[h] * colspi_[h ^ symmetry_];
+        size = this->size(h);
         // Check the size of the other
         if (size != rhs->rowdim(h) * (size_t)rhs->coldim(h ^ symmetry_))
             throw PSIEXCEPTION("Matrix::vector_dot: Dimensions do not match!\n");

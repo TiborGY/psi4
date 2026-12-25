@@ -186,6 +186,7 @@ SharedWavefunction f12(SharedWavefunction, Options&);
 }
 namespace dfoccwave {
 SharedWavefunction dfoccwave(SharedWavefunction, Options&);
+void test_large_arrays();
 }
 namespace libfock {
 SharedWavefunction libfock(SharedWavefunction, Options&);
@@ -1412,6 +1413,7 @@ PYBIND11_MODULE(core, core) {
     core.def("cceom", py_psi_cceom, "ref_wfn"_a, "Runs the equation of motion coupled cluster code for excited states.");
     core.def("occ", py_psi_occ, "ref_wfn"_a, "Runs the orbital optimized CC codes.");
     core.def("dfocc", py_psi_dfocc, "ref_wfn"_a, "Runs the density-fitted orbital optimized CC codes.");
+    core.def("test_dfocc_large_arrays", dfoccwave::test_large_arrays, "Run self-tests for arrays above 2^31 elements.");
     core.def("dummy_einsums", py_psi_dummy_einsums, "ref_wfn"_a, "Runs the einsums placeholder code.");
     core.def("dummy_integratorxx", py_psi_dummy_integratorxx, "ref_wfn"_a, "Runs the integratorxx placeholder code.");
     core.def("get_options", py_psi_get_options, py::return_value_policy::reference, "Get options");

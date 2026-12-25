@@ -3331,16 +3331,16 @@ void DFOCC::lccd_manager_cd() {
 
     // Cost of Integral transform for B(Q,ab)
     cost_ampAA = 0.0;
-    cost_ampAA = nQ * nso2_;
-    cost_ampAA += nQ * navirA * navirA;
-    cost_ampAA += nQ * nso_ * navirA;
+    cost_ampAA = (long long int)nQ * (long long int)nso2_;
+    cost_ampAA += (long long int)nQ * (long long int)navirA * (long long int)navirA;
+    cost_ampAA += (long long int)nQ * (long long int)nso_ * (long long int)navirA;
     cost_ampAA /= 1024.0 * 1024.0;
     cost_ampAA *= sizeof(double);
     outfile->Printf("\tMemory requirement for DF-CC int trans: %9.2lf MB \n", cost_ampAA);
 
     // Mem for amplitudes
     cost_ampAA = 0.0;
-    cost_ampAA = naocc2AA * nvir2AA;
+    cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
     cost_ampAA /= 1024.0 * 1024.0;
     cost_ampAA *= sizeof(double);
     cost_3amp = 3.0 * cost_ampAA;
@@ -3374,14 +3374,14 @@ void DFOCC::lccd_manager_cd() {
 
     // W_abef term
     cost_ampAA = 0.0;
-    cost_ampAA = naoccA * naoccA * navirA * navirA;
+    cost_ampAA = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
     cost_ampAA += 2.0 * nQ * navirA * navirA;
-    cost_ampAA += navirA * navirA * navirA;
+    cost_ampAA += (long long int)navirA * (long long int)navirA * (long long int)navirA;
     cost_ampAA /= 1024.0 * 1024.0;
     cost_ampAA *= sizeof(double);
     double cost_ampAA2 = 0.0;
-    cost_ampAA2 = naoccA * naoccA * navirA * navirA;
-    cost_ampAA2 += nQ * navirA * navirA;
+    cost_ampAA2 = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
+    cost_ampAA2 += (long long int)nQ * (long long int)navirA * (long long int)navirA;
     cost_ampAA2 += 3.0 * navirA * navirA * navirA;
     cost_ampAA2 /= 1024.0 * 1024.0;
     cost_ampAA2 *= sizeof(double);
