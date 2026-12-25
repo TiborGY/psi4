@@ -88,6 +88,13 @@ void DFOCC::mp2l_energy() {
 
     }  // else if (reference_ == "UNRESTRICTED")
 
+    // REGULARIZATION shifts all energy denominators, which adds reg_param * <T|T> to the functional.
+    // The trace of the VV correlation OPDM is 2 <T|T>.
+    if (regularization == "TRUE") {
+        const double trace_vv = (reference_ == "RESTRICTED") ? G1c_vv->trace() : G1c_vvA->trace() + G1c_vvB->trace();
+        EcorrL += 0.5 * reg_param * trace_vv;
+    }
+
     Emp2L = Eref + EcorrL;
     DE = Emp2L - Emp2L_old;
 

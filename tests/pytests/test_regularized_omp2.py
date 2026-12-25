@@ -1,4 +1,9 @@
-"""Regularized orbital-optimized MP2, kappa-OMP2. J. Lee and M. Head-Gordon, J. Chem. Theory Comput. 14, 5203 (2018)."""
+"""Regularized orbital-optimized MP2.
+
+* kappa-OMP2, J. Lee and M. Head-Gordon, J. Chem. Theory Comput. 14, 5203 (2018)
+* OMP2 with a level shift, keyword REGULARIZATION
+
+"""
 
 import numpy as np
 import pytest
@@ -30,10 +35,21 @@ _no = """
 """
 
 
-class PublishedEnergy:
-    """The kappa-OMP2 energy expression of the paper as a function of the orbitals. Shares no code with DFOCC."""
+def kappa_regularizer(kappa):
+    return lambda Delta: (1.0 - np.exp(-kappa * Delta))**2 / Delta
 
-    def __init__(self, wfn, kappa):
+
+def level_shift(shift):
+    return lambda Delta: 1.0 / (Delta + shift)
+
+
+class RegularizedEnergy:
+    """The energy of regularized OMP2 as a function of the orbitals. Shares no code with DFOCC.
+
+    `inverse_gap` is the function of the orbital energy differences that replaces their inverse in MP2.
+    """
+
+    def __init__(self, wfn, inverse_gap):
         basis = wfn.basisset()
         mints = psi4.core.MintsHelper(basis)
         self.h = mints.ao_kinetic().np + mints.ao_potential().np
@@ -42,7 +58,7 @@ class PublishedEnergy:
         self.enuc = wfn.molecule().nuclear_repulsion_energy()
         self.nocc = (wfn.nalpha(), wfn.nbeta())
         self.nfrzc = wfn.frzcpi().sum()
-        self.kappa = kappa
+        self.inverse_gap = inverse_gap
 
     @staticmethod
     def _fitted_integrals(mints, basis, aux):
@@ -75,7 +91,7 @@ class PublishedEnergy:
             if one == two:
                 V = V - V.transpose(0, 1, 3, 2)
             Delta = eps_a[:, None] + eps_b - eps_i[:, None, None, None] - eps_j[:, None, None]
-            energy -= weight * np.sum(V**2 / Delta * (1.0 - np.exp(-self.kappa * Delta))**2)
+            energy -= weight * np.sum(V**2 * self.inverse_gap(Delta))
 
         return energy
 
@@ -98,40 +114,46 @@ class PublishedEnergy:
         return np.array(gradient)
 
 
-@pytest.mark.quick
-@pytest.mark.parametrize("molecule,reference,freeze_core,kappa", [
-    pytest.param(_h2o, "rhf", False, 1.45, id="rhf-ae"),
-    pytest.param(_h2o, "rhf", True, 1.45, id="rhf-fc"),
-    pytest.param(_h2o, "rhf", True, 0.4, id="rhf-fc-strong"),
-    pytest.param(_oh, "uhf", False, 1.45, id="uhf-ae"),
-    pytest.param(_oh, "uhf", True, 1.45, id="uhf-fc"),
-    pytest.param(_oh, "rohf", True, 1.45, id="rohf-fc"),
+_references = pytest.mark.parametrize("molecule,reference,freeze_core", [
+    pytest.param(_h2o, "rhf", False, id="rhf-ae"),
+    pytest.param(_h2o, "rhf", True, id="rhf-fc"),
+    pytest.param(_oh, "uhf", False, id="uhf-ae"),
+    pytest.param(_oh, "uhf", True, id="uhf-fc"),
 ])  # yapf: disable
-def test_kappa_omp2_definition(molecule, reference, freeze_core, kappa):
-    """The energy is the published expression, and the orbitals are a stationary point of it."""
+
+
+@pytest.mark.quick
+@_references
+@pytest.mark.parametrize("method,options,inverse_gap", [
+    pytest.param("kappa-omp2", {}, kappa_regularizer(1.45), id="kappa"),
+    pytest.param("kappa-omp2", {"mp2_kappa": 0.4}, kappa_regularizer(0.4), id="kappa-strong"),
+    pytest.param("omp2", {"regularization": True}, level_shift(0.4), id="shift"),
+    pytest.param("omp2", {"regularization": True, "reg_param": 0.1}, level_shift(0.1), id="shift-weak"),
+])  # yapf: disable
+def test_regularized_omp2_definition(method, options, inverse_gap, molecule, reference, freeze_core):
+    """The orbitals are a stationary point of the regularized energy, and that energy is what gets reported."""
 
     psi4.geometry(molecule)
     psi4.set_options({
         "basis": "6-31g",
         "reference": reference,
         "freeze_core": freeze_core,
-        "mp2_kappa": kappa,
         "e_convergence": 10,
         "d_convergence": 10,
     })
-    energy, wfn = psi4.energy("kappa-omp2", return_wfn=True)
+    psi4.set_options(options)
+    energy, wfn = psi4.energy(method, return_wfn=True)
     orbitals = [wfn.Ca().to_array(), wfn.Cb().to_array()]
-    published = PublishedEnergy(wfn, kappa)
+    regularized_energy = RegularizedEnergy(wfn, inverse_gap)
 
-    assert compare_values(published(orbitals), energy, 8, "kappa-OMP2 total energy")
-    gradient = published.orbital_gradient(orbitals, restricted=(reference == "rhf"))
+    gradient = regularized_energy.orbital_gradient(orbitals, restricted=(reference == "rhf"))
     assert compare_arrays(np.zeros_like(gradient), gradient, 5, "orbital gradient")
+    assert compare_values(regularized_energy(orbitals), energy, 8, f"{method} total energy")
 
-    assert wfn.variable("KAPPA-OMP2 TOTAL ENERGY") == energy
+    label = method.upper()
+    assert wfn.variable(f"{label} TOTAL ENERGY") == energy
     assert compare_values(energy - wfn.variable("CURRENT REFERENCE ENERGY"),
-                          wfn.variable("KAPPA-OMP2 CORRELATION ENERGY"), 8, "kappa-OMP2 correlation energy")
-    # the starting point is regularized, too, so it must not be mistaken for MP2
-    assert not wfn.has_variable("MP2 TOTAL ENERGY")
+                          wfn.variable(f"{label} CORRELATION ENERGY"), 8, f"{method} correlation energy")
 
 
 @pytest.mark.quick
@@ -151,7 +173,10 @@ def test_kappa_omp2_large_kappa(molecule, reference, ref):
         "freeze_core": True,
         "mp2_kappa": 1.0e4,
     })
-    assert compare_values(ref, psi4.energy("kappa-omp2"), 6, "kappa-OMP2 for large kappa")
+    energy, wfn = psi4.energy("kappa-omp2", return_wfn=True)
+    assert compare_values(ref, energy, 6, "kappa-OMP2 for large kappa")
+    # the starting point is usually regularized, too, so it must not be mistaken for MP2
+    assert not wfn.has_variable("MP2 TOTAL ENERGY")
 
 
 @pytest.mark.quick
@@ -189,13 +214,12 @@ def test_kappa_omp2_references(molecule, references, freeze_core):
 
 
 @pytest.mark.findif
-@pytest.mark.parametrize("molecule,reference,freeze_core", [
-    pytest.param(_h2o, "rhf", False, id="rhf-ae"),
-    pytest.param(_h2o, "rhf", True, id="rhf-fc"),
-    pytest.param(_oh, "uhf", False, id="uhf-ae"),
-    pytest.param(_oh, "uhf", True, id="uhf-fc"),
+@_references
+@pytest.mark.parametrize("method,options", [
+    pytest.param("kappa-omp2", {}, id="kappa"),
+    pytest.param("omp2", {"regularization": True}, id="shift"),
 ])  # yapf: disable
-def test_kappa_omp2_gradient(molecule, reference, freeze_core):
+def test_regularized_omp2_gradient(method, options, molecule, reference, freeze_core):
     psi4.geometry(molecule)
     psi4.set_options({
         "basis": "cc-pvdz",
@@ -205,10 +229,36 @@ def test_kappa_omp2_gradient(molecule, reference, freeze_core):
         "e_convergence": 10,
         "d_convergence": 10,
     })
-    analytic = psi4.gradient("kappa-omp2", dertype=1)
-    findif = psi4.gradient("kappa-omp2", dertype=0)
+    psi4.set_options(options)
+    analytic = psi4.gradient(method, dertype=1)
+    findif = psi4.gradient(method, dertype=0)
 
     assert compare_values(findif, analytic, 6, "analytic vs. findif gradient")
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize("molecule,reference", [
+    pytest.param(_h2o, "rhf", id="rhf"),
+    pytest.param(_oh, "uhf", id="uhf"),
+])  # yapf: disable
+def test_omp2_level_shift_cd(molecule, reference):
+    """Cholesky decomposition only changes the integrals."""
+
+    psi4.geometry(molecule)
+    energies = []
+    for integrals in ["df", "cd"]:
+        psi4.core.clean()
+        psi4.set_options({
+            "basis": "6-31g",
+            "reference": reference,
+            "scf_type": integrals,
+            "mp2_type": integrals,
+            "regularization": True,
+        })
+        psi4.energy("omp2")
+        energies.append(psi4.variable("OMP2 CORRELATION ENERGY"))
+
+    assert compare_values(energies[0], energies[1], 3, "CD vs. DF level-shifted OMP2 correlation energy")
 
 
 @pytest.mark.quick
