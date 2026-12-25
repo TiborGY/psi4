@@ -73,3 +73,32 @@ def test_gradient_ref():
         psi4.gradient("scf", ref_wfn=mp2_wfn)
     scf_wfn = psi4.energy("scf", return_wfn=True)[1]
     psi4.gradient("scf", ref_wfn=scf_wfn)
+
+# reference gradients from ctests mp2-grad1, mp2p5-grad1, mp3-grad1, and lccd-grad1
+@pytest.mark.quick
+@pytest.mark.parametrize("mtd,ref", [
+    pytest.param("mp2", [[0, 0,  0.012074198966],
+                         [0,  0.001823878792, -0.006037099483],
+                         [0, -0.001823878792, -0.006037099483]], id="mp2"),
+    pytest.param("mp2.5", [[0, 0,  0.010370724082],
+                           [0,  0.001046486798, -0.005185362041],
+                           [0, -0.001046486798, -0.005185362041]], id="mp2.5"),
+    pytest.param("mp3", [[0, 0,  0.008667249198],
+                         [0,  0.000269094803, -0.004333624599],
+                         [0, -0.000269094803, -0.004333624599]], id="mp3"),
+    pytest.param("lccd", [[0, 0,  0.012757420477],
+                          [0,  0.002651662283, -0.006378710238],
+                          [0, -0.002651662283, -0.006378710238]], id="lccd"),
+])
+def test_conv_gradient_all_electron_bool(mtd, ref):
+    """FREEZE_CORE False is as all-electron as "false", so conventional analytic gradients are available."""
+    psi4.geometry("""
+        O
+        H 1 0.958
+        H 1 0.958 2 104.4776
+    """)
+
+    psi4.set_options({"basis": "cc-pvdz", "mp2_type": "conv", "mp_type": "conv", "cc_type": "conv", "freeze_core": False})
+    gradient = psi4.gradient(mtd, dertype=1)
+
+    assert compare_values(np.array(ref), gradient.np, 5, f"conventional {mtd} analytic gradient")

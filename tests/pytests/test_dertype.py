@@ -155,6 +155,21 @@ def test_negotiate_excessive_error(inp):
 
 
 @pytest.mark.quick
+@pytest.mark.parametrize("mtd", ["mp2", "mp2.5", "mp3", "lccd"])
+@pytest.mark.parametrize("freeze_core,dertype", [
+    pytest.param("false", 1, id="ae-str"),
+    pytest.param(False, 1, id="ae-bool"),
+    pytest.param("true", 0, id="fc-str"),
+    pytest.param(True, 0, id="fc-bool"),
+])
+def test_negotiate_freeze_core_spellings(mtd, freeze_core, dertype):
+    """Conventional analytic gradients are all-electron only, however FREEZE_CORE is spelled."""
+    psi4.set_options({"mp2_type": "conv", "mp_type": "conv", "cc_type": "conv", "freeze_core": freeze_core})
+
+    assert negotiate_derivative_type("gradient", mtd, None) == (1, dertype)
+
+
+@pytest.mark.quick
 @pytest.mark.parametrize("centers", [2, 3, 4])
 @pytest.mark.parametrize("der", [0, 1, 2])
 def test_libint2_supports_matches_components(der, centers):

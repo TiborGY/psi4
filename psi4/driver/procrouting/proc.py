@@ -175,7 +175,7 @@ def select_mp2_gradient(name, **kwargs):
     reference = core.get_option('SCF', 'REFERENCE')
     type_var, _, mtd_type = method_algorithm_type(name)
     module = core.get_global_option('QC_MODULE')
-    all_electron = (core.get_global_option('FREEZE_CORE') == "FALSE")
+    all_electron = (core.get_global_option('FREEZE_CORE') in ["FALSE", "0"])
 
     func = None
     if reference == 'RHF':
@@ -450,7 +450,7 @@ def select_mp3_gradient(name, **kwargs):
     reference = core.get_option('SCF', 'REFERENCE')
     type_var, _, mtd_type = method_algorithm_type(name)
     module = core.get_global_option('QC_MODULE')
-    all_electron = (core.get_global_option('FREEZE_CORE') == "FALSE")
+    all_electron = (core.get_global_option('FREEZE_CORE') in ["FALSE", "0"])
 
     func = None
     if reference == 'RHF':
@@ -574,7 +574,7 @@ def select_mp2p5_gradient(name, **kwargs):
     reference = core.get_option('SCF', 'REFERENCE')
     type_var, _, mtd_type = method_algorithm_type(name)
     module = core.get_global_option('QC_MODULE')
-    all_electron = (core.get_global_option('FREEZE_CORE') == "FALSE")
+    all_electron = (core.get_global_option('FREEZE_CORE') in ["FALSE", "0"])
 
     func = None
     if reference in ['RHF', 'UHF']:
@@ -702,7 +702,7 @@ def select_lccd_gradient(name, **kwargs):
     reference = core.get_option('SCF', 'REFERENCE')
     type_var, _, mtd_type = method_algorithm_type(name)
     module = core.get_global_option('QC_MODULE')
-    all_electron = (core.get_global_option('FREEZE_CORE') == "FALSE")
+    all_electron = (core.get_global_option('FREEZE_CORE') in ["FALSE", "0"])
 
     func = None
     if reference in ['RHF', 'UHF']:
