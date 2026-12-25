@@ -60,6 +60,7 @@ void cleanup();
 double ET_RHF();
 double EaT_RHF();
 double EaT_UHF();
+void EaT_grad_RHF();
 double ET_AAA();
 double ET_AAB();
 double ET_ABB();
@@ -160,7 +161,10 @@ PsiReturnType cctriples(std::shared_ptr<Wavefunction> reference_wavefunction, Op
 
         /* Compute triples contributions to the gradient */
         if (params.dertype == 1) {
-            T3_grad_RHF();
+            if (params.wfn == "CCSD_AT")
+                EaT_grad_RHF();
+            else
+                T3_grad_RHF();
         }
     } else if (params.ref == 1) { /** ROHF --- don't use this right now! **/
 

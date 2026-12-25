@@ -187,6 +187,10 @@ procedures = {
         'cc2'           : proc.select_cc2_gradient,
         'ccsd'          : proc.select_ccsd_gradient,
         'ccsd(t)'       : proc.select_ccsd_t__gradient,
+        'ccsd(at)'      : proc.select_ccsd_at__gradient,  # alias
+        'a-ccsd(t)'     : proc.select_ccsd_at__gradient,
+        'lambda-ccsd(t)': proc.select_ccsd_at__gradient,  # alias
+        'ccsd(t)_l'     : proc.select_ccsd_at__gradient,  # alias
         'mp2'           : proc.select_mp2_gradient,
         'eom-ccsd'      : proc.run_eom_cc_gradient,
         'dct'           : proc.run_dct_gradient,

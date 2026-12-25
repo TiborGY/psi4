@@ -1082,6 +1082,42 @@ def select_ccsd_at_(name, **kwargs):
         return func(name, **kwargs)
 
 
+def select_ccsd_at__gradient(name, **kwargs):
+    """Function selecting the algorithm for a a-CCSD(T) gradient call
+    and directing to specified or best-performance default modules.
+
+    """
+    if name.lower() == "a-ccsd(t)":
+        pass
+    elif name.lower() in ["ccsd(at)", "lambda-ccsd(t)", "ccsd(t)_l"]:
+        core.print_out(f"""\nMethod "{name.lower()}" has been regularized to "a-ccsd(t)" for QCVariables.""")
+        name = "a-ccsd(t)"
+
+    reference = core.get_option('SCF', 'REFERENCE')
+    type_var, _, mtd_type = method_algorithm_type(name)
+    module = core.get_global_option('QC_MODULE')
+    all_electron = core.get_global_option('FREEZE_CORE') in ["FALSE", "0"]
+    for space in ['DOCC', 'UOCC']:  # orbitals can also be frozen explicitly
+        if sum(core.get_global_option(f'FROZEN_{space}')) + core.get_global_option(f'NUM_FROZEN_{space}') > 0:
+            all_electron = False
+    conv_scf = core.get_global_option('SCF_TYPE') in ['PK', 'OUT_OF_CORE', 'DIRECT']  # assumed by the orbital response
+
+    func = None
+    if reference == 'RHF':
+        if mtd_type == 'CONV' and conv_scf:
+            if all_electron:
+                if module in ['CCENERGY']:  # by request only, as for ccsd(t)
+                    func = run_ccenergy_gradient
+
+    if func is None:
+        raise ManagedMethodError([__name__, name, type_var, mtd_type, reference, module, all_electron])
+
+    if kwargs.pop('probe', False):
+        return
+    else:
+        return func(name, **kwargs)
+
+
 def select_cisd(name, **kwargs):
     """Function selecting the algorithm for a CISD energy call
     and directing to specified or best-performance default modules.
@@ -3105,13 +3141,17 @@ def run_ccenergy(name, **kwargs):
 
 def run_ccenergy_gradient(name, **kwargs):
     """Function encoding sequence of PSI module calls for
-    a CCSD and CCSD(T) gradient calculation.
+    a CCSD, CCSD(T), and a-CCSD(T) gradient calculation.
 
     """
     optstash = p4util.OptionsState(
         ['GLOBALS', 'DERTYPE'],
+        ['CCRESPONSE', 'WFN'],
         ['CCLAMBDA', 'WFN'],
-        ['CCDENSITY', 'WFN'])
+        ['CCLAMBDA', 'ZETA'],
+        ['CCDENSITY', 'WFN'],
+        ['CCDENSITY', 'XI'],
+        ['CCDENSITY', 'ZETA'])
 
     core.set_global_option('DERTYPE', 'FIRST')
 
@@ -3131,7 +3171,21 @@ def run_ccenergy_gradient(name, **kwargs):
         core.set_local_option('CCLAMBDA', 'WFN', 'CCSD_T')
         core.set_local_option('CCDENSITY', 'WFN', 'CCSD_T')
 
-    core.cchbar(ccwfn)
+    if name == 'a-ccsd(t)':
+        # The energy has already solved for T and Lambda, but is stationary in neither. Get the response of T to the
+        #   triples, then Lambda-like amplitudes, whose equations it enters by way of Xi, as in an EOM-CCSD gradient.
+        core.set_local_option('CCRESPONSE', 'WFN', 'CCSD_AT')
+        core.set_local_option('CCLAMBDA', 'WFN', 'CCSD')  # don't redo the triples
+        core.set_local_option('CCLAMBDA', 'ZETA', True)
+        core.set_local_option('CCDENSITY', 'WFN', 'CCSD_AT')
+        core.set_local_option('CCDENSITY', 'XI', True)
+        core.set_local_option('CCDENSITY', 'ZETA', False)
+        core.ccresponse(ccwfn)
+        core.ccdensity(ccwfn)
+        core.set_local_option('CCDENSITY', 'XI', False)
+        core.set_local_option('CCDENSITY', 'ZETA', True)
+    else:
+        core.cchbar(ccwfn)
     core.cclambda(ccwfn)
     core.ccdensity(ccwfn)
 

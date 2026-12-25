@@ -194,12 +194,13 @@ void get_moinfo(std::shared_ptr<Wavefunction> wfn) {
         psio_read_entry(PSIF_CC_INFO, "CCSD Energy", (char *)&(moinfo.ecc), sizeof(double));
         outfile->Printf("\tCCSD energy         (CC_INFO) = %20.15f\n", moinfo.ecc);
         outfile->Printf("\tTotal CCSD energy   (CC_INFO) = %20.15f\n", moinfo.eref + moinfo.ecc);
-    } else if (params.wfn == "CCSD_T") {
+    } else if (params.wfn == "CCSD_T" || params.wfn == "CCSD_AT") {
         psio_read_entry(PSIF_CC_INFO, "CCSD Energy", (char *)&(moinfo.ecc), sizeof(double));
         psio_read_entry(PSIF_CC_INFO, "(T) Energy", (char *)&(moinfo.et), sizeof(double));
+        const char *T = (params.wfn == "CCSD_AT") ? "(aT)" : "(T)";
         outfile->Printf("\tCCSD energy         (CC_INFO) = %20.15f\n", moinfo.ecc);
-        outfile->Printf("\t(T) energy          (CC_INFO) = %20.15f\n", moinfo.et);
-        outfile->Printf("\tTotal CCSD(T) energy(CC_INFO) = %20.15f\n", moinfo.eref + moinfo.ecc + moinfo.et);
+        outfile->Printf("\t%s energy          (CC_INFO) = %20.15f\n", T, moinfo.et);
+        outfile->Printf("\tTotal CCSD%s energy(CC_INFO) = %20.15f\n", T, moinfo.eref + moinfo.ecc + moinfo.et);
     } else if (params.wfn == "CC3" || params.wfn == "EOM_CC3") {
         psio_read_entry(PSIF_CC_INFO, "CC3 Energy", (char *)&(moinfo.ecc), sizeof(double));
         outfile->Printf("\tCC3 energy          (CC_INFO) = %20.15f\n", moinfo.ecc);

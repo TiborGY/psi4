@@ -60,7 +60,7 @@
    +--------------------------+----------------------+--------------------------+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
    | ccsd(t)                  | .. _ss_ccsd_prt_pr:  | |globals__cc_type|       | ✓̳   ✓̳   ✓   ✓   ✓   ✓ | ∷̳   ∷̳   ✓   ✓   ∷   ∷ | ✓̳   ✓̳                 | ∷̳   ∷̳                 | ✓̳   ✓̳                 | ∷̳   ∷̳                 |
    +--------------------------+----------------------+--------------------------+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
-   | a-ccsd(t)\ [#s11]_       | .. _ss_accsd_prt_pr: | |globals__cc_type|       | ✓̳   ✓̳   ✓   ✓   ✓   ✓ |                       | ✓̳   ✓̳                 |                       | ✓̳   ✓̳                 |                       |
+   | a-ccsd(t)\ [#s11]_       | .. _ss_accsd_prt_pr: | |globals__cc_type|       | ✓̳   ✓̳   ✓   ✓   ✓   ✓ | ∷̳   ∷̳                 | ✓̳   ✓̳                 |                       | ✓̳   ✓̳                 |                       |
    +--------------------------+----------------------+--------------------------+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
    | bccd(t)                  | .. _ss_bccd_prt_pr:  | |globals__cc_type|       | ✓̳   ✓̳                 |                       | ✓̳   ✓̳                 |                       | ✓̳   ✓̳                 |                       |
    +--------------------------+----------------------+--------------------------+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
@@ -91,5 +91,5 @@
 .. [#s2] Active orbital values to the right: all-electron ``A`` and frozen-core ``F``.
 .. [#s3] Methods with no analytic gradients do not have finite difference explicitly marked by "∷", but the capability can be gleaned from the energy availability.
 .. [#s10] Arbitrary-order *n* through DETCI is inefficient byproduct of CI
-.. [#s11] a-CCSD(T) also known as CCSD(aT), Lambda-CCSD(T), and CCSD(T)_L
+.. [#s11] a-CCSD(T) also known as CCSD(aT), Lambda-CCSD(T), and CCSD(T)_L. Analytic gradients for conventional all-electron RHF computations can be requested through |globals__qc_module|\ ``=ccenergy``.
 .. [#s12] DH-DFT only available with DF-MP2

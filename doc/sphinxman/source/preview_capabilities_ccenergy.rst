@@ -35,4 +35,4 @@
 .. [#e2] Active orbital values to the right: all-electron ``A`` and frozen-core ``F``.
 .. [#e3] Finite difference gradients are not marked explicitly by "∷", but the capability can be gleaned from the energy availability.
 .. [#e10] Analytic gradients for conventional all-electron RHF/UHF computations can be requested through |globals__qc_module|\ ``=ccenergy``, but their scaling is best suited to small molecules.
-.. [#e11] a-CCSD(T) also known as CCSD(aT), Lambda-CCSD(T), and CCSD(T)_L
+.. [#e11] a-CCSD(T) also known as CCSD(aT), Lambda-CCSD(T), and CCSD(T)_L. Analytic gradients for conventional all-electron RHF computations can be requested through |globals__qc_module|\ ``=ccenergy``.

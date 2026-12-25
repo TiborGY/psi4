@@ -99,7 +99,7 @@
    |                          | MRCC                     | ✓   ✓                 |                       | ✓   ✓                 |                       | ✓   ✓                 |                       |
    |                          | OCC                      |         ✓   ✓   ✓   ✓ |         ✓̲   ✓̲         |                       |                       |                       |                       |
    +--------------------------+--------------------------+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
-   | a-ccsd(t)\ [#d13]_       | .. _dd_accsd_prt_pr:     | ✓̳   ✓̳   ✓   ✓   ✓   ✓ |                       | ✓̳   ✓̳                 |                       | ✓̳   ✓̳                 |                       |
+   | a-ccsd(t)\ [#d13]_       | .. _dd_accsd_prt_pr:     | ✓̳   ✓̳   ✓   ✓   ✓   ✓ | ∷̳   ∷̳                 | ✓̳   ✓̳                 |                       | ✓̳   ✓̳                 |                       |
    | |globals__cc_type|       | CCENERGY                 | ✓̳   ✓̳                 |                       | ✓̳   ✓̳                 |                       | ✓̳   ✓̳                 |                       |
    |                          | MRCC                     | ✓   ✓                 |                       | ✓   ✓                 |                       | ✓   ✓                 |                       |
    |                          | OCC                      |         ✓̲   ✓̲   ✓̲   ✓̲ |                       |                       |                       |                       |                       |
@@ -148,5 +148,5 @@
 .. [#d10] Also available for DFT references RKS/UKS
 .. [#d11] Arbitrary-order *n* through DETCI is inefficient byproduct of CI
 .. [#d12] Analytic gradients for conventional all-electron RHF/UHF computations can be requested through |globals__qc_module|\ ``=ccenergy``, but their scaling is best suited to small molecules.
-.. [#d13] a-CCSD(T) also known as CCSD(aT), Lambda-CCSD(T), and CCSD(T)_L
+.. [#d13] a-CCSD(T) also known as CCSD(aT), Lambda-CCSD(T), and CCSD(T)_L. Analytic gradients for conventional all-electron RHF computations can be requested through |globals__qc_module|\ ``=ccenergy``.
 .. [#d14] DH-DFT only available with DF-MP2

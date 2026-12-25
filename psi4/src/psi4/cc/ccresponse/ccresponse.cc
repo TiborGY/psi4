@@ -78,6 +78,8 @@ void optrot(std::shared_ptr<Wavefunction> ref_wfn);
 void roa(std::shared_ptr<Wavefunction> ref_wfn);
 
 void preppert(std::shared_ptr<BasisSet> primary);
+void compute_X(const char *pert, int irrep, double omega);
+void triples_response();
 
 PsiReturnType ccresponse(std::shared_ptr<Wavefunction> ref_wfn, Options &options) {
     int **cachelist, *cachefiles;
@@ -115,14 +117,18 @@ PsiReturnType ccresponse(std::shared_ptr<Wavefunction> ref_wfn, Options &options
         hbar_extra();
     }
 
-    sort_lamps();                                /* should be removed sometime - provided by cclambda */
-    if (params.wfn != "CC2") lambda_residuals(); /* don't do this for CC2 */
+    if (params.wfn == "CCSD_AT") {
+        triples_response();
+    } else {
+        sort_lamps();                                /* should be removed sometime - provided by cclambda */
+        if (params.wfn != "CC2") lambda_residuals(); /* don't do this for CC2 */
 
-    preppert(ref_wfn->basisset());
+        preppert(ref_wfn->basisset());
 
-    if (params.prop == "POLARIZABILITY") polar(ref_wfn);
-    if (params.prop == "ROTATION") optrot(ref_wfn);
-    if (params.prop == "ROA_TENSOR") roa(ref_wfn);
+        if (params.prop == "POLARIZABILITY") polar(ref_wfn);
+        if (params.prop == "ROTATION") optrot(ref_wfn);
+        if (params.prop == "ROA_TENSOR") roa(ref_wfn);
+    }
 
     if (params.local) local_done();
 
@@ -139,6 +145,43 @@ PsiReturnType ccresponse(std::shared_ptr<Wavefunction> ref_wfn, Options &options
     exit_io();
 
     return PsiReturnType::Success;
+}
+
+/* triples_response(): For the gradient of closed-shell a-CCSD(T), solve for the first-order response of T to the
+** triples,
+**
+**   <mu| [HBAR, X] |0> = - dE[a-(T)] / dL(mu),
+**
+** where the derivatives ("T3BAR") come from cctriples. X then plays the part of the right-hand state in what is
+** otherwise an EOM-CCSD gradient, so store it as such for ccdensity. That also needs one element of HBAR that cceom
+** usually sorts.
+*/
+void triples_response() {
+    dpdfile2 X1;
+    dpdbuf4 X2, W;
+
+    compute_X("T3", 0, 0.0);
+
+    global_dpd_->file2_init(&X1, PSIF_CC_OEI, 0, 0, 1, "X_T3_IA (0.000)");
+    global_dpd_->file2_copy(&X1, PSIF_CC_RAMPS, "RIA 0 -1");
+    global_dpd_->file2_copy(&X1, PSIF_CC_RAMPS, "Ria 0 -1");
+    global_dpd_->file2_close(&X1);
+
+    global_dpd_->buf4_init(&X2, PSIF_CC_LR, 0, 0, 5, 0, 5, 0, "X_T3_IjAb (0.000)");
+    global_dpd_->buf4_copy(&X2, PSIF_CC_RAMPS, "RIjAb 0 -1");
+    global_dpd_->buf4_close(&X2);
+    global_dpd_->buf4_init(&X2, PSIF_CC_LR, 0, 0, 5, 0, 5, 0, "X_T3_(2IjAb-IjbA) (0.000)");
+    global_dpd_->buf4_copy(&X2, PSIF_CC_RAMPS, "2RIjAb - RIjbA 0 -1");
+    global_dpd_->buf4_close(&X2);
+    global_dpd_->buf4_init(&X2, PSIF_CC_LR, 0, 2, 7, 0, 5, 1, "X_T3_IjAb (0.000)");
+    global_dpd_->buf4_copy(&X2, PSIF_CC_RAMPS, "RIJAB 0 -1");
+    global_dpd_->buf4_copy(&X2, PSIF_CC_RAMPS, "Rijab 0 -1");
+    global_dpd_->buf4_close(&X2);
+
+    global_dpd_->buf4_init(&W, PSIF_CC_HBAR, 0, 11, 5, 11, 5, 0, "WAmEf");
+    global_dpd_->buf4_scmcopy(&W, PSIF_CC_HBAR, "WAmEf 2(Am,Ef) - (Am,fE)", 2);
+    global_dpd_->buf4_sort_axpy(&W, PSIF_CC_HBAR, pqsr, 11, 5, "WAmEf 2(Am,Ef) - (Am,fE)", -1);
+    global_dpd_->buf4_close(&W);
 }
 
 void init_io() {

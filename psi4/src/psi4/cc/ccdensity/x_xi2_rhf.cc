@@ -392,6 +392,15 @@ void x_xi2_rhf() {
     x_xi_check("terms 18, 19 (Wmnie, Wamef)");
 #endif
 
+    /* derivative of the a-(T) energy with respect to T2, calculated in cctriples */
+    if (params.wfn == "CCSD_AT") {
+        global_dpd_->buf4_init(&Z, PSIF_CC_MISC, 0, 0, 5, 0, 5, 0, "SIjAb(T)");
+        global_dpd_->buf4_init(&XIjAb, PSIF_EOM_XI, G_irr, 0, 5, 0, 5, 0, "XIjAb");
+        global_dpd_->buf4_axpy(&Z, &XIjAb, 1.0);
+        global_dpd_->buf4_close(&XIjAb);
+        global_dpd_->buf4_close(&Z);
+    }
+
     /* Write irrep of XI amplitudes to CC_INFO */
     psio_write_entry(PSIF_CC_INFO, "XI Irrep", (char *)&G_irr, sizeof(int));
 

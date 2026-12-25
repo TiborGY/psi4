@@ -63,10 +63,11 @@ void kinetic(std::shared_ptr<Wavefunction> wfn) {
     auto tref = wfn->scalar_variable("HF KINETIC ENERGY");
 
     /*** Compute the virial ratios ***/
+    auto ecorr = moinfo.ecc + (params.wfn == "CCSD_AT" ? moinfo.et : 0.0);
     auto ttot = tcorr + tref;
-    auto vtot = moinfo.eref + moinfo.ecc - ttot;
+    auto vtot = moinfo.eref + ecorr - ttot;
     auto vref = moinfo.eref - tref;
-    auto vcorr = moinfo.ecc - tcorr;
+    auto vcorr = ecorr - tcorr;
 
     outfile->Printf("\n\tVirial Theorem Data:\n");
     outfile->Printf("\t--------------------\n");

@@ -62,7 +62,7 @@ void get_params(std::shared_ptr<Wavefunction> wfn, Options &options) {
     std::string junk;
 
     params.wfn = options.get_str("WFN");
-    if (params.wfn != "CCSD" && params.wfn != "CC2") {
+    if (params.wfn != "CCSD" && params.wfn != "CC2" && params.wfn != "CCSD_AT") {
         throw PsiException("Invalid value of input keyword WFN", __FILE__, __LINE__);
     }
 
@@ -169,6 +169,7 @@ void get_params(std::shared_ptr<Wavefunction> wfn, Options &options) {
     }
 
     params.restart = options.get_bool("RESTART");
+    if (params.wfn == "CCSD_AT") params.restart = 0; /* amplitudes on disk may be from another geometry */
 
     params.local = options.get_bool("LOCAL");
     local.cutoff = options.get_double("LOCAL_CUTOFF");

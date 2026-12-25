@@ -51,13 +51,19 @@ void get_rho_params(Options &options) {
 
     /* check WFN keyword in input */
     params.wfn = options.get_str("WFN");
-    if (!cc_excited(params.wfn))
+    if (!cc_excited(params.wfn) && params.wfn != "CCSD_AT")
         params.ground = 1;
     else
         params.ground = 0;
 
     /* setup propery variables for excited states */
-    if (!params.ground) {
+    if (params.wfn == "CCSD_AT") {
+        /* The a-CCSD(T) gradient has the form of an EOM-CCSD one for zero excitation energy, in which L is 1 + Lambda
+           and R is the first-order response of T to the triples */
+        params.prop_all = 0;
+        prop_sym = 0;
+        prop_root = -1;
+    } else if (!params.ground) {
         states_per_irrep = options.get_int_vector("ROOTS_PER_IRREP");
 
         prop_all = 1;
@@ -173,9 +179,12 @@ void get_rho_params(Options &options) {
                 psio_read_entry(PSIF_CC_INFO, lbl, (char *)&(rho_params[i].cceom_energy), sizeof(double));
                 sprintf(lbl, "EOM CC3 R0 for root %d %d", rho_params[i].R_irr, rho_params[i].R_root);
                 psio_read_entry(PSIF_CC_INFO, lbl, (char *)&(rho_params[i].R0), sizeof(double));
+            } else if (params.wfn == "CCSD_AT") {
+                rho_params[i].cceom_energy = 0.0;
+                rho_params[i].R0 = 0.0;
             }
         }
-        if (rho_params[i].L_ground)
+        if (rho_params[i].L_ground || params.wfn == "CCSD_AT")
             rho_params[i].L0 = 1.0;
         else
             rho_params[i].L0 = 0.0;

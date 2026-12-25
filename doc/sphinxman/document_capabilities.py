@@ -227,7 +227,7 @@ methods = [
 
 notes_holder = {
     ("lccsd", None): (", cepa(0)", None, None),
-    ("a-ccsd(t)", None): ("FN", "a-CCSD(T) also known as CCSD(aT), Lambda-CCSD(T), and CCSD(T)_L", None),
+    ("a-ccsd(t)", None): ("FN", r"a-CCSD(T) also known as CCSD(aT), Lambda-CCSD(T), and CCSD(T)_L. Analytic gradients for conventional all-electron RHF computations can be requested through |globals__qc_module|\ ``=ccenergy``.", None),
     ("mp2", "DFMP2"): ("FN", "Also available for DFT references RKS/UKS", None),
     ("omp2", "OCC"): ("FN", "Also available for DFT references RKS/UKS", None),
     ("omp2.5", "OCC"): ("FN", "Also available for DFT references RKS/UKS", None),

@@ -800,6 +800,9 @@ void fold_ROHF(const struct RHO_Params& rho_params) {
         if (params.ground) {
             outfile->Printf("\tCCSD correlation energy    = %20.15f\n", one_energy + total_two_energy);
             outfile->Printf("\tTotal CCSD energy          = %20.15f\n", one_energy + total_two_energy + moinfo.eref);
+        } else if (params.wfn == "CCSD_AT") {
+            outfile->Printf("\ta-CCSD(T) correlation energy = %20.15f\n", one_energy + total_two_energy);
+            outfile->Printf("\tTotal a-CCSD(T) energy     = %20.15f\n", one_energy + total_two_energy + moinfo.eref);
         } else {
             outfile->Printf("\tTotal EOM CCSD correlation energy        = %20.15f\n", one_energy + total_two_energy);
             outfile->Printf("\tCCSD correlation + EOM excitation energy = %20.15f\n", moinfo.ecc + params.cceom_energy);

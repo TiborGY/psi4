@@ -315,6 +315,18 @@ void x_oe_intermediates(const struct RHO_Params& rho_params) {
         global_dpd_->file2_close(&I);
     }
 
+    /* L1R2_OV += L0 * RIA and L1R2_ov += L0 * Ria, where L0 is one for a-CCSD(T) and zero for excited states */
+    if (rho_params.L0 != 0.0) {
+        for (int beta = 0; beta < 2; beta++) {
+            const int occ = rohf ? 0 : 2 * beta;
+            global_dpd_->file2_init(&I, PSIF_EOM_TMP, G_irr, occ, occ + 1, beta ? "L1R2_ov" : "L1R2_OV");
+            global_dpd_->file2_init(&R1, PSIF_CC_GR, R_irr, occ, occ + 1, beta ? "Ria" : "RIA");
+            global_dpd_->file2_axpy(&R1, &I, rho_params.L0, 0);
+            global_dpd_->file2_close(&R1);
+            global_dpd_->file2_close(&I);
+        }
+    }
+
     /* L1T2_OV = LME * TIMAE + Lme * TImAe */
     if (rohf) {
         global_dpd_->file2_init(&I, PSIF_EOM_TMP, L_irr, 0, 1, "L1T2_OV");

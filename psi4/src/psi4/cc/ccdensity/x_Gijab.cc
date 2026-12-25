@@ -89,6 +89,19 @@ void x_Gijab_rohf() {
         global_dpd_->buf4_close(&G);
     }
 
+    /* L0 * R2, zero for excited states; L0 * R1 * T1 is part of L1R2_OV in x_Gijab_rohf_2 */
+    if (params.L0 != 0.0) {
+        const char *labels[3][2] = {{"RIJAB", "GIJAB"}, {"Rijab", "Gijab"}, {"RIjAb", "GIjAb"}};
+        for (int n = 0; n < 3; n++) {
+            const int ij = (n == 2) ? 0 : 2, ab = (n == 2) ? 5 : 7;
+            global_dpd_->buf4_init(&R, PSIF_CC_GR, R_irr, ij, ab, ij, ab, 0, labels[n][0]);
+            global_dpd_->buf4_init(&G, PSIF_EOM_TMP0, G_irr, ij, ab, ij, ab, 0, labels[n][1]);
+            global_dpd_->buf4_axpy(&R, &G, params.L0);
+            global_dpd_->buf4_close(&G);
+            global_dpd_->buf4_close(&R);
+        }
+    }
+
     /* -P(ij) LR_OO(M,I) Tau(MJ,AB); terms 4,5,8,9 */
     global_dpd_->buf4_init(&Z, PSIF_EOM_TMP1, G_irr, 0, 7, 0, 7, 0, "Z(IJ,A>B)");
     global_dpd_->file2_init(&I1, PSIF_EOM_TMP, G_irr, 0, 0, "LR_OO");

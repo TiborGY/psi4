@@ -74,8 +74,8 @@ void get_params(Options& options) {
         params.restart = 1;
     }
 
-    /* For EOM-CCSD Zeta calcs to use ROHF refs for now */
-    if (params.wfn == "EOM_CCSD" && params.ref == 0 && params.use_zeta) params.ref = 1;
+    /* For EOM-CCSD Zeta calcs (and their a-CCSD(T) counterpart) to use ROHF refs for now */
+    if ((params.wfn == "EOM_CCSD" || params.wfn == "CCSD_AT") && params.ref == 0 && params.use_zeta) params.ref = 1;
 
     params.tolerance = 1e-14;
     params.tolerance = options.get_double("INTS_TOLERANCE");

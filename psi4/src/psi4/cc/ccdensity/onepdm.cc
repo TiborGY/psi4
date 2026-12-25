@@ -145,9 +145,9 @@ void onepdm(const struct RHO_Params& rho_params) {
         global_dpd_->file2_close(&T1);
         trace += global_dpd_->file2_trace(&D);
         global_dpd_->file2_close(&D);
-        /* add the T3 contributions to CCSD(T) onepdm calculated
-         in cctriples*/
-        if (params.wfn == "CCSD_T" && params.ref == 0) {
+        /* add the T3 contributions to CCSD(T) and a-CCSD(T) onepdm
+         calculated in cctriples*/
+        if ((params.wfn == "CCSD_T" && params.ref == 0) || params.wfn == "CCSD_AT") {
             global_dpd_->file2_init(&D, PSIF_CC_OEI, 0, 0, 0, rho_params.DIJ_lbl);
             global_dpd_->file2_init(&D1, PSIF_CC_OEI, 0, 0, 0, "DIJ(T)");
             global_dpd_->file2_axpy(&D1, &D, 1.0, 0);

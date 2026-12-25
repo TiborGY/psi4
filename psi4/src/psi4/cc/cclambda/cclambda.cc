@@ -290,8 +290,8 @@ double CCLambdaWavefunction::compute_energy() {
                 gs_name = "CC2";
             } else if (params.wfn == "CCSD" || params.wfn == "EOM_CCSD" || params.wfn == "CCSD_AT") {
                 // In the CCSD_AT case, we solve the CCSD lambda equations so we can use them for a triples
-                // correction. For CCSD_AT analytic gradient theory, you would need to solve response equations
-                // including that triples correction, and only then would gs_name be CCSD_AT.
+                // correction. CCSD_AT analytic gradients also need the solution of response equations including
+                // that triples correction, but those are solved later, as zeta equations.
                 gs_name = "CCSD";
             } else if (params.wfn == "CCSD_T") {
                 gs_name = "CCSD(T)";

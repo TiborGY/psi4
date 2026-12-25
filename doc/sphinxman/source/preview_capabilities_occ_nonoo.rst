@@ -38,4 +38,4 @@
 .. [#n1] Algorithm type selection keyword below. Values to the right: conventional ``CV``, density-fitted ``DF``, and Cholesky-decomposed ``CD``.
 .. [#n2] Active orbital values to the right: all-electron ``A`` and frozen-core ``F``.
 .. [#n3] Finite difference gradients are not marked explicitly by "∷", but the capability can be gleaned from the energy availability.
-.. [#n10] a-CCSD(T) also known as CCSD(aT), Lambda-CCSD(T), and CCSD(T)_L
+.. [#n10] a-CCSD(T) also known as CCSD(aT), Lambda-CCSD(T), and CCSD(T)_L. Analytic gradients for conventional all-electron RHF computations can be requested through |globals__qc_module|\ ``=ccenergy``.
