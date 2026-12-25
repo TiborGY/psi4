@@ -36,7 +36,7 @@ void f_sort(int reference) {
 
     if (reference == 2) { /*** UHF ***/
         global_dpd_->buf4_init(&F, PSIF_CC_FINTS, 0, 28, 26, 28, 26, 0, "F <Ab|Ci>");
-        global_dpd_->buf4_sort_ooc(&F, PSIF_CC_FINTS, spqr, 27, 29, "F <iA|bC>");
+        global_dpd_->buf4_sort(&F, PSIF_CC_FINTS, spqr, 27, 29, "F <iA|bC>");
         global_dpd_->buf4_close(&F);
     }
 }

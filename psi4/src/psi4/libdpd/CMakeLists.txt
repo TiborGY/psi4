@@ -35,8 +35,6 @@ list(APPEND sources
   buf4_scm.cc
   buf4_scmcopy.cc
   buf4_sort.cc
-  buf4_sort_axpy.cc
-  buf4_sort_ooc.cc
   buf4_symm.cc
   buf4_symm2.cc
   buf4_trace.cc

@@ -53,7 +53,6 @@ class Matrix;
 #define T3_TIMER_ON (0)
 
 #define DPD_BIGNUM 2147483647 /* the four-byte signed int limit */
-/* #define ALL_BUF4_SORT_OOC */
 
 struct dpdparams4 {
     /*
@@ -412,7 +411,6 @@ class PSI_API DPD {
     int buf4_sort(dpdbuf4 *InBuf, int outfilenum, enum indices index, int pqnum, int rsnum, const std::string& label);
     int buf4_sort(dpdbuf4 *InBuf, int outfilenum, enum indices index, std::string pq, std::string rs,
                   const std::string& label);
-    int buf4_sort_ooc(dpdbuf4 *InBuf, int outfilenum, enum indices index, int pqnum, int rsnum, const char *label);
     int buf4_sort_axpy(dpdbuf4 *InBuf, int outfilenum, enum indices index, int pqnum, int rsnum, const char *label,
                        double alpha);
     int buf4_axpy(dpdbuf4 *BufX, dpdbuf4 *BufY, double alpha);
