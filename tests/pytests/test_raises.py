@@ -86,3 +86,58 @@ def test_soscf_raise(opts, method, snippet):
     # without the second-order request the same computation is fine
     psi4.set_options({"soscf": False})
     psi4.energy(method)
+
+
+@pytest.mark.dct
+@pytest.mark.parametrize("driver,opts", [
+    pytest.param(psi4.energy, {"freeze_core": "true"}, id="str"),
+    pytest.param(psi4.energy, {"freeze_core": True}, id="bool"),
+    pytest.param(psi4.energy, {"freeze_core": -1}, id="shell"),
+    pytest.param(psi4.energy, {"freeze_core": "policy", "freeze_core_policy": [0, 0, 0, 0, 1, 1, 1, 1]}, id="policy"),
+    pytest.param(psi4.energy, {"num_frozen_docc": 1}, id="num"),
+    pytest.param(psi4.energy, {"frozen_docc": [1, 0, 0, 0]}, id="irrep"),
+    pytest.param(psi4.energy, {"freeze_core": True, "dct_type": "df"}, id="bool-df"),
+    pytest.param(psi4.gradient, {"freeze_core": True}, id="bool-gradient"),
+])
+def test_dct_frozen_core_raise(driver, opts):
+    """DCT has no frozen core. However one is requested, refuse rather than crash."""
+    psi4.geometry("""
+      O
+      H 1 0.96
+      H 1 0.96 2 104.5
+    """)
+    psi4.set_options({"basis": "cc-pvdz", **opts})
+
+    with pytest.raises(psi4.ValidationError) as e:
+        driver("dct")
+    assert "Frozen core is not available for DCT" in str(e.value)
+
+
+@pytest.mark.dct
+def test_dct_frozen_core_ref_wfn_raise():
+    """The reference can bring a frozen core that the current options don't ask for."""
+    psi4.geometry("""
+      O
+      H 1 0.96
+      H 1 0.96 2 104.5
+    """)
+    psi4.set_options({"basis": "cc-pvdz", "freeze_core": "true"})
+    wfn = psi4.energy("scf", return_wfn=True)[1]
+    psi4.set_options({"freeze_core": "false"})
+
+    with pytest.raises(psi4.ValidationError) as e:
+        psi4.energy("dct", ref_wfn=wfn)
+    assert "Frozen core is not available for DCT" in str(e.value)
+
+
+@pytest.mark.dct
+def test_dct_no_core_to_freeze():
+    """Helium has no core, so asking to freeze it leaves nothing for DCT to refuse."""
+    psi4.geometry("""
+      He
+      He 1 3.2
+    """)
+    psi4.set_options({"basis": "6-31G**", "freeze_core": True})
+
+    # ODC-12 reference from ctest dct1
+    assert psi4.compare_values(-5.7749813965, psi4.energy("dct"), 6, "ODC-12 total energy")

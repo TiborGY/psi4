@@ -2146,6 +2146,10 @@ def run_dct(name, **kwargs):
     if ref_wfn is None:
         ref_wfn = scf_helper(name, **kwargs)
 
+    # Other FREEZE_CORE values, (NUM_)FROZEN_DOCC, or the given ref_wfn can freeze orbitals, too
+    if ref_wfn.frzcpi().sum() > 0:
+        raise ValidationError('Frozen core is not available for DCT.')
+
     if (core.get_global_option("DCT_TYPE") == "DF"):
         core.print_out("  Constructing Basis Sets for DCT...\n\n")
         aux_basis = core.BasisSet.build(ref_wfn.molecule(), "DF_BASIS_DCT",
