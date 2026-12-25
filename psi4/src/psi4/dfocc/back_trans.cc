@@ -131,7 +131,7 @@ void DFOCC::back_trans() {
         Gao->contract233(false, false, nso_, nso_, CoccA, G, 2.0, 0.0);
         G.reset();
 
-        if (wfn_type_ != "DF-OMP2") {
+        if (wfn_type_ != "DF-OMP2" && wfn_type_ != "DF-KAPPA-OMP2") {
             // OO Block
             Gmo = std::make_shared<Tensor2d>("Correlation 3-Index TPDM <Q|OO>", nQ, noccA, noccA);
             Gmo->read(psio_, PSIF_DFOCC_DENS);
@@ -318,7 +318,7 @@ void DFOCC::back_trans() {
         Gao->contract233(false, false, nso_, nso_, CoccB, G, 2.0, 1.0);
         G.reset();
 
-        if (wfn_type_ != "DF-OMP2") {
+        if (wfn_type_ != "DF-OMP2" && wfn_type_ != "DF-KAPPA-OMP2") {
             // OO Block
             Gmo = std::make_shared<Tensor2d>("Correlation 3-Index TPDM <Q|OO>", nQ, noccA, noccA);
             Gmo->read(psio_, PSIF_DFOCC_DENS);

@@ -118,7 +118,7 @@ void DFOCC::tpdm_tilde() {
         G2->write(psio_, PSIF_DFOCC_DENS);
         G2.reset();
 
-        if (wfn_type_ != "DF-OMP2") {
+        if (wfn_type_ != "DF-OMP2" && wfn_type_ != "DF-KAPPA-OMP2") {
             // OO Block
             G = std::make_shared<Tensor2d>("Correlation 3-Index TPDM <Q|OO>", nQ, noccA, noccA);
             Gcorr = std::make_shared<Tensor2d>("Correlation 3-Index TPDM (Q|OO)", nQ, noccA, noccA);
@@ -278,7 +278,7 @@ void DFOCC::tpdm_tilde() {
         G2->write(psio_, PSIF_DFOCC_DENS);
         G2.reset();
 
-        if (wfn_type_ != "DF-OMP2") {
+        if (wfn_type_ != "DF-OMP2" && wfn_type_ != "DF-KAPPA-OMP2") {
             // OO Block
             G = std::make_shared<Tensor2d>("Correlation 3-Index TPDM <Q|OO>", nQ, noccA, noccA);
             Gcorr = std::make_shared<Tensor2d>("Correlation 3-Index TPDM (Q|OO)", nQ, noccA, noccA);

@@ -76,6 +76,7 @@ void DFOCC::common_init() {
     tol_Eod = options_.get_double("E_CONVERGENCE");
     tol_t2 = options_.get_double("R_CONVERGENCE");
     reg_param = options_.get_double("REG_PARAM");
+    reg_kappa_ = options_.get_double("MP2_KAPPA");
     tol_ldl = options_.get_double("CHOLESKY_TOLERANCE");
 
     orth_type = options_.get_str("ORTH_TYPE");
@@ -216,6 +217,14 @@ void DFOCC::common_init() {
         outfile->Printf("\n\tNOTE: A regularization procedure will be applied to the method.\n");
         outfile->Printf("\tThe regularization parameter is : %12.2f mh\n", reg_param * 1000.0);
     }
+    if (wfn_type_ == "DF-KAPPA-OMP2") {
+        if (reg_kappa_ <= 0.0) throw PSIEXCEPTION("kappa-OMP2 needs an MP2_KAPPA larger than zero.");
+        if (regularization == "TRUE") {
+            throw PSIEXCEPTION("kappa-OMP2 has its own regularizer. It cannot be combined with REGULARIZATION.");
+        }
+        if (comput_s2_ == "TRUE") throw PSIEXCEPTION("COMPUT_S2 is not available for kappa-OMP2.");
+        outfile->Printf("\tThe regularizer strength kappa is: %8.4f 1/Eh\n", reg_kappa_);
+    }
 
     cutoff = pow(10.0, -exp_cutoff);
     int_cutoff_ = pow(10.0, -exp_int_cutoff);
@@ -256,6 +265,8 @@ void DFOCC::title() {
     outfile->Printf("\n");
     if (wfn_type_ == "DF-OMP2" && orb_opt_ == "TRUE" && do_cd == "FALSE")
         outfile->Printf("                      DF-OMP2 (DF-OO-MP2)   \n");
+    else if (wfn_type_ == "DF-KAPPA-OMP2")
+        outfile->Printf("                DF-KAPPA-OMP2 (DF-OO-KAPPA-MP2)   \n");
     else if (wfn_type_ == "DF-OMP2" && orb_opt_ == "FALSE" && do_cd == "FALSE")
         outfile->Printf("                       DF-MP2   \n");
     else if (wfn_type_ == "DF-CCSD" && do_cd == "FALSE")
@@ -429,6 +440,8 @@ double DFOCC::compute_energy() {
     nincore_amp = 3;
     if (wfn_type_ == "DF-OMP2" && orb_opt_ == "TRUE" && do_cd == "FALSE")
         omp2_manager();
+    else if (wfn_type_ == "DF-KAPPA-OMP2" && do_cd == "FALSE")
+        kappa_omp2_manager();
     else if (wfn_type_ == "DF-OMP2" && orb_opt_ == "FALSE" && do_cd == "FALSE")
         mp2_manager();
     else if (wfn_type_ == "DF-CCSD" && do_cd == "FALSE")
@@ -490,7 +503,7 @@ double DFOCC::compute_energy() {
         throw PSIEXCEPTION("Unrecognized WFN_TYPE!");
     }
 
-    if (wfn_type_ == "DF-OMP2")
+    if (wfn_type_ == "DF-OMP2" || wfn_type_ == "DF-KAPPA-OMP2")
         Etotal = Emp2L;
     else if (wfn_type_ == "DF-CCSD")
         Etotal = Eccsd;

@@ -3391,6 +3391,9 @@ int read_options(const std::string &name, Options &options, bool suppress_printi
         options.add_double("MP2_SOS_SCALE", 1.3);
         /*- Spin-opposite scaling (SOS) value for optimized-MP2 orbitals -*/
         options.add_double("MP2_SOS_SCALE2", 1.2);
+        /*- Strength of the regularizer in $\kappa$-OMP2, in inverse Hartree. Smaller values regularize more strongly:
+        very large values recover OMP2, and very small ones Hartree--Fock. -*/
+        options.add_double("MP2_KAPPA", 1.45);
         /*- Scaling value for 3rd order energy correction (S. Grimme, Vol. 24, pp. 1529, J. Comput. Chem.) -*/
         options.add_double("E3_SCALE", 0.25);
         /*- OO scaling factor used in MSD -*/
@@ -3425,7 +3428,8 @@ int read_options(const std::string &name, Options &options, bool suppress_printi
         options.add_str("SOS_TYPE", "SOS", "SOS SOSPI");
         /*- Type of the wavefunction. -*/
         options.add_str("WFN_TYPE", "DF-OMP2",
-                        "DF-OMP2 DF-OMP3 DF-OLCCD DF-OREMP DF-OMP2.5 DFGRAD DF-CCSD DF-CCD DF-CCSD(T) DF-CCSD(AT) QCHF");
+                        "DF-OMP2 DF-KAPPA-OMP2 DF-OMP3 DF-OLCCD DF-OREMP DF-OMP2.5 DFGRAD DF-CCSD DF-CCD DF-CCSD(T) "
+                        "DF-CCSD(AT) QCHF");
         /*- mixing parameter for the REMP hybrid perturbation theory, A specifies the Moller-Plesset fraction -*/
         options.add_double("REMP_A", 0.15E0);
         /*- CEPA type such as CEPA0, CEPA1 etc. currently we have only CEPA0. -*/

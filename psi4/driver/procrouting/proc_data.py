@@ -103,6 +103,7 @@ method_governing_type_keywords = {
         "ccenergy"     : "cc_type",
 
         "omp2"         : "mp2_type",
+        "kappa-omp2"   : "mp2_type",
         "omp2.5"       : "mp_type",
         "omp3"         : "mp_type",
         "oremp2"       : "cc_type",

@@ -376,6 +376,9 @@ def return_energy_components():
                              'hf': 'HF TOTAL ENERGY',
                             'mp2': 'MP2 TOTAL ENERGY',
                            'omp2': 'OMP2 TOTAL ENERGY'}
+    VARH['kappa-omp2'] = {
+                             'hf': 'HF TOTAL ENERGY',
+                     'kappa-omp2': 'KAPPA-OMP2 TOTAL ENERGY'}
     VARH['omp2.5'] = {
                              'hf': 'HF TOTAL ENERGY',
                             'mp2': 'MP2 TOTAL ENERGY',

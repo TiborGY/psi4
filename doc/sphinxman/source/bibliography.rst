@@ -1145,3 +1145,15 @@ Bibliography
    J. H. Van Lenthe, R. Zwaans, H. J. J. Van Dam, and M. F. Guest,
    *J. Comput. Chem.* **27**, 926 (2006).
    https://doi.org/10.1002/jcc.20393
+
+.. [Lee:2018:5203]
+   "Regularized Orbital-Optimized Second-Order Møller–Plesset Perturbation Theory: A Reliable Fifth-Order-Scaling Electron Correlation Model with Orbital Energy Dependent Regularizers",
+   J. Lee and M. Head-Gordon,
+   *J. Chem. Theory Comput.* **14**, 5203 (2018).
+   https://doi.org/10.1021/acs.jctc.8b00731
+
+.. [Rettig:2022:5382]
+   "Revisiting the Orbital Energy-Dependent Regularization of Orbital-Optimized Second-Order Møller–Plesset Theory",
+   A. Rettig, J. Shee, J. Lee, and M. Head-Gordon,
+   *J. Chem. Theory Comput.* **18**, 5382 (2022).
+   https://doi.org/10.1021/acs.jctc.2c00641

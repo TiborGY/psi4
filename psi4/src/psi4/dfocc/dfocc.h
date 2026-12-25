@@ -394,6 +394,10 @@ class DFOCC : public Wavefunction {
     void omp2_tpdm();
     void mp2l_energy();
 
+    // kappa-OMP2
+    void kappa_omp2_manager();
+    void kappa_omp2_pdms();
+
     // OMP3
     void omp3_manager();
     void mp3_manager();
@@ -820,6 +824,7 @@ class DFOCC : public Wavefunction {
     double rms_kappaB;
     double msd_oo_scale;
     double reg_param;
+    double reg_kappa_;  // strength of the regularizer in kappa-OMP2
     double s2_resp;
     double s2_proj;
     double s2_lag;

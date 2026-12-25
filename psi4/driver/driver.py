@@ -194,6 +194,8 @@ def energy(name, **kwargs):
     +-------------------------+---------------------------------------------------------------------------------------------------------------------------------------+
     | omp2                    | orbital-optimized second-order MP perturbation theory :ref:`[manual] <sec:occ_oo>` :ref:`[details] <dd_omp2>`                         |
     +-------------------------+---------------------------------------------------------------------------------------------------------------------------------------+
+    | kappa-omp2              | OMP2 with an orbital-energy-dependent regularizer :ref:`[manual] <sec:occ_kappa>`                                                     |
+    +-------------------------+---------------------------------------------------------------------------------------------------------------------------------------+
     | scs-omp2                | spin-component scaled OMP2 :ref:`[manual] <sec:occ_oo>`                                                                               |
     +-------------------------+---------------------------------------------------------------------------------------------------------------------------------------+
     | sos-omp2                | spin-opposite scaled OMP2 :ref:`[manual] <sec:occ_oo>`                                                                                |
@@ -690,6 +692,9 @@ def properties(*args, **kwargs):
     |                    | MP perturbation theory                        |                | Density fitted only                                           |
     |                    | :ref:`[manual] <sec:occ_oo>`                  |                |                                                               |
     +--------------------+-----------------------------------------------+----------------+---------------------------------------------------------------+
+    | kappa-omp2         | OMP2 with an orbital-energy-dependent         | RHF/UHF        | Listed :ref:`here <sec:oeprop>`                               |
+    |                    | regularizer :ref:`[manual] <sec:occ_kappa>`   |                | Density fitted only                                           |
+    +--------------------+-----------------------------------------------+----------------+---------------------------------------------------------------+
     | omp3               | orbital-optimized third-order                 | RHF/UHF        | Listed :ref:`here <sec:oeprop>`                               |
     |                    | MP perturbation theory                        |                | Density fitted only                                           |
     |                    | :ref:`[manual] <sec:occ_oo>`                  |                |                                                               |
@@ -1101,6 +1106,8 @@ def optimize(name, **kwargs):
     | mp2.5                   | average of MP2 and MP3 :ref:`[manual] <sec:occ_nonoo>` :ref:`[details] <dd_mp2p5>`                            |
     +-------------------------+---------------------------------------------------------------------------------------------------------------+
     | omp2                    | orbital-optimized second-order MP perturbation theory :ref:`[manual] <sec:occ_oo>` :ref:`[details] <dd_omp2>` |
+    +-------------------------+---------------------------------------------------------------------------------------------------------------+
+    | kappa-omp2              | OMP2 with an orbital-energy-dependent regularizer :ref:`[manual] <sec:occ_kappa>`                             |
     +-------------------------+---------------------------------------------------------------------------------------------------------------+
     | omp3                    | orbital-optimized third-order MP perturbation theory :ref:`[manual] <sec:occ_oo>` :ref:`[details] <dd_omp3>`  |
     +-------------------------+---------------------------------------------------------------------------------------------------------------+

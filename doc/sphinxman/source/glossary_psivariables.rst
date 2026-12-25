@@ -1028,6 +1028,18 @@ PSI Variables by Alpha
    including the complementary auxiliary basis set (CABS) correction. Defined for
    explicity correlated methods.
 
+.. psivar:: KAPPA-OMP2 TOTAL ENERGY
+   KAPPA-OMP2 CORRELATION ENERGY
+
+   The total electronic energy [E_h] and correlation energy component [E_h]
+   for the orbital-energy-regularized, orbital-optimized MP2 level of theory.
+
+.. psivar:: KAPPA-OMP2 REFERENCE CORRECTION ENERGY
+
+   The difference [E_h] between the single-determinant energy of the final and
+   initial orbitals for the orbital-energy-regularized, orbital-optimized MP2
+   level of theory.
+
 .. psivar:: LCCD TOTAL ENERGY
    LCCD CORRELATION ENERGY
 
@@ -1282,6 +1294,7 @@ PSI Variables by Alpha
    LCCSD SAME-SPIN CORRELATION ENERGY
    CCSD SAME-SPIN CORRELATION ENERGY
    OMP2 SAME-SPIN CORRELATION ENERGY
+   KAPPA-OMP2 SAME-SPIN CORRELATION ENERGY
    OMP2.5 SAME-SPIN CORRELATION ENERGY
    OMP3 SAME-SPIN CORRELATION ENERGY
    OREMP2 SAME-SPIN CORRELATION ENERGY
@@ -1309,6 +1322,7 @@ PSI Variables by Alpha
    LCCSD OPPOSITE-SPIN CORRELATION ENERGY
    CCSD OPPOSITE-SPIN CORRELATION ENERGY
    OMP2 OPPOSITE-SPIN CORRELATION ENERGY
+   KAPPA-OMP2 OPPOSITE-SPIN CORRELATION ENERGY
    OMP2.5 OPPOSITE-SPIN CORRELATION ENERGY
    OMP3 OPPOSITE-SPIN CORRELATION ENERGY
    OREMP2 OPPOSITE-SPIN CORRELATION ENERGY

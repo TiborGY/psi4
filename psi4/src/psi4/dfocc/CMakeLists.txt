@@ -65,6 +65,7 @@ list(APPEND sources
   gftilde_vv.cc
   idp.cc
   kappa_diag_hess.cc
+  kappa_omp2.cc
   kappa_orb_resp.cc
   kappa_orb_resp_pcg.cc
   lccd_W_intr.cc

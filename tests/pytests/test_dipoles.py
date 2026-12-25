@@ -14,6 +14,9 @@ perturbation_strength = 0.001
 @pytest.mark.parametrize("inp", [
     pytest.param({'name': 'omp2', 'options': {'mp2_type': 'df', 'max_mograd_convergence': 6}, 'varname': 'DF-OMP2'}, id='df-omp2 ae'),
     pytest.param({'name': 'omp2', 'options': {'mp2_type': 'df', 'freeze_core': 'true', 'max_mograd_convergence': 6}, 'varname': 'DF-OMP2'}, id='df-omp2 fc'),
+    pytest.param({'name': 'kappa-omp2', 'options': {'mp2_type': 'df', 'max_mograd_convergence': 6}, 'varname': 'DF-KAPPA-OMP2'}, id='df-kappa-omp2 ae'),
+    pytest.param({'name': 'kappa-omp2', 'options': {'mp2_type': 'df', 'freeze_core': 'true', 'max_mograd_convergence': 6}, 'varname': 'DF-KAPPA-OMP2'}, id='df-kappa-omp2 fc'),
+    pytest.param({'name': 'kappa-omp2', 'options': {'mp2_type': 'df', 'reference': 'uhf', 'max_mograd_convergence': 6}, 'varname': 'DF-KAPPA-OMP2'}, id='df-kappa-uomp2 ae'),
     pytest.param({'name': 'omp3', 'options': {'mp_type': 'df', 'max_mograd_convergence': 6}, 'varname': 'DF-OMP3'}, id='df-omp3 ae'),
     pytest.param({'name': 'omp3', 'options': {'mp_type': 'df', 'freeze_core': 'true', 'max_mograd_convergence': 6}, 'varname': 'DF-OMP3'}, id='df-omp3 fc'),
     pytest.param({'name': 'omp2.5', 'options': {'mp_type': 'df', 'max_mograd_convergence': 6}, 'varname': 'DF-OMP2.5'}, id='df-omp2.5 ae'),

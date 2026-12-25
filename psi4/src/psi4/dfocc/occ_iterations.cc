@@ -26,6 +26,8 @@
  * @END LICENSE
  */
 
+#include <cmath>
+
 #include "defines.h"
 #include "dfocc.h"
 
@@ -47,6 +49,8 @@ void DFOCC::occ_iterations() {
     outfile->Printf(" ============================================================================== \n");
     if (wfn_type_ == "DF-OMP2" && do_cd == "FALSE")
         outfile->Printf(" ================ Performing DF-OMP2 iterations... ============================ \n");
+    else if (wfn_type_ == "DF-KAPPA-OMP2")
+        outfile->Printf(" ================ Performing DF-KAPPA-OMP2 iterations... ====================== \n");
     else if (wfn_type_ == "DF-OMP3" && do_cd == "FALSE")
         outfile->Printf(" ================ Performing DF-OMP3 iterations... ============================ \n");
     else if (wfn_type_ == "DF-OMP2.5" && do_cd == "FALSE")
@@ -68,6 +72,8 @@ void DFOCC::occ_iterations() {
     outfile->Printf(" ============================================================================== \n");
     if (wfn_type_ == "DF-OMP2" && do_cd == "FALSE")
         outfile->Printf("\t            Minimizing DF-MP2-L Functional \n");
+    else if (wfn_type_ == "DF-KAPPA-OMP2")
+        outfile->Printf("\t            Minimizing DF-KAPPA-MP2 Energy \n");
     else if (wfn_type_ == "DF-OMP3" && do_cd == "FALSE")
         outfile->Printf("\t            Minimizing DF-MP3-L Functional \n");
     else if (wfn_type_ == "DF-OMP2.5" && do_cd == "FALSE")
@@ -119,7 +125,17 @@ void DFOCC::occ_iterations() {
 //        outfile->Printf("firing up coupled DIIS...\n");
       orbitalDIIS = std::make_shared<DIISManager>(cc_maxdiis_, "Orbital Optimized DIIS", DIISManager::RemovalPolicy::LargestError, DIISManager::StoragePolicy::OnDisk); //initialize DIIS manager
       auto kappa_barA_ = std::make_shared<Vector>("Kappa_barA",nidpA);
-      if (reference_ == "RESTRICTED" ) {
+      if (wfn_type_ == "DF-KAPPA-OMP2") {
+        // The amplitudes follow from the orbitals, so there is nothing to extrapolate but the orbital rotations
+        if (reference_ == "RESTRICTED") {
+          orbitalDIIS->set_error_vector_size(kappa_barA_.get());
+          orbitalDIIS->set_vector_size(kappa_barA_.get());
+        } else {
+          auto kappa_barB_ = std::make_shared<Vector>("Kappa_barB", nidpB);
+          orbitalDIIS->set_error_vector_size(kappa_barA_.get(), kappa_barB_.get());
+          orbitalDIIS->set_vector_size(kappa_barA_.get(), kappa_barB_.get());
+        }
+      } else if (reference_ == "RESTRICTED" ) {
         if (wfn_type_ == "DF-OMP2" || wfn_type_ == "DF-OLCCD" ||  wfn_type_ == "DF-OREMP") {
           auto T2 = std::make_shared<Matrix>("T2", naoccA * navirA, naoccA * navirA); // T2 buffer prototype
           orbitalDIIS->set_error_vector_size(kappa_barA_.get(), T2.get());
@@ -275,6 +291,11 @@ void DFOCC::occ_iterations() {
             separable_tpdm();
         }
 
+        else if (wfn_type_ == "DF-KAPPA-OMP2") {
+            kappa_omp2_pdms();  // includes the amplitudes and the energy
+            separable_tpdm();
+        }
+
         else if (wfn_type_ == "DF-OMP3" || wfn_type_ == "DF-OMP2.5") {
             mp3_pdm_3index_intr();
             omp3_opdm();
@@ -299,7 +320,7 @@ void DFOCC::occ_iterations() {
         //==========================================================================================
         //========================= GFM ============================================================
         //==========================================================================================
-        if (wfn_type_ == "DF-OMP2") {
+        if (wfn_type_ == "DF-OMP2" || wfn_type_ == "DF-KAPPA-OMP2") {
             gfock_vo();
             gfock_ov();
             gfock_oo();
@@ -352,7 +373,7 @@ void DFOCC::occ_iterations() {
             rms_t2 = MAX0(rms_t2, rms_t2AB);
         }
 
-        if (wfn_type_ == "DF-OMP2") {
+        if (wfn_type_ == "DF-OMP2" || wfn_type_ == "DF-KAPPA-OMP2") {
             outfile->Printf(" %3d     %12.10f  %12.2e   %12.2e     %12.2e    %12.2e \n", itr_occ, Emp2L, DE, rms_wog,
                             biggest_mograd, rms_t2);
         } else if (wfn_type_ == "DF-OMP3" || wfn_type_ == "DF-OMP2.5") {
@@ -371,7 +392,8 @@ void DFOCC::occ_iterations() {
             break;
         }
 
-        if (rms_wog >= DIVERGE) {
+        // NaN fails every comparison, so it would pass for convergence below
+        if (rms_wog >= DIVERGE || !std::isfinite(rms_wog) || !std::isfinite(DE)) {
             throw PSIEXCEPTION("DF-OCC iterations are diverging");
         }
 
@@ -383,6 +405,8 @@ void DFOCC::occ_iterations() {
         outfile->Printf(" ============================================================================== \n");
         if (wfn_type_ == "DF-OMP2")
             outfile->Printf(" ======================== DF-OMP2 ITERATIONS ARE CONVERGED ==================== \n");
+        else if (wfn_type_ == "DF-KAPPA-OMP2")
+            outfile->Printf(" ======================== DF-KAPPA-OMP2 ITERATIONS ARE CONVERGED ============== \n");
         else if (wfn_type_ == "DF-OMP3")
             outfile->Printf(" ======================== DF-OMP3 ITERATIONS ARE CONVERGED ==================== \n");
         else if (wfn_type_ == "DF-OMP2.5")
@@ -398,6 +422,9 @@ void DFOCC::occ_iterations() {
     else if (conver == 0) {
         if (wfn_type_ == "DF-OMP2")
             outfile->Printf("\n ======================== DF-OMP2 IS NOT CONVERGED IN %2d ITERATIONS ========== \n",
+                            mo_maxiter);
+        else if (wfn_type_ == "DF-KAPPA-OMP2")
+            outfile->Printf("\n ======================== DF-KAPPA-OMP2 IS NOT CONVERGED IN %2d ITERATIONS ==== \n",
                             mo_maxiter);
         else if (wfn_type_ == "DF-OMP3")
             outfile->Printf("\n ======================== DF-OMP3 IS NOT CONVERGED IN %2d ITERATIONS ========== \n",
@@ -454,6 +481,32 @@ void DFOCC::oo_diis() {
 
 //  outfile->Printf("entering oo_diis...\n");
   if (!do_diis_) return;
+
+    if (wfn_type_ == "DF-KAPPA-OMP2") {
+        auto wogA_vec = std::make_shared<Vector>("wogA", nidpA);
+        auto kappa_barA_vec = std::make_shared<Vector>("kappabarA", nidpA);
+        wogA->to_shared_vector(wogA_vec);
+        kappa_barA->to_shared_vector(kappa_barA_vec);
+        if (reference_ == "RESTRICTED") {
+            orbitalDIIS->add_entry(wogA_vec.get(), kappa_barA_vec.get());
+            if (orbitalDIIS->subspace_size() >= cc_mindiis_) {
+                orbitalDIIS->extrapolate(kappa_barA_vec.get());
+                kappa_barA->set(kappa_barA_vec->pointer());
+            }
+        } else {
+            auto wogB_vec = std::make_shared<Vector>("wogB", nidpB);
+            auto kappa_barB_vec = std::make_shared<Vector>("kappabarB", nidpB);
+            wogB->to_shared_vector(wogB_vec);
+            kappa_barB->to_shared_vector(kappa_barB_vec);
+            orbitalDIIS->add_entry(wogA_vec.get(), wogB_vec.get(), kappa_barA_vec.get(), kappa_barB_vec.get());
+            if (orbitalDIIS->subspace_size() >= cc_mindiis_) {
+                orbitalDIIS->extrapolate(kappa_barA_vec.get(), kappa_barB_vec.get());
+                kappa_barA->set(kappa_barA_vec->pointer());
+                kappa_barB->set(kappa_barB_vec->pointer());
+            }
+        }
+        return;
+    }
 
     psio_->open(PSIF_DFOCC_AMPS, PSIO_OPEN_OLD);
     // current orbital rotations and orbital gradients

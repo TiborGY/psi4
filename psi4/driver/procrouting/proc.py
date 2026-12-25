@@ -237,7 +237,7 @@ def select_mp2_property(name, **kwargs):
 
 
 def select_omp2(name, **kwargs):
-    """Function selecting the algorithm for an OMP2 energy call
+    """Function selecting the algorithm for an OMP2 or kappa-OMP2 (DF only) energy call
     and directing to specified or best-performance default modules.
 
     """
@@ -247,13 +247,13 @@ def select_omp2(name, **kwargs):
 
     func = None
     if reference in ['RHF', 'UHF', 'ROHF', 'RKS', 'UKS']:
-        if mtd_type == 'CONV':
+        if mtd_type == 'CONV' and name == 'omp2':
             if module in ['', 'OCC']:
                 func = run_occ
         elif mtd_type == 'DF':
             if module in ['', 'OCC']:
                 func = run_dfocc
-        elif mtd_type == 'CD':
+        elif mtd_type == 'CD' and name == 'omp2':
             if module in ['', 'OCC']:
                 func = run_dfocc
 
@@ -267,7 +267,7 @@ def select_omp2(name, **kwargs):
 
 
 def select_omp2_gradient(name, **kwargs):
-    """Function selecting the algorithm for an OMP2 gradient call
+    """Function selecting the algorithm for an OMP2 or kappa-OMP2 (DF only) gradient call
     and directing to specified or best-performance default modules.
 
     """
@@ -277,7 +277,7 @@ def select_omp2_gradient(name, **kwargs):
 
     func = None
     if reference in ['RHF', 'UHF', 'ROHF', 'RKS', 'UKS']:
-        if mtd_type == 'CONV':
+        if mtd_type == 'CONV' and name == 'omp2':
             if module in ['', 'OCC']:
                 func = run_occ_gradient
         elif mtd_type == 'DF':
@@ -294,7 +294,7 @@ def select_omp2_gradient(name, **kwargs):
 
 
 def select_omp2_property(name, **kwargs):
-    """Function selecting the algorithm for an OMP2 property call
+    """Function selecting the algorithm for an OMP2 or kappa-OMP2 property call
     and directing to specified or best-performance default modules.
 
     """
@@ -2269,6 +2269,7 @@ def run_dfocc(name, **kwargs):
     director = {
            "mp2":     {"wfn_type": "DF-OMP2",     "orb_opt": "FALSE", "nat_orbs": "FALSE",},
           "omp2":     {"wfn_type": "DF-OMP2",     "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
+    "kappa-omp2":     {"wfn_type": "DF-KAPPA-OMP2", "orb_opt": "TRUE", "nat_orbs": "FALSE",},
 
            "mp2.5":   {"wfn_type": "DF-OMP2.5",   "orb_opt": "FALSE", "nat_orbs": "FALSE",},
           "omp2.5":   {"wfn_type": "DF-OMP2.5",   "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
@@ -2367,6 +2368,7 @@ def run_dfocc_gradient(name, **kwargs):
     director = {
            "mp2":     {"wfn_type": "DF-OMP2",     "orb_opt": "FALSE", "nat_orbs": "FALSE",},
           "omp2":     {"wfn_type": "DF-OMP2",     "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
+    "kappa-omp2":     {"wfn_type": "DF-KAPPA-OMP2", "orb_opt": "TRUE", "nat_orbs": "FALSE",},
 
            "mp2.5":   {"wfn_type": "DF-OMP2.5",   "orb_opt": "FALSE", "nat_orbs": "FALSE",},
           "omp2.5":   {"wfn_type": "DF-OMP2.5",   "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
@@ -2463,6 +2465,8 @@ def run_dfocc_property(name, **kwargs):
 
     if name in ['mp2', 'omp2']:
         core.set_local_option('DFOCC', 'WFN_TYPE', 'DF-OMP2')
+    elif name in ['kappa-omp2']:
+        core.set_local_option('DFOCC', 'WFN_TYPE', 'DF-KAPPA-OMP2')
     elif name in ['omp3']:
         core.set_local_option('DFOCC', 'WFN_TYPE', 'DF-OMP3')
     elif name in ['omp2.5']:
@@ -2476,7 +2480,7 @@ def run_dfocc_property(name, **kwargs):
 
     if name in ['mp2']:
         core.set_local_option('DFOCC', 'ORB_OPT', 'FALSE')
-    elif name in ['omp2', 'omp3', 'omp2.5', 'olccd']:
+    elif name in ['omp2', 'kappa-omp2', 'omp3', 'omp2.5', 'olccd']:
         core.set_local_option('DFOCC', 'ORB_OPT', 'TRUE')
 
     core.set_local_option('DFOCC', 'OEPROP', 'TRUE')
@@ -2511,7 +2515,7 @@ def run_dfocc_property(name, **kwargs):
 
     # Shove variables into global space
     # TODO: Make other methods in DFOCC update all variables, then add them to the list. Adding now, risks setting outdated information.
-    if name in ['mp2', 'omp2']:
+    if name in ['mp2', 'omp2', 'kappa-omp2']:
         for k, v in dfocc_wfn.variables().items():
             core.set_variable(k, v)
 

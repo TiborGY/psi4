@@ -33,6 +33,7 @@
    single: Orbital-Optimized Methods, OMP3
    single: Orbital-Optimized Methods, OMP2.5
    single: Orbital-Optimized Methods, OLCCD
+   single: Orbital-Optimized Methods, kappa-OMP2
 
 .. index::
    pair: Orbital-Optimized Methods; theory
@@ -211,6 +212,8 @@ are thus straightforward to implement in a (O)LCCD program by appropriate scalin
 
 * **OMP2** [Bozkaya:2011:omp2]_ and [Bozkaya:2013:omp2grad]_
 
+* **kappa-OMP2** [Lee:2018:5203]_
+
 * **OMP3** [Bozkaya:2011:omp3]_ , [Bozkaya:2013:omp3]_, and [Bozkaya:2013:omp3grad]_
 
 * **OMP2.5** [Bozkaya:2011:omp3]_
@@ -228,6 +231,41 @@ For problematic open-shell systems, we recommend to use the ROHF or DFT orbitals
 DFT orbitals may provide better initial guesses than UHF orbitals, hence convergence may be significantly speeded up with ROHF or DFT orbitals. 
 In order to use ROHF orbitals, simply ``set reference rohf``. For DFT orbitals, ``set reference uks`` and ``set dft_functional b3lyp``. Of
 course users can use any DFT functional available in |PSIfour|.
+
+.. index:: kappa-OMP2, OMP2; regularized
+
+.. _`sec:occ_kappa`:
+
+Regularized OMP2
+~~~~~~~~~~~~~~~~
+
+When the energies of occupied and virtual orbitals get close to each other, the OMP2 energy can diverge, and
+restricted solutions may fail to turn smoothly into unrestricted ones as bonds are stretched.
+:math:`\kappa`-OMP2 [Lee:2018:5203]_, also known as :math:`\kappa`-OOMP2, avoids this by damping each contribution
+to the correlation energy according to its orbital energy difference:
+
+.. math::
+   E_c(\kappa) = -\frac{1}{4} \sum_{ijab}^{} \frac{|\langle ij || ab \rangle|^2}{\Delta_{ij}^{ab}}
+   \left(1 - e^{-\kappa \Delta_{ij}^{ab}}\right)^2, \qquad
+   \Delta_{ij}^{ab} = \epsilon_a + \epsilon_b - \epsilon_i - \epsilon_j
+
+Here, :math:`\kappa` is the strength of the regularizer, not one of the orbital rotation parameters above.
+Large values recover OMP2, and small values Hartree--Fock. The default for |dfocc__mp2_kappa| is
+1.45 :math:`E_h^{-1}`, which is the recommendation of [Lee:2018:5203]_. Smaller values, that is, stronger regularization,
+may work better for some applications, noncovalent interactions among them [Rettig:2022:5382]_. ::
+
+    set {
+      basis        cc-pvdz
+      freeze_core  true
+      mp2_kappa    1.45      # the default
+    }
+
+    energy('kappa-omp2')
+    optimize('kappa-omp2')
+
+Energies, analytic gradients, and one-electron properties are available with density fitting (|globals__mp2_type| ``DF``, which
+is the default), and for the same reference orbitals as for OMP2. Because the initial step of the orbital optimization is regularized,
+too, the ordinary MP2 energy is not a by-product of :math:`\kappa`-OMP2 as it is of OMP2.
 
 .. _`sec:occ_oo_mtds`:
 
@@ -253,6 +291,8 @@ these methods may default to implementations in :ref:`other modules
    | name                    | calls method                                                  |  OO   |
    +=========================+===============================================================+=======+
    | omp2                    | orbital-optimized second-order MP perturbation theory         |  E/G  |
+   +-------------------------+---------------------------------------------------------------+-------+
+   | kappa-omp2              | OMP2 with an orbital-energy-dependent regularizer, only DF    |  E/G  |
    +-------------------------+---------------------------------------------------------------+-------+
    | omp2.5                  | orbital-optimized average of MP2 and MP3                      |  E/G  |
    +-------------------------+---------------------------------------------------------------+-------+
@@ -300,6 +340,7 @@ these methods may default to implementations in :ref:`other modules
 .. comment    | scs-mi-omp3             | A special version of SCS-OMP3 (from S22 database)            |    Y    |     N    | RHF/ROHF/UHF/RKS/UKS   |
 
 .. index:: OMP2; setting keywords
+.. index:: kappa-OMP2; setting keywords
 .. index:: OMP3; setting keywords
 .. index:: OMP2.5; setting keywords
 .. index:: OLCCD; setting keywords
@@ -340,6 +381,7 @@ Basic DFOCC Keywords
 .. include:: /autodir_options_c/dfocc__max_mograd_convergence.rst
 .. include:: /autodir_options_c/dfocc__mo_maxiter.rst
 .. include:: /autodir_options_c/dfocc__orb_opt.rst
+.. include:: /autodir_options_c/dfocc__mp2_kappa.rst
 
 Advanced DFOCC Keywords
 ~~~~~~~~~~~~~~~~~~~~~~~
