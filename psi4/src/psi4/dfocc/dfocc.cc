@@ -98,7 +98,6 @@ void DFOCC::common_init() {
     pcg_beta_type_ = options_.get_str("PCG_BETA_TYPE");
     regularization = options_.get_str("REGULARIZATION");
     read_scf_3index = options_.get_str("READ_SCF_3INDEX");
-    freeze_core_ = options_.get_str("FREEZE_CORE");
     oeprop_ = options_.get_str("OEPROP");
     comput_s2_ = options_.get_str("COMPUT_S2");
     mp2_amp_type_ = options_.get_str("MP2_AMP_TYPE");
@@ -204,16 +203,11 @@ void DFOCC::common_init() {
         if (options_["HESS_TYPE"].has_changed()) {
             hess_type = options_.get_str("HESS_TYPE");
         } else {
-            if (reference_ == "RESTRICTED" && freeze_core_ == "FALSE") {
-                hess_type = "HF";
-                outfile->Printf("\tMO Hessian type is changed to 'HF'\n");
-            } else if (reference_ == "RESTRICTED" && freeze_core_ == "TRUE") {
-                hess_type = "APPROX_DIAG";
-                outfile->Printf("\tMO Hessian type is changed to 'APPROX_DIAG'\n");
-            } else if (reference_ == "UNRESTRICTED") {
-                hess_type = "APPROX_DIAG";
-                outfile->Printf("\tMO Hessian type is changed to 'APPROX_DIAG'\n");
-            }
+            // Decide from the orbitals actually frozen, not the FREEZE_CORE string: that keyword has many
+            // valid values (TRUE/1, FALSE/0, -1, -2, -3, POLICY) and (NUM_)FROZEN_DOCC overrides it.
+            const bool frozen_core = frzcpi_.sum() > 0;
+            hess_type = (reference_ == "RESTRICTED" && !frozen_core) ? "HF" : "APPROX_DIAG";
+            outfile->Printf("\tMO Hessian type is changed to '%s'\n", hess_type.c_str());
         }
     }  // end if (orb_opt_ == "TRUE")
 

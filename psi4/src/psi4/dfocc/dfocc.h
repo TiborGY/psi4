@@ -916,7 +916,6 @@ class DFOCC : public Wavefunction {
     std::string regularization;
     std::string do_cd;
     std::string read_scf_3index;
-    std::string freeze_core_;
     std::string oeprop_;
     std::string comput_s2_;
     std::string mp2_amp_type_;
