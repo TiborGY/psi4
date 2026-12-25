@@ -439,6 +439,8 @@ void DFOCC::save_mo_to_wfn() {
         CmoB->to_shared_matrix(Cb);
         Cb_->copy(Cb);
         Cb.reset();
+    } else {
+        Cb_ = Ca_;
     }
 
 }  // end save_mo_to_wfn

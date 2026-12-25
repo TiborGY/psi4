@@ -54,3 +54,20 @@ def test_module_roles():
     reloaded = psi4.core.Wavefunction.from_file(wfn.to_file())
     assert reloaded.module() == "dfmp2"
     assert reloaded.module_role("widget_maker") == "acme"
+
+
+@pytest.mark.df
+@pytest.mark.dfocc
+@pytest.mark.parametrize("method", ["omp2", "omp3"])
+def test_restricted_optimized_orbitals(method):
+    """Alpha and beta orbitals of a closed shell are the same, even after DFOCC has optimized them."""
+    h2o = psi4.geometry("""
+        O
+        H 1 1.0
+        H 1 1.0 2 101.5
+    """)
+
+    psi4.set_options({"basis": "6-31g", "mp2_type": "df", "mp_type": "df"})
+    _, wfn = psi4.energy(method, molecule=h2o, return_wfn=True)
+
+    assert compare_arrays(wfn.Ca().to_array(), wfn.Cb().to_array(), 10, f"{method.upper()} beta orbitals")
