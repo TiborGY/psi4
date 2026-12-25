@@ -1505,6 +1505,7 @@ void T3_grad_RHF() {
                                 global_dpd_->free_dpd_block(W1[Gij], Eints.params->rowtot[Gij], occpi[Gk]);
                                 global_dpd_->free_dpd_block(V[Gij], Eints.params->rowtot[Gij], occpi[Gk]);
                                 global_dpd_->free_dpd_block(M[Gij], Eints.params->rowtot[Gij], occpi[Gk]);
+                                global_dpd_->free_dpd_block(E[Gij], Eints.params->rowtot[Gij], occpi[Gk]);
                             }
 
                             timer_off("malloc");

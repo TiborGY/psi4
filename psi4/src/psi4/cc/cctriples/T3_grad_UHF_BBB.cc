@@ -233,7 +233,6 @@ double T3_grad_UHF_BBB() {
 
                             for (Gab = 0; Gab < nirreps; Gab++) {
                                 Gc = Gab ^ Gijk;
-                                XABC[Gab] = global_dpd_->dpd_block_matrix(Fints.params->coltot[Gab], virtpi[Gc]);
                                 for (ab = 0; ab < Fints.params->coltot[Gab]; ab++) {
                                     for (c = 0; c < virtpi[Gc]; c++) {
                                         XABC[Gab][ab][c] = 2 * WABC[Gab][ab][c] + VABC[Gab][ab][c];

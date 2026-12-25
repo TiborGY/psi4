@@ -73,3 +73,23 @@ def test_gradient_ref():
         psi4.gradient("scf", ref_wfn=mp2_wfn)
     scf_wfn = psi4.energy("scf", return_wfn=True)[1]
     psi4.gradient("scf", ref_wfn=scf_wfn)
+
+def test_gradient_repeated():
+    """CCSD(T) gradients used to pick up intermediates that an earlier gradient had left on disk."""
+    psi4.geometry("""
+        O
+        H 1 0.958
+        H 1 0.958 2 104.5
+    """)
+
+    psi4.set_options({
+        "basis": "6-31g*",
+        "qc_module": "ccenergy",
+        "e_convergence": 10,
+        "d_convergence": 9,
+        "r_convergence": 9,
+    })
+    first = psi4.gradient("ccsd(t)", dertype=1)
+    second = psi4.gradient("ccsd(t)", dertype=1)
+
+    assert compare_values(first, second, 8, "first vs. repeated gradient")

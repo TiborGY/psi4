@@ -152,7 +152,7 @@ void build_X() {
             /* Xia(tmp) = 1/2 sum_bc (4<bi|ca> - <bi|ac> - <ci|ab>) * (I'bc - I'cb)/(fbb - fcc) */
             global_dpd_->buf4_init(&Fi, PSIF_CC_FINTS, 0, 11, 5, 11, 5, 0, "4 <bi|ca> - <bi|ac> - <ci|ab>");
             global_dpd_->file2_init(&X2, PSIF_CC_OEI, 0, 0, 1, "XIA_tmp");
-            global_dpd_->dot13(&I1, &Fi, &X2, 0, 0, 0.5, 1.0);
+            global_dpd_->dot13(&I1, &Fi, &X2, 0, 0, 0.5, 0.0);
             global_dpd_->buf4_close(&Fi);
             global_dpd_->file2_close(&I1);
             global_dpd_->file2_close(&X2);
