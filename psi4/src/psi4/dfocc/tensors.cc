@@ -4079,20 +4079,12 @@ void Tensor2d::form_b_la(const SharedTensor2d &A) {
 }  //
 
 void Tensor2d::symmetrize() {
-    SharedTensor2d temp = std::make_shared<Tensor2d>(dim2_, dim1_);
-    temp = transpose();
-    add(temp);
-    scale(0.5);
-    temp.reset();
-    /*
-    #pragma omp parallel for
-    for (int i=0; i<dim2_; ++i) {
-        for (int j=0; j<dim1_; ++j) {
-             A2d_[i][j] = 0.5 * (A2d_[i][j] + A2d_[j][i]);
+#pragma omp parallel for schedule(guided)
+    for (int i = 0; i < dim1_; ++i) {
+        for (int j = 0; j < i; ++j) {
+            A2d_[i][j] = A2d_[j][i] = 0.5 * (A2d_[i][j] + A2d_[j][i]);
         }
     }
-    */
-
 }  //
 
 void Tensor2d::symmetrize(const SharedTensor2d &A) {
