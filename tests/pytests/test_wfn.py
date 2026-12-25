@@ -71,3 +71,41 @@ def test_restricted_optimized_orbitals(method):
     _, wfn = psi4.energy(method, molecule=h2o, return_wfn=True)
 
     assert compare_arrays(wfn.Ca().to_array(), wfn.Cb().to_array(), 10, f"{method.upper()} beta orbitals")
+
+
+@pytest.mark.df
+@pytest.mark.dfocc
+@pytest.mark.parametrize("reference", ["rhf", "uhf"])
+@pytest.mark.parametrize("method", ["omp2", "omp2.5", "omp3", "olccd", "oremp2"])
+def test_cholesky_optimized_wavefunction(method, reference):
+    """DFOCC returns the same orbitals and density with CD as with DF, up to the error of the integrals."""
+    h2o = psi4.geometry(f"""
+        {"0 1" if reference == "rhf" else "1 2"}
+        O
+        H 1 1.0
+        H 1 1.0 2 101.5
+    """)
+
+    results = []
+    for integrals in ["df", "cd"]:
+        psi4.core.clean()
+        psi4.set_options({
+            "basis": "6-31g",
+            "reference": reference,
+            "scf_type": integrals,
+            "mp2_type": integrals,
+            "mp_type": integrals,
+            "cc_type": integrals,
+        })
+        _, wfn = psi4.energy(method, molecule=h2o, return_wfn=True)
+        occ_a, occ_b = wfn.Ca_subset("AO", "OCC").to_array(), wfn.Cb_subset("AO", "OCC").to_array()
+        results.append({
+            "alpha occupied space": occ_a @ occ_a.T,
+            "beta occupied space": occ_b @ occ_b.T,
+            "alpha density": wfn.Da().to_array(),
+            "beta density": wfn.Db().to_array(),
+        })
+
+    df, cd = results
+    for label in df:
+        assert compare_arrays(df[label], cd[label], 3, f"CD vs. DF {method} {label}")

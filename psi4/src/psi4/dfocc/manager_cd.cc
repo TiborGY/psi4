@@ -242,11 +242,13 @@ void DFOCC::cd_omp2_manager() {
             }
         }
 
-        // OEPROP
-        if (oeprop_ == "TRUE") oeprop();
-
         // if (natorb == "TRUE") nbo();
         // if (occ_orb_energy == "TRUE") semi_canonic();
+
+        // Save MOs to wfn
+        save_mo_to_wfn();
+
+        response_helper();
 
         // Compute Analytic Gradients
         /*
@@ -2178,10 +2180,10 @@ void DFOCC::omp3_manager_cd() {
         energy_ = variables_["CURRENT ENERGY"];
         name_ = "CD-OMP3";
 
-        response_helper();
-
         // Save MOs to wfn
         save_mo_to_wfn();
+
+        response_helper();
 
     }  // end if (conver == 1)
 
@@ -3277,14 +3279,10 @@ void DFOCC::olccd_manager_cd() {
         energy_ = variables_["CURRENT ENERGY"];
         name_ = "CD-OLCCD";
 
-        // OEPROP
-        if (oeprop_ == "TRUE") oeprop();
-
-        // Compute Analytic Gradients
-        // if (dertype == "FIRST") dfgrad();
-
         // Save MOs to wfn
         save_mo_to_wfn();
+
+        response_helper();
 
     }  // end if (conver == 1)
 
@@ -3776,14 +3774,10 @@ void DFOCC::oremp_manager_cd() {
         energy_ = variables_["CURRENT ENERGY"];
         name_ = "CD-OREMP";
 
-        // OEPROP
-        if (oeprop_ == "TRUE") oeprop();
-
-        // Compute Analytic Gradients
-        // if (dertype == "FIRST") dfgrad();
-
         // Save MOs to wfn
         save_mo_to_wfn();
+
+        response_helper();
 
     }  // end if (conver == 1)
 
