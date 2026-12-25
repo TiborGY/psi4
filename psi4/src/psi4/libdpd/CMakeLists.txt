@@ -106,3 +106,10 @@ list(APPEND sources
   trans4_mat_irrep_wrt.cc
   )
 psi4_add_module(lib dpd sources)
+
+# test/ contains a standalone regression test for the four-index sorts
+# (buf4_sort_test.cc). Like the one in ../libiwl, which explains why, it relies on
+# a curated link line that does not resolve on Windows.
+if(NOT WIN32)
+    add_subdirectory(test)
+endif()
