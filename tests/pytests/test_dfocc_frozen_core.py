@@ -24,6 +24,10 @@ pytestmark = [pytest.mark.psi, pytest.mark.api, pytest.mark.quick, pytest.mark.d
     pytest.param("occd", "0 4\nN", {"reference": "uhf"}, -54.4781100323, id="n occd uhf"),
     pytest.param("occd", "0 4\nN", {"reference": "rohf"}, -54.4781100323, id="n occd rohf"),
     pytest.param("occd", "0 2\nAl", {"reference": "uhf"}, -241.9206847865, id="al occd"),
+    # With the HF orbital Hessian, open shells used to crash
+    pytest.param("omp2", "Be", {"hess_type": "hf"}, -14.5982728161, id="be omp2 hf hessian"),
+    pytest.param("omp2", "0 2\nAl", {"reference": "rohf", "hess_type": "hf"}, -241.9044165765, id="al omp2 hf hessian"),
+    pytest.param("occd", "0 4\nN", {"reference": "uhf", "hess_type": "hf"}, -54.4781100323, id="n occd hf hessian"),
 ])
 def test_dfocc_frozen_core_energy(method, geom, options, ref_energy):
     psi4.geometry(geom)

@@ -202,12 +202,13 @@ void DFOCC::kappa_orb_resp_pcg() {
         p_pcg_new = std::make_shared<Tensor1d>("PCG new p", nidp_tot);
         dr_pcg = std::make_shared<Tensor1d>("PCG dr", nidp_tot);
         residual = std::make_shared<Tensor1d>("Residual Vector", nidp_tot);
-        zvectorA = std::make_shared<Tensor1d>("Alpha Z-Vector", noccA * nvirA);
-        zvectorB = std::make_shared<Tensor1d>("Beta Z-Vector", noccB * nvirB);
-        sigma_pcgA = std::make_shared<Tensor1d>("Alpha PCG sigma", noccA * nvirA);
-        sigma_pcgB = std::make_shared<Tensor1d>("Beta PCG sigma", noccB * nvirB);
-        p_pcgA = std::make_shared<Tensor1d>("Alpha PCG p", noccA * nvirA);
-        p_pcgB = std::make_shared<Tensor1d>("Beta PCG p", noccB * nvirB);
+        // With a frozen core, nidpA and nidpB include the core-active pairs. Their elements come last, and stay zero.
+        zvectorA = std::make_shared<Tensor1d>("Alpha Z-Vector", nidpA);
+        zvectorB = std::make_shared<Tensor1d>("Beta Z-Vector", nidpB);
+        sigma_pcgA = std::make_shared<Tensor1d>("Alpha PCG sigma", nidpA);
+        sigma_pcgB = std::make_shared<Tensor1d>("Beta PCG sigma", nidpB);
+        p_pcgA = std::make_shared<Tensor1d>("Alpha PCG p", nidpA);
+        p_pcgB = std::make_shared<Tensor1d>("Beta PCG p", nidpB);
 
         // Build kappa0 and M
         // alpha
