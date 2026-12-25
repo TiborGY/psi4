@@ -1,0 +1,35 @@
+#! RHF-a-CCSD(T)/6-31G analytic gradient of H2O2 vs. finite-difference gradient, and relaxed dipole moment vs. finite-field
+#! energies
+
+molecule h2o2 {
+0 1
+O -0.0290 -0.6944 -0.0493
+O  0.0290  0.6944 -0.0493
+H  0.3505 -0.9106  0.7830
+H -0.3505  0.9106  0.7830
+no_com
+no_reorient
+}
+
+set {
+  basis 6-31G
+  scf_type pk
+  freeze_core false
+  qc_module ccenergy  # signals to use the analytic a-ccsd(t) gradients
+  e_convergence 11
+  d_convergence 10
+  r_convergence 9
+}
+
+# ccsd(t)_l is an alias of a-ccsd(t)
+analytic_grad, wfn = gradient('ccsd(t)_l', return_wfn=True)
+oeprop(wfn, 'DIPOLE', title='A-CCSD(T)')
+
+set findif points 5
+findif_grad = gradient('a-ccsd(t)', dertype=0)
+
+ref_dipole = 1.4169717432  # from energies in fields of +/-0.001 and +/-0.002 au along z                         #TEST
+
+compare_matrices(findif_grad, analytic_grad, 7, "RHF-a-CCSD(T) analytic vs. finite-diff. (5-pt.) gradient")  #TEST
+compare_matrices(analytic_grad, wfn.variable("A-CCSD(T) TOTAL GRADIENT"), 10, "a-CCSD(T) gradient variable")  #TEST
+compare_values(ref_dipole, wfn.variable("A-CCSD(T) DIPOLE")[2], 6, "RHF-a-CCSD(T) relaxed dipole moment")     #TEST
