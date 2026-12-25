@@ -512,8 +512,8 @@ void DFOCC::save_mo_to_wfn() {
 // do a coupled DIIS extrapolation of the amplitudes and orbital rotations
 // as is done in the canonical case
 void DFOCC::oo_diis() {
-  SharedTensor2d  t1, t2, t1aa, t1bb, t1ab, t2aa, t2bb, t2ab;
-  SharedTensor2d  rt1, rt2, rt1aa, rt1bb, rt1ab, rt2aa, rt2bb, rt2ab;
+  SharedTensor2d  t1, t1aa, t1bb, t1ab, t2aa, t2bb, t2ab;
+  SharedTensor2d  rt1, rt1aa, rt1bb, rt1ab, rt2aa, rt2bb, rt2ab;
   SharedTensor2d  U;
 
 //  outfile->Printf("entering oo_diis...\n");
@@ -544,33 +544,6 @@ void DFOCC::oo_diis() {
           for (int i=0; i<nidpA; i++ ){kappa_barA->set(i,kappa_barA_vec->get(i));}
         }
       }
-      else if (wfn_type_ == "OMP2.5" || wfn_type_ == "OMP3") {
-        t1 = std::make_shared<Tensor2d>("T2_1 (ia|jb)", naoccA, navirA, naoccA, navirA);
-        t1->read_symm(psio_, PSIF_DFOCC_AMPS);
-        auto T1 = std::make_shared<Matrix>("T1",naoccA * navirA, naoccA * navirA);
-        t1->to_matrix(T1);
-        t2 = std::make_shared<Tensor2d>("T2_2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-        t2->read_symm(psio_, PSIF_DFOCC_AMPS);
-        auto T2 = std::make_shared<Matrix>("T2",naoccA * navirA, naoccA * navirA);
-        t2->to_matrix(T2);
-        rt1 = std::make_shared<Tensor2d>("RT2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-        rt1->read_symm(psio_, PSIF_DFOCC_AMPS);
-        auto RT1 = std::make_shared<Matrix>("RT1",naoccA * navirA, naoccA * navirA);
-        rt1->to_matrix(RT1);
-        rt2 = std::make_shared<Tensor2d>("RT2_2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-        rt2->read_symm(psio_, PSIF_DFOCC_AMPS);
-        auto RT2 = std::make_shared<Matrix>("RT2",naoccA * navirA, naoccA * navirA);
-        rt2->to_matrix(RT2);
-        orbitalDIIS->add_entry(wogA_vec.get(), RT1.get(), RT2.get(), kappa_barA_vec.get(), T1.get(), T2.get());
-        if (orbitalDIIS->subspace_size() >= cc_mindiis_) {
-          orbitalDIIS->extrapolate(kappa_barA_vec.get(), T1.get(), T2.get());
-          t1->set2(T1);
-          t1->write_symm(psio_, PSIF_DFOCC_AMPS);
-          t2->set2(T2);
-          t2->write_symm(psio_, PSIF_DFOCC_AMPS);
-          for (int i=0; i<nidpA; i++ ){kappa_barA->set(i,kappa_barA_vec->get(i));}
-        }
-      }
       else if (wfn_type_ == "DF-OLCCD" || wfn_type_ == "DF-OREMP") {
         t1 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
         t1->read_symm(psio_, PSIF_DFOCC_AMPS);
@@ -588,7 +561,7 @@ void DFOCC::oo_diis() {
           for (int i=0; i<nidpA; i++ ){kappa_barA->set(i,kappa_barA_vec->get(i));}
         }
       }
-      else if (wfn_type_ == "DF-OCCD") {
+      else if (wfn_type_ == "DF-OMP2.5" || wfn_type_ == "DF-OMP3" || wfn_type_ == "DF-OCCD") {
         auto load = [&](const std::string& name) {
           auto T = std::make_shared<Tensor2d>(name, naoccA, navirA, naoccA, navirA);
           T->read_symm(psio_, PSIF_DFOCC_AMPS);
@@ -596,8 +569,10 @@ void DFOCC::oo_diis() {
           T->to_matrix(M);
           return M;
         };
-        SharedMatrix amps[] = {load("T2 (IA|JB)"), load("L2 (IA|JB)")};
-        orbitalDIIS->add_entry(wogA_vec.get(), load("RT2 (IA|JB)").get(), load("RL2 (IA|JB)").get(),
+        // T2 and L2, or the first- and second-order amplitudes. An R in front of the name marks their residuals
+        const bool occd = (wfn_type_ == "DF-OCCD");
+        SharedMatrix amps[] = {load(occd ? "T2 (IA|JB)" : "T2_1 (IA|JB)"), load(occd ? "L2 (IA|JB)" : "T2_2 (IA|JB)")};
+        orbitalDIIS->add_entry(wogA_vec.get(), load("R" + amps[0]->name()).get(), load("R" + amps[1]->name()).get(),
                                kappa_barA_vec.get(), amps[0].get(), amps[1].get());
         if (orbitalDIIS->subspace_size() >= cc_mindiis_) {
           orbitalDIIS->extrapolate(kappa_barA_vec.get(), amps[0].get(), amps[1].get());
@@ -717,7 +692,7 @@ void DFOCC::oo_diis() {
           auto T1AB = std::make_shared<Matrix>("T1AB", naoccA * naoccB, navirA * navirB);
           t1ab->to_matrix(T1AB);
         // 2nd order alpha-beta amplitudes
-          t2ab = std::make_shared<Tensor2d>("T2_1 <Ij|Ab>", naoccA, naoccB, navirA, navirB);
+          t2ab = std::make_shared<Tensor2d>("T2_2 <Ij|Ab>", naoccA, naoccB, navirA, navirB);
           t2ab->read(psio_, PSIF_DFOCC_AMPS);
           auto T2AB = std::make_shared<Matrix>("T2AB", naoccA * naoccB, navirA * navirB);
           t2ab->to_matrix(T2AB);
@@ -817,7 +792,7 @@ void DFOCC::oo_diis() {
             U->sort(1324, t1aa, 1.0, 0.0);
             U->write_symm(psio_, PSIF_DFOCC_AMPS);
             U.reset();
-            U = std::make_shared<Tensor2d>("T2 (ia|ja)", naoccB, navirB, naoccB, navirB);
+            U = std::make_shared<Tensor2d>("T2 (ia|jb)", naoccB, navirB, naoccB, navirB);
             U->sort(1324, t1bb, 1.0, 0.0);
             U->write_symm(psio_, PSIF_DFOCC_AMPS);
             U.reset();
@@ -856,7 +831,6 @@ void DFOCC::oo_diis() {
     }
 
     t1.reset();
-    t2.reset();
     t1aa.reset();
     t1bb.reset();
     t1ab.reset();
