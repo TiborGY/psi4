@@ -157,6 +157,8 @@ void DFOCC::tei_oovv_chem_ref_directBB(SharedTensor2d &K) {
     bQooB->read(psio_, PSIF_DFOCC_INTS);
     bQvvB->read(psio_, PSIF_DFOCC_INTS, true, true);
     K->gemm(true, false, bQooB, bQvvB, 1.0, 0.0);
+    bQooB.reset();
+    bQvvB.reset();
     timer_off("Build (oo|vv)");
 }
 
