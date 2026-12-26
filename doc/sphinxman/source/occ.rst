@@ -235,6 +235,25 @@ DFT orbitals may provide better initial guesses than UHF orbitals, hence converg
 In order to use ROHF orbitals, simply ``set reference rohf``. For DFT orbitals, ``set reference uks`` and ``set dft_functional b3lyp``. Of
 course users can use any DFT functional available in |PSIfour|.
 
+Memory
+~~~~~~
+
+With DF or CD integrals, the orbital-optimized methods print how much memory each step needs. If the largest amount exceeds
+the :ref:`memory setting <sec:memory>`, the calculation stops at the start and names the amount to set.
+For small molecules, the three-index integrals need most of the memory. For large molecules, it is the arrays with
+:math:`(o v)^2` double-precision numbers, where :math:`o` and :math:`v` are the numbers of active occupied and virtual
+orbitals. Besides the integrals, the methods hold this many of these arrays (the last column is for ``set do_diis false``):
+
+================  ====  =============  =============
+Method            RHF   UHF and ROHF   Without DIIS
+================  ====  =============  =============
+OMP2              4     4.5            4
+OMP2.5 and OMP3   5.5   7.5            4
+OLCCD             4     4.5            4
+OREMP2            5     5              5
+OCCD              5.5   7.5            4 (RHF), 5
+================  ====  =============  =============
+
 .. _`sec:occ_oo_mtds`:
 
 Methods

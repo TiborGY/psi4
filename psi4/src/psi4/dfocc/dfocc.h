@@ -145,6 +145,7 @@ class DFOCC : public Wavefunction {
     void remove_binary_file(int fileno);
     void ekt_ip();
     void oo_diis();
+    void oo_memory();
 
     void diis(int dimvec, SharedTensor2d &vecs, SharedTensor2d &errvecs, SharedTensor1d &vec_new,
               SharedTensor1d &errvec_new);

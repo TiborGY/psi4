@@ -34,6 +34,7 @@ H  0.000000 -0.922832 -1.237695
 """,
 }
 _molecules["ethene_c1"] = "symmetry c1\n" + _molecules["ethene"]
+_molecules["neon_dimer_c1"] = "symmetry c1\nNe\nNe 1 3.1"
 
 _common_options = {
     "basis": "cc-pvdz",
@@ -53,7 +54,7 @@ fnocc_conv = {"qc_module": "fnocc", "scf_type": "pk", "cc_type": "conv", "mp_typ
 fnocc_df = {"qc_module": "fnocc", "scf_type": "disk_df", "df_ints_io": "save", "cc_type": "df"}  # fnocc DF-CC wants C1
 dfocc_lowmem_ladder = r"I will use the LOW_MEM Wabef algorithm!"
 dfocc_direct_t = r"I will use the DIRECT algorithm for \(ia\|bc\) in \(T\)!"
-dfocc_df = {**fnocc_df, "qc_module": "occ"}
+dfocc_df = {**fnocc_df, "qc_module": "occ", "basis": "cc-pvtz", "freeze_core": False}
 
 pressure_cases = [
     # fnocc: CCSD tiles v(ab,cd) and v(ab,ci) and sorts integrals into many files; below ~1.6 MB T2 goes to disk
@@ -67,9 +68,9 @@ pressure_cases = [
     pytest.param("ethene", "fno-ccsd(t)", fnocc_conv, 1_500_000, [fnocc_t2_on_disk], id="fnocc-fno-ccsd_t_-t2disk", marks=pytest.mark.fnocc),
     # fnocc DF-CCSD: T2 goes to disk only within one T2's worth (~0.46 MB here) below the in-core requirement
     pytest.param("ethene_c1", "ccsd(t)", fnocc_df, 8_800_000, [fnocc_t2_on_disk], id="fnocc-dfccsd_t_-t2disk", marks=[pytest.mark.fnocc, pytest.mark.df]),
-    # dfocc OCCD: needs ~4.4 MB to run and ~10.7 MB for the high-memory ladder
-    pytest.param("ethene_c1", "occd", dfocc_df, 7_000_000, [dfocc_lowmem_ladder], id="dfocc-occd-lowmem", marks=[pytest.mark.dfocc, pytest.mark.df]),
-    pytest.param("ethene_c1", "occd(t)", {**dfocc_df, "triples_iabc_type": "auto"}, 7_000_000, [dfocc_direct_t], id="dfocc-occd_t_-lowmem", marks=[pytest.mark.dfocc, pytest.mark.df]),
+    # dfocc OCCD: needs ~14 MB to run, and ~19 MB for the high-memory ladder or the in-core (T)
+    pytest.param("neon_dimer_c1", "occd", dfocc_df, 16_000_000, [dfocc_lowmem_ladder], id="dfocc-occd-lowmem", marks=[pytest.mark.dfocc, pytest.mark.df]),
+    pytest.param("neon_dimer_c1", "occd(t)", {**dfocc_df, "triples_iabc_type": "auto"}, 16_000_000, [dfocc_direct_t], id="dfocc-occd_t_-lowmem", marks=[pytest.mark.dfocc, pytest.mark.df]),
 ]  # yapf: disable
 
 
