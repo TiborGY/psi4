@@ -3437,7 +3437,10 @@ int read_options(const std::string &name, Options &options, bool suppress_printi
         /*- The algorithm that used to handle mp2 amplitudes. The DIRECT option means compute amplitudes on the fly
          * whenever they are necessary. -*/
         options.add_str("MP2_AMP_TYPE", "DIRECT", "DIRECT CONV");
-        /*- Type of the CCSD PPL term. -*/
+        /*- Algorithm for the particle-particle ladder term in closed-shell CCD, CCSD, and OCCD. ``AUTO`` chooses
+        ``HIGH_MEM`` if the memory is sufficient, and ``LOW_MEM`` otherwise. ``CD`` approximates the integrals of this term
+        with a Cholesky decomposition (|dfocc__cholesky_tolerance|). It is only available for the T2 equations of CCSD. All
+        other equations use ``LOW_MEM`` instead. -*/
         options.add_str("PPL_TYPE", "AUTO", "LOW_MEM HIGH_MEM CD AUTO");
         /*- The algorithm to handle (ia|bc) type integrals that used for (T) correction. -*/
         options.add_str("TRIPLES_IABC_TYPE", "DISK", "INCORE AUTO DIRECT DISK");

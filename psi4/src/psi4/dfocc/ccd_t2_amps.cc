@@ -74,15 +74,10 @@ void DFOCC::ccd_t2_amps() {
         ccd_WmbejT2();
 
         // WabefT2
-        if (Wabef_type_ == "AUTO") {
-            if (!do_ppl_hm)
-                ccd_WabefT2();
-            else
-                ccd_WabefT2_high_mem();
-        } else if (Wabef_type_ == "LOW_MEM")
-            ccd_WabefT2();
-        else if (Wabef_type_ == "HIGH_MEM")
+        if (Wabef_type_ == "HIGH_MEM" || (Wabef_type_ == "AUTO" && do_ppl_hm))
             ccd_WabefT2_high_mem();
+        else
+            ccd_WabefT2();
 
         // Denom
         Tnew = std::make_shared<Tensor2d>("New T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
