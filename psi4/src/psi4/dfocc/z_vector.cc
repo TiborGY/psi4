@@ -87,7 +87,6 @@ void DFOCC::z_vector() {
         // zvectorA->print();
 
         // Build Z_ia = Z_ai
-        ZovA = std::make_shared<Tensor2d>("Zvector <O|V>", noccA, nvirA);
         ZovA = ZvoA->transpose();
         // ZvoA->print();
         // ZovA->print();
@@ -169,7 +168,6 @@ void DFOCC::z_vector() {
         }
 
         // Build Z_ia = Z_ai
-        ZovA = std::make_shared<Tensor2d>("Zvector <O|V>", noccA, nvirA);
         ZovA = ZvoA->transpose();
 
         // Beta
@@ -181,7 +179,6 @@ void DFOCC::z_vector() {
         }
 
         // Build Z_ia = Z_ai
-        ZovB = std::make_shared<Tensor2d>("Zvector <o|v>", noccB, nvirB);
         ZovB = ZvoB->transpose();
 
         // If LINEQ FAILED!

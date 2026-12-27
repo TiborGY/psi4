@@ -329,7 +329,6 @@ void DFOCC::ccd_WabefT2_low() {
     // Read B(Q,ab)
     L = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|AB)", nQ, navirA, navirA);
     L->read(psio_, PSIF_DFOCC_INTS, true, true);
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ);
     K = L->transpose();
     L.reset();
 

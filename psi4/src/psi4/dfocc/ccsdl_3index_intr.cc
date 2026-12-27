@@ -106,7 +106,6 @@ void DFOCC::ccsdl_3index_intr() {
         T->write(psio_, PSIF_DFOCC_AMPS);
 
         // G_Q' = 2\sum_{me} t_m^e G_em^Q
-        U = std::make_shared<Tensor2d>("T1 <A|I>", navirA, naoccA);
         U = t1A->transpose();
         gQp->gemv(false, T, U, 2.0, 0.0);
         T.reset();
@@ -1021,13 +1020,11 @@ void DFOCC::ccsdl_3index_intr() {
 
         // G_Q' = \sum_{ME} t_M^E G_EM^Q + \sum_{me} t_m^e G_em^Q  (80)
         // G_Q' = \sum_{ME} t_M^E G_EM^Q
-        U = std::make_shared<Tensor2d>("T1 <A|I>", navirA, naoccA);
         U = t1A->transpose();
         gQp->gemv(false, X, U, 1.0, 0.0);
         X.reset();
         U.reset();
         // G_Q' += \sum_{me} t_m^e G_em^Q
-        T = std::make_shared<Tensor2d>("T1 <a|i>", navirB, naoccB);
         T = t1B->transpose();
         gQp->gemv(false, Y, T, 1.0, 1.0);
         Y.reset();

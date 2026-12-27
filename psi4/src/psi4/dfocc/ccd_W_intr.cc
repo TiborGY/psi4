@@ -630,7 +630,6 @@ void DFOCC::ccd_WabefT2() {
     }
 
     // Read B(Q,ab)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ);
     K = bQabA->transpose();
 
     // malloc

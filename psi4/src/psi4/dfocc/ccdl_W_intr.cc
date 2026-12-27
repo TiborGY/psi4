@@ -823,12 +823,10 @@ void DFOCC::ccdl_WabefL2() {
     }
 
     // Read B(Q,ab) and B(Q,ia)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ);
     K = bQabA->transpose();
     // B(iaQ)
     M = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|AI)", nQ, navirA, naoccA);
     M->swap_3index_col(bQiaA);
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (AI|Q)", naoccA * navirA, nQ);
     L = M->transpose();
     M.reset();
 

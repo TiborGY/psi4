@@ -95,7 +95,6 @@ void DFOCC::ccsd_canonic_triples() {
     J->gemm(true, false, M, M, 1.0, 0.0);
 
     // B(iaQ)
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (IA|Q)", naoccA * navirA, nQ);
     L = M->transpose();
     M.reset();
 
@@ -377,7 +376,6 @@ void DFOCC::ccsd_canonic_triples_hm() {
     J->gemm(true, false, M, M, 1.0, 0.0);
 
     // B(iaQ)
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (IA|Q)", naoccA * navirA, nQ);
     L = M->transpose();
     M.reset();
 
@@ -649,7 +647,6 @@ void DFOCC::ccsd_canonic_triples_disk() {
     J->gemm(true, false, M, M, 1.0, 0.0);
 
     // B(iaQ)
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (IA|Q)", naoccA * navirA, nQ);
     L = M->transpose();
     M.reset();
 
@@ -962,7 +959,6 @@ void DFOCC::ccsd_canonic_triples_grad() {
     J.reset();
 
     // B(iaQ)
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (IA|Q)", naoccA * navirA, nQ);
     L = M->transpose();
     M.reset();
 
@@ -1440,7 +1436,6 @@ void DFOCC::ccsd_canonic_triples_grad() {
     M.reset();
 
     // B(iaQ)
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (AI|Q)", naoccA * navirA, nQ);
     L = K->transpose();
     K.reset();
 
@@ -1769,7 +1764,6 @@ void DFOCC::ccsd_canonic_triples_grad2() {
     J.reset();
 
     // B(iaQ)
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (IA|Q)", naoccA * navirA, nQ);
     L = M->transpose();
     M.reset();
 
@@ -2317,7 +2311,6 @@ void DFOCC::ccsdl_canonic_triples_disk() {
     J->gemm(true, false, M, M, 1.0, 0.0);
 
     // B(iaQ)
-    U = std::make_shared<Tensor2d>("DF_BASIS_CC B (IA|Q)", naoccA * navirA, nQ);
     U = M->transpose();
     M.reset();
 

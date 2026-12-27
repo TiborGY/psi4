@@ -336,7 +336,6 @@ void DFOCC::ccsd_WijamT2() {
     Tau.reset();
 
     // Read B(Q,ab)
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (IA|Q)", naoccA * navirA, nQ);
     L = bQiaA->transpose();
     I = std::make_shared<Tensor2d>("I[M] <AE|F>", navirA * navirA, navirA);
 
@@ -602,7 +601,6 @@ void DFOCC::ccsd_WabefT2() {
     Tau.reset();
 
     // Read B(Q,ab)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ);
     K = bQabA->transpose();
     bQabA.reset();
 
@@ -738,13 +736,11 @@ void DFOCC::ccsd_Wabef2T2() {
     Tau.reset();
 
     // Read B(Q,ab) and B(Q,ia)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ);
     K = bQabA->transpose();
     // bQabA.reset();
     // T1Q
     X = std::make_shared<Tensor2d>("T1 (Q|AB)", nQ, navirA, navirA);
     X->read(psio_, PSIF_DFOCC_AMPS);
-    Y = std::make_shared<Tensor2d>("T1 (AB|Q)", navirA * navirA, nQ);
     Y = X->transpose();
     X.reset();
     X = std::make_shared<Tensor2d>("B-T1 (AB|Q)", navirA * navirA, nQ);
@@ -754,11 +750,9 @@ void DFOCC::ccsd_Wabef2T2() {
     // B(iaQ)
     M = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|IA)", nQ, naoccA, navirA);
     M->read(psio_, PSIF_DFOCC_INTS);
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (IA|Q)", naoccA * navirA, nQ);
     L = M->transpose();
     M.reset();
     // T(a,i)
-    T1 = std::make_shared<Tensor2d>("T1 (A|I)", navirA, naoccA);
     T1 = t1A->transpose();
 
     // malloc
@@ -1044,7 +1038,6 @@ void DFOCC::ccsd_WabefT2_cd() {
     // Read B(Q,ab)
     bQ = std::make_shared<Tensor2d>("L <Q|AB>", nQ_cd, navirA, navirA);
     bQ->read(psio_, PSIF_DFOCC_INTS, true, true);
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ_cd);
     K = bQ->transpose();
     bQ.reset();
 
@@ -1221,13 +1214,11 @@ void DFOCC::ccsd_Wabef2T2AA() {
     Tau.reset();
 
     // Read B(Q,ab) and B(Q,ia)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ);
     K = bQabA->transpose();
     // bQabA.reset();
     // T1Q
     X = std::make_shared<Tensor2d>("T1 (Q|AB)", nQ, navirA, navirA);
     X->read(psio_, PSIF_DFOCC_AMPS);
-    Y = std::make_shared<Tensor2d>("T1 (AB|Q)", navirA * navirA, nQ);
     Y = X->transpose();
     X.reset();
     X = std::make_shared<Tensor2d>("B-T1 (AB|Q)", navirA * navirA, nQ);
@@ -1237,11 +1228,9 @@ void DFOCC::ccsd_Wabef2T2AA() {
     // B(iaQ)
     M = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|IA)", nQ, naoccA, navirA);
     M->read(psio_, PSIF_DFOCC_INTS);
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (IA|Q)", naoccA * navirA, nQ);
     L = M->transpose();
     M.reset();
     // T(a,i)
-    T1 = std::make_shared<Tensor2d>("T1 (A|I)", navirA, naoccA);
     T1 = t1A->transpose();
 
     // malloc
@@ -1373,13 +1362,11 @@ void DFOCC::ccsd_Wabef2T2BB() {
     Tau.reset();
 
     // Read B(Q,ab) and B(Q,ia)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (ab|Q)", navirB * navirB, nQ);
     K = bQabB->transpose();
 
     // T1Q
     X = std::make_shared<Tensor2d>("T1 (Q|ab)", nQ, navirB, navirB);
     X->read(psio_, PSIF_DFOCC_AMPS);
-    Y = std::make_shared<Tensor2d>("T1 (ab|Q)", navirB * navirB, nQ);
     Y = X->transpose();
     X.reset();
     X = std::make_shared<Tensor2d>("B-T1 (ab|Q)", navirB * navirB, nQ);
@@ -1390,12 +1377,10 @@ void DFOCC::ccsd_Wabef2T2BB() {
     // B(iaQ)
     M = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|ia)", nQ, naoccB, navirB);
     M->read(psio_, PSIF_DFOCC_INTS);
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (ia|Q)", naoccB * navirB, nQ);
     L = M->transpose();
     M.reset();
 
     // T(a,i)
-    T1 = std::make_shared<Tensor2d>("T1 (a|i)", navirB, naoccB);
     T1 = t1B->transpose();
 
     // malloc

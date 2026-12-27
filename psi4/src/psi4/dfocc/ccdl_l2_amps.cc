@@ -666,7 +666,7 @@ void DFOCC::ccdl_l2AB_amps()
                 ccsdlDiisManager->add_entry(RL2AA.get(), RL2BB.get(), RL2AB.get(), L2AA.get(), L2BB.get(), L2AB.get());
             RL2AA.reset();
             RL2BB.reset();
-            RL2BB.reset();
+            RL2AB.reset();
 
             // extrapolate
             //if (do_diis_ == 1) {

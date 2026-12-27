@@ -684,7 +684,7 @@ void DFOCC::uccsdl_l2AB_amps()
                                            L2AB.get(), L1A.get(), L1B.get());
             RL2AA.reset();
             RL2BB.reset();
-            RL2BB.reset();
+            RL2AB.reset();
             RL1A.reset();
             RL1B.reset();
 

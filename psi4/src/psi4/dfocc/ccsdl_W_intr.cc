@@ -691,7 +691,6 @@ void DFOCC::ccsdl_Wmbij() {
     Tau.reset();
 
     // Read B(Q,ab)
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (IA|Q)", naoccA * navirA, nQ);
     L = bQiaA->transpose();
     I = std::make_shared<Tensor2d>("I[M] <AF|E>", navirA * navirA, navirA);
 
@@ -967,7 +966,6 @@ void DFOCC::ccsdl_WabefL2() {
     }
 
     // Read B(Q,ab) and B(Q,ia)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ);
     K = bQabA->transpose();
     // T1Q
     X = std::make_shared<Tensor2d>("T1 (Q|AB)", nQ, navirA, navirA);
@@ -975,7 +973,6 @@ void DFOCC::ccsdl_WabefL2() {
     Y = std::make_shared<Tensor2d>("T1 (Q|BA)", nQ, navirA, navirA);
     Y->swap_3index_col(X);
     X.reset();
-    Z = std::make_shared<Tensor2d>("T1 (BA|Q)", navirA * navirA, nQ);
     Z = Y->transpose();
     Y.reset();
     X = std::make_shared<Tensor2d>("B(AB|Q) - T1(BA|Q)", navirA * navirA, nQ);
@@ -987,7 +984,6 @@ void DFOCC::ccsdl_WabefL2() {
     M = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|AI)", nQ, navirA, naoccA);
     M->swap_3index_col(bQiaA);
 
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (AI|Q)", naoccA * navirA, nQ);
     L = M->transpose();
     M.reset();
 
@@ -1307,7 +1303,6 @@ void DFOCC::ccsdl_WabefL2AA() {
     L.reset();
 
     // Read B(Q,ab) and B(Q,ia)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ);
     K = bQabA->transpose();
     // T1Q
     X = std::make_shared<Tensor2d>("T1 (Q|AB)", nQ, navirA, navirA);
@@ -1315,7 +1310,6 @@ void DFOCC::ccsdl_WabefL2AA() {
     Y = std::make_shared<Tensor2d>("T1 (Q|BA)", nQ, navirA, navirA);
     Y->swap_3index_col(X);
     X.reset();
-    Z = std::make_shared<Tensor2d>("T1 (BA|Q)", navirA * navirA, nQ);
     Z = Y->transpose();
     Y.reset();
     X = std::make_shared<Tensor2d>("B(AB|Q) - T1(BA|Q)", navirA * navirA, nQ);
@@ -1327,7 +1321,6 @@ void DFOCC::ccsdl_WabefL2AA() {
     M = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|AI)", nQ, navirA, naoccA);
     M->swap_3index_col(bQiaA);
 
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (AI|Q)", naoccA * navirA, nQ);
     L = M->transpose();
     M.reset();
 
@@ -1466,7 +1459,6 @@ void DFOCC::ccsdl_WabefL2BB() {
     L.reset();
 
     // Read B(Q,ab) and B(Q,ia)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (ab|Q)", navirB * navirB, nQ);
     K = bQabB->transpose();
     // T1Q
     X = std::make_shared<Tensor2d>("T1 (Q|ab)", nQ, navirB, navirB);
@@ -1474,7 +1466,6 @@ void DFOCC::ccsdl_WabefL2BB() {
     Y = std::make_shared<Tensor2d>("T1 (Q|ba)", nQ, navirB, navirB);
     Y->swap_3index_col(X);
     X.reset();
-    Z = std::make_shared<Tensor2d>("T1 (ba|Q)", navirB * navirB, nQ);
     Z = Y->transpose();
     Y.reset();
     X = std::make_shared<Tensor2d>("B(ab|Q) - T1(ba|Q)", navirB * navirB, nQ);
@@ -1486,7 +1477,6 @@ void DFOCC::ccsdl_WabefL2BB() {
     M = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|ai)", nQ, navirB, naoccB);
     M->swap_3index_col(bQiaB);
 
-    L = std::make_shared<Tensor2d>("DF_BASIS_CC B (ai|Q)", naoccB * navirB, nQ);
     L = M->transpose();
     M.reset();
 

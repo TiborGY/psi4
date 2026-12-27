@@ -449,7 +449,7 @@ void DFOCC::remp_t2_amps() {
                                            T2AB.get());
             RT2AA.reset();
             RT2BB.reset();
-            RT2BB.reset();
+            RT2AB.reset();
 
             // extrapolate
             if (do_diis_ == 1) {

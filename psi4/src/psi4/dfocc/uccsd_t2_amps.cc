@@ -598,7 +598,7 @@ void DFOCC::uccsd_t2AB_amps()
                                            T2AB.get(), T1A.get(), T1B.get());
             RT2AA.reset();
             RT2BB.reset();
-            RT2BB.reset();
+            RT2AB.reset();
             RT1A.reset();
             RT1B.reset(); 
 

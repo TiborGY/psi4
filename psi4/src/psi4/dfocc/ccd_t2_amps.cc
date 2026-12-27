@@ -594,7 +594,7 @@ void DFOCC::ccd_t2AB_amps()
             ccsdDiisManager->add_entry(RT2AA.get(), RT2BB.get(), RT2AB.get(), T2AA.get(), T2BB.get(), T2AB.get());
         RT2AA.reset();
         RT2BB.reset();
-        RT2BB.reset();
+        RT2AB.reset();
 
         // extrapolate
         //if (do_diis_ == 1) {

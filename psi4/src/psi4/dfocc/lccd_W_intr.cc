@@ -627,7 +627,6 @@ void DFOCC::lccd_WabefT2() {
     }
 
     // Read B(Q,ab)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ);
     K = bQabA->transpose();
 
     // malloc
@@ -737,7 +736,6 @@ void DFOCC::lccd_WabefT2AA() {
     X.reset();
 
     // Read B(Q,ab)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ);
     K = bQabA->transpose();
 
     // malloc
@@ -836,7 +834,6 @@ void DFOCC::lccd_WabefT2BB() {
     X.reset();
 
     // Read B(Q,ab)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (ab|Q)", navirB * navirB, nQ);
     K = bQabB->transpose();
 
     // malloc
@@ -1030,7 +1027,6 @@ void DFOCC::cc_WabefT2AA(std::string amps) {
     X.reset();
 
     // Read B(Q,ab)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (AB|Q)", navirA * navirA, nQ);
     K = bQabA->transpose();
 
     // malloc
@@ -1141,7 +1137,6 @@ void DFOCC::cc_WabefT2BB(std::string amps) {
     X.reset();
 
     // Read B(Q,ab)
-    K = std::make_shared<Tensor2d>("DF_BASIS_CC B (ab|Q)", navirB * navirB, nQ);
     K = bQabB->transpose();
 
     // malloc

@@ -188,7 +188,6 @@ void DFOCC::z_vector_fc() {
                 ZklA->set(k, l, -WorbA->get(k + nfrzc, l) / (2.0 * value));
             }
         }
-        ZlkA = std::make_shared<Tensor2d>("Zvector <FC|I>", nfrzc, naoccA);
         ZlkA = ZklA->transpose();
 
     }  // end if (reference_ == "RESTRICTED")
@@ -204,7 +203,6 @@ void DFOCC::z_vector_fc() {
                 ZklA->set(k, l, -WorbA->get(k + nfrzc, l) / (2.0 * value));
             }
         }
-        ZlkA = std::make_shared<Tensor2d>("Zvector <FC|I>", nfrzc, naoccA);
         ZlkA = ZklA->transpose();
 
         // Beta
@@ -216,7 +214,6 @@ void DFOCC::z_vector_fc() {
                 ZklB->set(k, l, -WorbB->get(k + nfrzc, l) / (2.0 * value));
             }
         }
-        ZlkB = std::make_shared<Tensor2d>("Zvector <FC|i>", nfrzc, naoccB);
         ZlkB = ZklB->transpose();
 
     }  // end if (reference_ == "UNRESTRICTED")
