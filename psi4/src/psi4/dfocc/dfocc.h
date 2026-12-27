@@ -145,7 +145,7 @@ class DFOCC : public Wavefunction {
     void remove_binary_file(int fileno);
     void ekt_ip();
     void oo_diis();
-    void oo_memory();
+    void check_memory();
 
     void diis(int dimvec, SharedTensor2d &vecs, SharedTensor2d &errvecs, SharedTensor1d &vec_new,
               SharedTensor1d &errvec_new);
@@ -691,8 +691,8 @@ class DFOCC : public Wavefunction {
     int ntri_anti_ijBB;
     int ntri_anti_abAA;
     int ntri_anti_abBB;
-    int nQ;        // numer of aux-basis
-    int nQ_ref;    // numer of aux-basis for DF_BASIS_SCF
+    int nQ = 0;      // numer of aux-basis
+    int nQ_ref = 0;  // numer of aux-basis for DF_BASIS_SCF
     int nQ_cd;     // numer of aux-basis functions for LDL
     int nso2_;     // nso * nso
     int naocc2AA;  // # of active OO pairs
@@ -745,20 +745,8 @@ class DFOCC : public Wavefunction {
     int mo_optimized;      // 0 means MOs are not optimized, 1 means Mos are optimized
     int orbs_already_opt;  // 0 false, 1 true
     int orbs_already_sc;   // 0 false, 1 true
-    int nincore_amp;
 
     size_t memory;
-    double memory_mb;
-    double cost_ampAA;  // Mem required for the amplitudes
-    double cost_ampBB;  // Mem required for the amplitudes
-    double cost_ampAB;  // Mem required for the amplitudes
-    double cost_amp;    // Mem required for the amplitudes
-    double cost_df;     // Mem required for the df integrals
-    double cost_3amp;
-    double cost_4amp;
-    double cost_5amp;
-    double cost_ppl_hm;        // Mem req. for high mem evaluation of 4-virtuals exchange term
-    double cost_triples_iabc;  // Mem req. for high mem evaluation of (ia|bc) used in (T)
 
     // Common
     double Enuc;
@@ -931,10 +919,8 @@ class DFOCC : public Wavefunction {
     std::string Wabef_type_;
     std::string triples_iabc_type_;
 
-    bool df_ints_incore;
     bool t2_incore;
     bool do_ppl_hm;
-    bool do_triples_hm;
 
     double **C_pitzerA;
     double **C_pitzerB;

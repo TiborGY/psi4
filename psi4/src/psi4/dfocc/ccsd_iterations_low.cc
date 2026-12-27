@@ -38,9 +38,6 @@ namespace psi {
 namespace dfoccwave {
 
 void DFOCC::ccsd_iterations_low() {
-    // CD-PPL
-    if (Wabef_type_ == "CD") cd_abcd_cints();
-
     outfile->Printf("\n");
     outfile->Printf(" ============================================================================== \n");
     outfile->Printf(" ================ Performing DF-CCSD iterations... ============================ \n");

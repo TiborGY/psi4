@@ -246,7 +246,7 @@ void DFOCC::ccdl_iterations() {
     }
 
     // Mem free for DF ints
-    // if (df_ints_incore) {
+    // if (t2_incore) {
     reset_mo_df_ints();
     //}
 

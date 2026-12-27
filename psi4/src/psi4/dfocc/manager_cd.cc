@@ -60,7 +60,7 @@ void DFOCC::cd_omp2_manager() {
     g1Q = std::make_shared<Tensor1d>("DF_BASIS_CC G1_Q", nQ);
     g1Qt2 = std::make_shared<Tensor1d>("DF_BASIS_CC G1t_Q", nQ);
 
-    oo_memory();
+    check_memory();
 
     // Fock
     fock();
@@ -279,6 +279,8 @@ void DFOCC::cd_mp2_manager() {
         trans_cd();
     timer_off("CD Integrals");
 
+    check_memory();
+
     // ROHF REF
     // outfile->Printf("\tI am here.\n");
     if (reference == "ROHF") t1_1st_sc();
@@ -357,6 +359,8 @@ void DFOCC::ccsd_manager_cd() {
     trans_cd();
     timer_off("CD Integrals");
 
+    check_memory();
+
     // Memory allocation
     T1c = std::make_shared<Tensor1d>("DF_BASIS_CC T1_Q", nQ);
     Jc = std::make_shared<Tensor1d>("DF_BASIS_SCF J_Q", nQ_ref);
@@ -368,125 +372,14 @@ void DFOCC::ccsd_manager_cd() {
         FtijA = std::make_shared<Tensor2d>("Ftilde <I|J>", naoccA, naoccA);
         FtabA = std::make_shared<Tensor2d>("Ftilde <A|B>", navirA, navirA);
 
-        // avaliable mem
-        memory = Process::environment.get_memory();
-        memory_mb = (double)memory / (1024.0 * 1024.0);
-        outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-
-        // memory requirements
-
-        // DF-CC B(Q,ab) + B(Q,ia) + B(Q,ij)
-        cost_df = 0.0;
-        cost_df = (navirA * navirA) + (navirA * naoccA) + (naoccA * naoccA);
-        cost_df *= nQ;
-        cost_df /= 1024.0 * 1024.0;
-        cost_df *= sizeof(double);
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", cost_df);
-
-        // Cost of Integral transform for B(Q,ab)
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)nQ * (long long int)nso2_;
-        cost_ampAA += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_ampAA += (long long int)nQ * (long long int)nso_ * (long long int)navirA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        outfile->Printf("\tMemory requirement for DF-CC int trans: %9.2lf MB \n", cost_ampAA);
-
-        // Mem for amplitudes
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        cost_3amp = 3.0 * cost_ampAA;
-        cost_4amp = 4.0 * cost_ampAA;
-        cost_5amp = 5.0 * cost_ampAA;
-        /*
-        if ((cost_5amp+cost_df) <= memory_mb) {
-             outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_5amp);
-             outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_5amp+cost_df);
-             nincore_amp = 5;
-             t2_incore = true;
-             df_ints_incore = true;
-        }
-        */
-        if ((cost_4amp + cost_df) <= memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_4amp);
-            outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_4amp + cost_df);
-            nincore_amp = 4;
-            t2_incore = true;
-            df_ints_incore = true;
-        } else if ((cost_3amp + cost_df) <= memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-            // outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_3amp+cost_df);
-            outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-            nincore_amp = 3;
-            t2_incore = false;
-            df_ints_incore = false;
-        } else if (cost_3amp < memory_mb && cost_df < memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-            outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-            nincore_amp = 3;
-            t2_incore = false;
-            df_ints_incore = false;
-        } else {
-            outfile->Printf("\tWarning: There is NOT enough memory for CC contractions!\n");
-            outfile->Printf("\tIncrease memory by                    : %9.2lf MB \n", cost_3amp + cost_df - memory_mb);
-            throw PSIEXCEPTION("There is NOT enough memory for CC contractions!");
-        }
-
-        // W_abef term
-        double cost_amp1 = 0.0;
-        cost_amp1 = 2.5 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp1 += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_amp1 /= 1024.0 * 1024.0;
-        cost_amp1 *= sizeof(double);
-        double cost_amp2 = 0.0;
-        cost_amp2 = 1.5 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp2 += 4.0 * (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_amp2 /= 1024.0 * 1024.0;
-        cost_amp2 *= sizeof(double);
-        double cost_amp3 = 0.0;
-        cost_amp3 = 2.0 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp3 += 3.0 * (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_amp3 += 2.0 * (long long int)navirA * (long long int)navirA * (long long int)navirA;
-        cost_amp3 /= 1024.0 * 1024.0;
-        cost_amp3 *= sizeof(double);
-        cost_amp = MAX0(cost_amp1, cost_amp2);
-        cost_amp = MAX0(cost_amp, cost_amp3);
-        outfile->Printf("\tMemory requirement for Wabef term (T2): %9.2lf MB \n", cost_amp);
-        if (cc_lambda_ == "TRUE") {
-            cost_amp1 = (long long int)navirA * (long long int)navirA * (long long int)navirA;
-            cost_amp1 /= 1024.0 * 1024.0;
-            cost_amp += cost_amp1;
-            outfile->Printf("\tMemory requirement for Wefab term (L2): %9.2lf MB \n", cost_amp);
-        }
-
-        // cost_ppl_hm
-        cost_ppl_hm = ntri_abAA / 1024.0;
-        cost_ppl_hm *= cost_ppl_hm;
-        cost_ppl_hm *= sizeof(double);
-        cost_ppl_hm += cost_amp;
-        outfile->Printf("\tMemory for high mem Wabef algorithm   : %9.2lf MB \n", cost_ppl_hm);
-        if (cost_ppl_hm > memory_mb && Wabef_type_ == "AUTO") {
-            do_ppl_hm = false;
-            outfile->Printf("\tI will use the LOW_MEM Wabef algorithm! \n");
-        } else if (cost_ppl_hm <= memory_mb && Wabef_type_ == "AUTO") {
-            do_ppl_hm = true;
-            outfile->Printf("\tI will use the HIGH_MEM Wabef algorithm! \n");
-        }
-
-        // Mem alloc for DF ints
-        if (df_ints_incore) {
+        // Mem alloc for DF ints and T2
+        if (t2_incore) {
             bQijA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|IJ)", nQ, naoccA, naoccA);
             bQiaA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|IA)", nQ, naoccA, navirA);
             bQabA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|AB)", nQ, navirA, navirA);
             bQijA->read(psio_, PSIF_DFOCC_INTS);
             bQiaA->read(psio_, PSIF_DFOCC_INTS);
             bQabA->read(psio_, PSIF_DFOCC_INTS, true, true);
-        }
-
-        //  Malloc
-        if (t2_incore) {
             t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
         }
 
@@ -504,25 +397,6 @@ void DFOCC::ccsd_manager_cd() {
 
         t1newA = std::make_shared<Tensor2d>("New T1 <I|A>", naoccA, navirA);
         t1newB = std::make_shared<Tensor2d>("New T1 <i|a>", naoccB, navirB);
-
-        // memory requirements
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        cost_ampBB = (long long int)naocc2BB * (long long int)nvir2BB;
-        cost_ampBB /= 1024.0 * 1024.0;
-        cost_ampBB *= sizeof(double);
-        cost_ampAB = (long long int)naocc2AB * (long long int)nvir2AB;
-        cost_ampAB /= 1024.0 * 1024.0;
-        cost_ampAB *= sizeof(double);
-        cost_amp = MAX0(cost_ampAA, cost_ampBB);
-        cost_amp = MAX0(cost_amp, cost_ampAB);
-        cost_amp = 3.0 * cost_amp;
-        memory = Process::environment.get_memory();
-        memory_mb = (double)memory / (1024.0 * 1024.0);
-        outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-        outfile->Printf("\tMinimum required memory for amplitudes: %9.2lf MB \n", cost_amp);
     }  // else if (reference_ == "UNRESTRICTED")
 
     // memalloc for density intermediates
@@ -651,14 +525,11 @@ void DFOCC::ccsd_manager_cd() {
         }
 
         timer_on("CCSDL");
-        if (t2_incore || reference_ == "UNRESTRICTED") {
-            tstop();
-            tstart();
-            lambda_title();
-            outfile->Printf("\tSolving Lambda amplitude equations...\n");
-            ccsdl_iterations();
-        } else
-            throw PSIEXCEPTION("There is NOT enough memory for Lambda equations!");
+        tstop();
+        tstart();
+        lambda_title();
+        outfile->Printf("\tSolving Lambda amplitude equations...\n");
+        ccsdl_iterations();
         timer_off("CCSDL");
     }
 
@@ -737,6 +608,8 @@ void DFOCC::ccsd_t_manager_cd() {
     trans_cd();
     timer_off("CD Integrals");
 
+    check_memory();
+
     // Memory allocation
     T1c = std::make_shared<Tensor1d>("DF_BASIS_CC T1_Q", nQ);
     Jc = std::make_shared<Tensor1d>("DF_BASIS_SCF J_Q", nQ_ref);
@@ -748,158 +621,14 @@ void DFOCC::ccsd_t_manager_cd() {
         FtijA = std::make_shared<Tensor2d>("Ftilde <I|J>", naoccA, naoccA);
         FtabA = std::make_shared<Tensor2d>("Ftilde <A|B>", navirA, navirA);
 
-        // avaliable mem
-        memory = Process::environment.get_memory();
-        memory_mb = (double)memory / (1024.0 * 1024.0);
-        outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-
-        // memory requirements
-
-        // DF-CC B(Q,ab) + B(Q,ia) + B(Q,ij)
-        cost_df = 0.0;
-        cost_df = (navirA * navirA) + (navirA * naoccA) + (naoccA * naoccA);
-        cost_df *= nQ;
-        cost_df /= 1024.0 * 1024.0;
-        cost_df *= sizeof(double);
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", cost_df);
-
-        // Cost of Integral transform for B(Q,ab)
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)nQ * (long long int)nso2_;
-        cost_ampAA += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_ampAA += (long long int)nQ * (long long int)nso_ * (long long int)navirA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        outfile->Printf("\tMemory requirement for DF-CC int trans: %9.2lf MB \n", cost_ampAA);
-
-        // Mem for amplitudes
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        cost_3amp = 3.0 * cost_ampAA;
-        cost_4amp = 4.0 * cost_ampAA;
-        cost_5amp = 5.0 * cost_ampAA;
-
-        if ((cost_4amp + cost_df) <= memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_4amp);
-            outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_4amp + cost_df);
-            nincore_amp = 4;
-            t2_incore = true;
-            df_ints_incore = true;
-        } else if ((cost_3amp + cost_df) <= memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-            // outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_3amp+cost_df);
-            outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-            nincore_amp = 3;
-            t2_incore = false;
-            df_ints_incore = false;
-        } else if (cost_3amp < memory_mb && cost_df < memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-            outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-            nincore_amp = 3;
-            t2_incore = false;
-            df_ints_incore = false;
-        } else {
-            outfile->Printf("\tWarning: There is NOT enough memory for CC contractions!\n");
-            outfile->Printf("\tIncrease memory by                    : %9.2lf MB \n", cost_3amp + cost_df - memory_mb);
-            throw PSIEXCEPTION("There is NOT enough memory for CC contractions!");
-        }
-
-        // W_abef term
-        double cost_amp1 = 0.0;
-        cost_amp1 = 2.5 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp1 += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_amp1 /= 1024.0 * 1024.0;
-        cost_amp1 *= sizeof(double);
-        double cost_amp2 = 0.0;
-        cost_amp2 = 1.5 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp2 += 4.0 * (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_amp2 /= 1024.0 * 1024.0;
-        cost_amp2 *= sizeof(double);
-        double cost_amp3 = 0.0;
-        cost_amp3 = 2.0 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp3 += 3.0 * (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_amp3 += 2.0 * (long long int)navirA * (long long int)navirA * (long long int)navirA;
-        cost_amp3 /= 1024.0 * 1024.0;
-        cost_amp3 *= sizeof(double);
-        cost_amp = MAX0(cost_amp1, cost_amp2);
-        cost_amp = MAX0(cost_amp, cost_amp3);
-        outfile->Printf("\tMemory requirement for Wabef term (T2): %9.2lf MB \n", cost_amp);
-
-        if (cc_lambda_ == "TRUE") {
-            cost_amp1 = (long long int)navirA * (long long int)navirA * (long long int)navirA;
-            cost_amp1 /= 1024.0 * 1024.0;
-            cost_amp += cost_amp1;
-            outfile->Printf("\tMemory requirement for Wefab term (L2): %9.2lf MB \n", cost_amp);
-        }
-
-        // cost_ppl_hm
-        cost_ppl_hm = ntri_abAA / 1024.0;
-        cost_ppl_hm *= cost_ppl_hm;
-        cost_ppl_hm *= sizeof(double);
-        cost_ppl_hm += cost_amp;
-        outfile->Printf("\tMemory for high mem Wabef algorithm   : %9.2lf MB \n", cost_ppl_hm);
-        if (cost_ppl_hm > memory_mb && Wabef_type_ == "AUTO") {
-            do_ppl_hm = false;
-            outfile->Printf("\tI will use the LOW_MEM Wabef algorithm! \n");
-        } else if (cost_ppl_hm <= memory_mb && Wabef_type_ == "AUTO") {
-            do_ppl_hm = true;
-            outfile->Printf("\tI will use the HIGH_MEM Wabef algorithm! \n");
-        }
-
-        // Memory for triples: 2*O^2V^2 + 5*V^3 + O^3V + V^2N + V^3/2
-        cost_amp1 = 0.0;
-        cost_amp1 = 2.0 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp1 += 5.0 * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp1 += (long long int)naoccA * (long long int)naoccA * (long long int)naoccA * (long long int)navirA;
-        cost_amp1 += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_amp1 += (long long int)navirA * (long long int)ntri_abAA;
-        cost_amp1 /= 1024.0 * 1024.0;
-        cost_amp1 *= sizeof(double);
-        // Memory: OV^3 + 2*O^2V^2 + 2*V^3 + O^3V + V^2N
-        cost_triples_iabc = 0.0;
-        cost_triples_iabc = 2.0 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_triples_iabc += 5.0 * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_triples_iabc += (long long int)naoccA * (long long int)naoccA * (long long int)naoccA * (long long int)navirA;
-        cost_triples_iabc += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_triples_iabc /= 1024.0 * 1024.0;
-        cost_amp2 = 0.0;
-        cost_amp2 = (navirA * navirA) / 1024.0;
-        cost_amp2 *= (naoccA * navirA) / 1024.0;
-        cost_triples_iabc += cost_amp2;
-        cost_triples_iabc *= sizeof(double);
-
-        if (triples_iabc_type_ == "DISK") {
-            do_triples_hm = false;
-            // outfile->Printf("\n\tI will use a DISK algorithm for (ia|bc) in (T)! \n");
-            outfile->Printf("\tMemory requirement for (T) correction : %9.2lf MB \n", cost_amp1);
-        } else if (triples_iabc_type_ == "DIRECT") {
-            do_triples_hm = false;
-            outfile->Printf("\n\tI will use a DIRECT algorithm for (ia|bc) in (T)! \n");
-            outfile->Printf("\tMemory requirement for (T) correction : %9.2lf MB \n", cost_amp1);
-        } else if (cost_triples_iabc > memory_mb && triples_iabc_type_ == "AUTO") {
-            do_triples_hm = false;
-            outfile->Printf("\n\tI will use a DIRECT algorithm for (ia|bc) in (T)! \n");
-            outfile->Printf("\tMemory requirement for (T) correction : %9.2lf MB \n", cost_amp1);
-        } else if (cost_triples_iabc <= memory_mb && triples_iabc_type_ == "AUTO") {
-            do_triples_hm = true;
-            outfile->Printf("\n\tI will use an INCORE algorithm for (ia|bc) in (T)! \n");
-            outfile->Printf("\tMemory requirement for (T) correction : %9.2lf MB \n", cost_triples_iabc);
-        }
-
-        // Mem alloc for DF ints
-        if (df_ints_incore) {
+        // Mem alloc for DF ints and T2
+        if (t2_incore) {
             bQijA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|IJ)", nQ, naoccA, naoccA);
             bQiaA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|IA)", nQ, naoccA, navirA);
             bQabA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|AB)", nQ, navirA, navirA);
             bQijA->read(psio_, PSIF_DFOCC_INTS);
             bQiaA->read(psio_, PSIF_DFOCC_INTS);
             bQabA->read(psio_, PSIF_DFOCC_INTS, true, true);
-        }
-
-        //  Malloc
-        if (t2_incore) {
             t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
         }
 
@@ -917,25 +646,6 @@ void DFOCC::ccsd_t_manager_cd() {
 
         t1newA = std::make_shared<Tensor2d>("New T1 <I|A>", naoccA, navirA);
         t1newB = std::make_shared<Tensor2d>("New T1 <i|a>", naoccB, navirB);
-
-        // memory requirements
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        cost_ampBB = (long long int)naocc2BB * (long long int)nvir2BB;
-        cost_ampBB /= 1024.0 * 1024.0;
-        cost_ampBB *= sizeof(double);
-        cost_ampAB = (long long int)naocc2AB * (long long int)nvir2AB;
-        cost_ampAB /= 1024.0 * 1024.0;
-        cost_ampAB *= sizeof(double);
-        cost_amp = MAX0(cost_ampAA, cost_ampBB);
-        cost_amp = MAX0(cost_amp, cost_ampAB);
-        cost_amp = 3.0 * cost_amp;
-        memory = Process::environment.get_memory();
-        memory_mb = (double)memory / (1024.0 * 1024.0);
-        outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-        outfile->Printf("\tMinimum required memory for amplitudes: %9.2lf MB \n", cost_amp);
     }  // else if (reference_ == "UNRESTRICTED")
 
     // memalloc for density intermediates
@@ -1067,17 +777,10 @@ void DFOCC::ccsd_t_manager_cd() {
         if (reference_ == "RESTRICTED") {
             if (triples_iabc_type_ == "DISK")
                 ccsd_canonic_triples_disk();
-            else if (triples_iabc_type_ == "AUTO") {
-                if (do_triples_hm)
-                    ccsd_canonic_triples_hm();
-                else
-                    ccsd_canonic_triples();
-            } else if (triples_iabc_type_ == "INCORE")
+            else if (triples_iabc_type_ == "INCORE")
                 ccsd_canonic_triples_hm();
             else if (triples_iabc_type_ == "DIRECT")
                 ccsd_canonic_triples();
-            else if (triples_iabc_type_ == "DISK")
-                ccsd_canonic_triples_disk();
         } // if restricted
         if (reference_ == "UNRESTRICTED") {
             uccsd_triples_hm();
@@ -1119,14 +822,11 @@ void DFOCC::ccsd_t_manager_cd() {
         }
 
         timer_on("CCSDL");
-        if (t2_incore || reference_ == "UNRESTRICTED") {
-            tstop();
-            tstart();
-            lambda_title();
-            outfile->Printf("\tSolving Lambda amplitude equations...\n");
-            ccsdl_iterations();
-        } else
-            throw PSIEXCEPTION("There is NOT enough memory for Lambda equations!");
+        tstop();
+        tstart();
+        lambda_title();
+        outfile->Printf("\tSolving Lambda amplitude equations...\n");
+        ccsdl_iterations();
         timer_off("CCSDL");
     }
 
@@ -1207,6 +907,8 @@ void DFOCC::ccsdl_t_manager_cd() {
     trans_cd();
     timer_off("CD Integrals");
 
+    check_memory();
+
     // Memory allocation
     T1c = std::make_shared<Tensor1d>("DF_BASIS_CC T1_Q", nQ);
     Jc = std::make_shared<Tensor1d>("DF_BASIS_SCF J_Q", nQ_ref);
@@ -1218,164 +920,14 @@ void DFOCC::ccsdl_t_manager_cd() {
         FtijA = std::make_shared<Tensor2d>("Ftilde <I|J>", naoccA, naoccA);
         FtabA = std::make_shared<Tensor2d>("Ftilde <A|B>", navirA, navirA);
 
-        // avaliable mem
-        memory = Process::environment.get_memory();
-        memory_mb = (double)memory / (1024.0 * 1024.0);
-        outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-
-        // memory requirements
-
-        // DF-CC B(Q,ab) + B(Q,ia) + B(Q,ij)
-        cost_df = 0.0;
-        cost_df = (navirA * navirA) + (navirA * naoccA) + (naoccA * naoccA);
-        cost_df *= nQ;
-        cost_df /= 1024.0 * 1024.0;
-        cost_df *= sizeof(double);
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", cost_df);
-
-        // Cost of Integral transform for B(Q,ab)
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)nQ * (long long int)nso2_;
-        cost_ampAA += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_ampAA += (long long int)nQ * (long long int)nso_ * (long long int)navirA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        outfile->Printf("\tMemory requirement for DF-CC int trans: %9.2lf MB \n", cost_ampAA);
-
-        // Mem for amplitudes
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        cost_3amp = 3.0 * cost_ampAA;
-        cost_4amp = 4.0 * cost_ampAA;
-        cost_5amp = 5.0 * cost_ampAA;
-
-        if ((cost_4amp + cost_df) <= memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_4amp);
-            outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_4amp + cost_df);
-            nincore_amp = 4;
-            t2_incore = true;
-            df_ints_incore = true;
-        } else if ((cost_3amp + cost_df) <= memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-            // outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_3amp+cost_df);
-            outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-            nincore_amp = 3;
-            t2_incore = false;
-            df_ints_incore = false;
-        } else if (cost_3amp < memory_mb && cost_df < memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-            outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-            nincore_amp = 3;
-            t2_incore = false;
-            df_ints_incore = false;
-        } else {
-            outfile->Printf("\tWarning: There is NOT enough memory for CC contractions!\n");
-            outfile->Printf("\tIncrease memory by                    : %9.2lf MB \n", cost_3amp + cost_df - memory_mb);
-            throw PSIEXCEPTION("There is NOT enough memory for CC contractions!");
-        }
-
-        // W_abef term
-        double cost_amp1 = 0.0;
-        cost_amp1 = 2.5 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp1 += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_amp1 /= 1024.0 * 1024.0;
-        cost_amp1 *= sizeof(double);
-        double cost_amp2 = 0.0;
-        cost_amp2 = 1.5 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp2 += 4.0 * (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_amp2 /= 1024.0 * 1024.0;
-        cost_amp2 *= sizeof(double);
-        double cost_amp3 = 0.0;
-        cost_amp3 = 2.0 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp3 += 3.0 * (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_amp3 += 2.0 * (long long int)navirA * (long long int)navirA * (long long int)navirA;
-        cost_amp3 /= 1024.0 * 1024.0;
-        cost_amp3 *= sizeof(double);
-        cost_amp = MAX0(cost_amp1, cost_amp2);
-        cost_amp = MAX0(cost_amp, cost_amp3);
-        outfile->Printf("\tMemory requirement for Wabef term (T2): %9.2lf MB \n", cost_amp);
-        if (cc_lambda_ == "TRUE") {
-            cost_amp1 = (long long int)navirA * (long long int)navirA * (long long int)navirA;
-            cost_amp1 /= 1024.0 * 1024.0;
-            cost_amp += cost_amp1;
-            outfile->Printf("\tMemory requirement for Wefab term (L2): %9.2lf MB \n", cost_amp);
-        }
-
-        // cost_ppl_hm
-        cost_ppl_hm = ntri_abAA / 1024.0;
-        cost_ppl_hm *= cost_ppl_hm;
-        cost_ppl_hm *= sizeof(double);
-        cost_ppl_hm += cost_amp;
-        outfile->Printf("\tMemory for high mem Wabef algorithm   : %9.2lf MB \n", cost_ppl_hm);
-        if (cost_ppl_hm > memory_mb && Wabef_type_ == "AUTO") {
-            do_ppl_hm = false;
-            outfile->Printf("\tI will use the LOW_MEM Wabef algorithm! \n");
-        } else if (cost_ppl_hm <= memory_mb && Wabef_type_ == "AUTO") {
-            do_ppl_hm = true;
-            outfile->Printf("\tI will use the HIGH_MEM Wabef algorithm! \n");
-        }
-
-        // Memory for triples: 2*O^2V^2 + 5*V^3 + O^3V + V^2N + V^3/2
-        cost_amp1 = 0.0;
-        cost_amp1 = 3.0 * (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp1 += 5.0 * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_amp1 += (long long int)naoccA * (long long int)naoccA * (long long int)naoccA * (long long int)navirA;
-        cost_amp1 += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_amp1 += (long long int)navirA * (long long int)ntri_abAA;
-        cost_amp1 /= 1024.0 * 1024.0;
-        cost_amp1 *= sizeof(double);
-        outfile->Printf("\tMemory requirement for (AT) correction : %9.2lf MB \n", cost_amp1);
-
-        /*
-        // Memory: OV^3 + 2*O^2V^2 + 2*V^3 + O^3V + V^2N
-        cost_triples_iabc = 0.0;
-        cost_triples_iabc = 2.0 * naoccA * naoccA * navirA * navirA;
-        cost_triples_iabc += 5.0 * naoccA * navirA * navirA;
-        cost_triples_iabc += naoccA * naoccA * naoccA * navirA;
-        cost_triples_iabc += nQ * navirA * navirA;
-        cost_triples_iabc /= 1024.0 * 1024.0;
-        cost_amp2 = 0.0;
-        cost_amp2 = (navirA * navirA) / 1024.0;
-        cost_amp2 *= (naoccA * navirA) / 1024.0;
-        cost_triples_iabc += cost_amp2;
-        cost_triples_iabc *= sizeof(double);
-
-        if (triples_iabc_type_ == "DISK") {
-            do_triples_hm = false;
-            //outfile->Printf("\n\tI will use a DISK algorithm for (ia|bc) in (T)! \n");
-            outfile->Printf("\tMemory requirement for (T) correction : %9.2lf MB \n", cost_amp1);
-        }
-        else if (triples_iabc_type_ == "DIRECT") {
-            do_triples_hm = false;
-            outfile->Printf("\n\tI will use a DIRECT algorithm for (ia|bc) in (T)! \n");
-            outfile->Printf("\tMemory requirement for (T) correction : %9.2lf MB \n", cost_amp1);
-        }
-        else if (cost_triples_iabc > memory_mb && triples_iabc_type_ == "AUTO") {
-            do_triples_hm = false;
-            outfile->Printf("\n\tI will use a DIRECT algorithm for (ia|bc) in (T)! \n");
-            outfile->Printf("\tMemory requirement for (T) correction : %9.2lf MB \n", cost_amp1);
-        }
-        else if (cost_triples_iabc <= memory_mb && triples_iabc_type_ == "AUTO") {
-            do_triples_hm = true;
-            outfile->Printf("\n\tI will use an INCORE algorithm for (ia|bc) in (T)! \n");
-            outfile->Printf("\tMemory requirement for (T) correction : %9.2lf MB \n", cost_triples_iabc);
-        }
-        */
-
-        // Mem alloc for DF ints
-        if (df_ints_incore) {
+        // Mem alloc for DF ints and T2
+        if (t2_incore) {
             bQijA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|IJ)", nQ, naoccA, naoccA);
             bQiaA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|IA)", nQ, naoccA, navirA);
             bQabA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|AB)", nQ, navirA, navirA);
             bQijA->read(psio_, PSIF_DFOCC_INTS);
             bQiaA->read(psio_, PSIF_DFOCC_INTS);
             bQabA->read(psio_, PSIF_DFOCC_INTS, true, true);
-        }
-
-        //  Malloc
-        if (t2_incore) {
             t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
         }
 
@@ -1393,25 +945,6 @@ void DFOCC::ccsdl_t_manager_cd() {
 
         t1newA = std::make_shared<Tensor2d>("New T1 <I|A>", naoccA, navirA);
         t1newB = std::make_shared<Tensor2d>("New T1 <i|a>", naoccB, navirB);
-
-        // memory requirements
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        cost_ampBB = (long long int)naocc2BB * (long long int)nvir2BB;
-        cost_ampBB /= 1024.0 * 1024.0;
-        cost_ampBB *= sizeof(double);
-        cost_ampAB = (long long int)nocc2AB * (long long int)nvir2AB;
-        cost_ampAB /= 1024.0 * 1024.0;
-        cost_ampAB *= sizeof(double);
-        cost_amp = MAX0(cost_ampAA, cost_ampBB);
-        cost_amp = MAX0(cost_amp, cost_ampAB);
-        cost_amp = 3.0 * cost_amp;
-        memory = Process::environment.get_memory();
-        memory_mb = (double)memory / (1024.0 * 1024.0);
-        outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-        outfile->Printf("\tMinimum required memory for amplitudes: %9.2lf MB \n", cost_amp);
     }  // else if (reference_ == "UNRESTRICTED")
 
     // memalloc for density intermediates
@@ -1515,14 +1048,11 @@ void DFOCC::ccsdl_t_manager_cd() {
 
     // CCSDL
     timer_on("CCSDL");
-    if (t2_incore || reference_ == "UNRESTRICTED") {
-        tstop();
-        tstart();
-        lambda_title();
-        outfile->Printf("\tSolving Lambda amplitude equations...\n");
-        ccsdl_iterations();
-    } else
-        throw PSIEXCEPTION("There is NOT enough memory for Lambda equations!");
+    tstop();
+    tstart();
+    lambda_title();
+    outfile->Printf("\tSolving Lambda amplitude equations...\n");
+    ccsdl_iterations();
     timer_off("CCSDL");
 
     // CCSD(AT)
@@ -1597,138 +1127,17 @@ void DFOCC::ccd_manager_cd() {
     trans_cd();
     timer_off("CD Integrals");
 
+    check_memory();
+
     // Memory allocation
     // T1c = SharedTensor1d(new Tensor1d("DF_BASIS_CC T1_Q", nQ));
     Jc = std::make_shared<Tensor1d>("DF_BASIS_SCF J_Q", nQ_ref);
 
-    if (reference_ == "RESTRICTED") {
-        // avaliable mem
-        memory = Process::environment.get_memory();
-        memory_mb = (double)memory / (1024.0 * 1024.0);
-        outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-
-        // memory requirements
-        // DF-CC B(Q,ab) + B(Q,ia) + B(Q,ij)
-        cost_df = 0.0;
-        cost_df = (navirA * navirA) + (navirA * naoccA) + (naoccA * naoccA);
-        cost_df *= nQ;
-        cost_df /= 1024.0 * 1024.0;
-        cost_df *= sizeof(double);
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", cost_df);
-
-        // Cost of Integral transform for B(Q,ab)
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)nQ * (long long int)nso2_;
-        cost_ampAA += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_ampAA += (long long int)nQ * (long long int)nso_ * (long long int)navirA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        outfile->Printf("\tMemory requirement for DF-CC int trans: %9.2lf MB \n", cost_ampAA);
-
-        // Mem for amplitudes
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        cost_3amp = 3.0 * cost_ampAA;
-        cost_4amp = 4.0 * cost_ampAA;
-        cost_5amp = 5.0 * cost_ampAA;
-        /*
-        if ((cost_5amp+cost_df) <= memory_mb) {
-             outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_5amp);
-             outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_5amp+cost_df);
-             nincore_amp = 5;
-             t2_incore = true;
-             df_ints_incore = true;
-        }
-        */
-        if ((cost_4amp + cost_df) <= memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_4amp);
-            outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_4amp + cost_df);
-            nincore_amp = 4;
-            t2_incore = true;
-            df_ints_incore = true;
-        } else if ((cost_3amp + cost_df) <= memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-            // outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_3amp+cost_df);
-            outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-            nincore_amp = 3;
-            t2_incore = false;
-            df_ints_incore = false;
-        } else if (cost_3amp < memory_mb && cost_df < memory_mb) {
-            outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-            outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-            nincore_amp = 3;
-            t2_incore = false;
-            df_ints_incore = false;
-        } else {
-            outfile->Printf("\tWarning: There is NOT enough memory for CC contractions!\n");
-            outfile->Printf("\tIncrease memory by                    : %9.2lf MB \n", cost_3amp + cost_df - memory_mb);
-            throw PSIEXCEPTION("There is NOT enough memory for CC contractions!");
-        }
-
-        // W_abef term
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_ampAA += 2.0 * (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_ampAA += (long long int)navirA * (long long int)navirA * (long long int)navirA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        double cost_ampAA2 = 0.0;
-        cost_ampAA2 = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-        cost_ampAA2 += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-        cost_ampAA2 += 3.0 * (long long int)navirA * (long long int)navirA * (long long int)navirA;
-        cost_ampAA2 /= 1024.0 * 1024.0;
-        cost_ampAA2 *= sizeof(double);
-        cost_amp = MAX0(cost_ampAA, cost_ampAA2);
-        outfile->Printf("\tMemory requirement for Wabef term     : %9.2lf MB \n", cost_amp);
-
-        // cost_ppl_hm
-        cost_ppl_hm = ntri_abAA / 1024.0;
-        cost_ppl_hm *= cost_ppl_hm;
-        cost_ppl_hm *= sizeof(double);
-        cost_ppl_hm += cost_amp;
-        outfile->Printf("\tMemory for high mem Wabef algorithm   : %9.2lf MB \n", cost_ppl_hm);
-        if (cost_ppl_hm > memory_mb && Wabef_type_ == "AUTO") {
-            do_ppl_hm = false;
-            outfile->Printf("\tI will use the LOW_MEM Wabef algorithm! \n");
-        } else if (cost_ppl_hm <= memory_mb && Wabef_type_ == "AUTO") {
-            do_ppl_hm = true;
-            outfile->Printf("\tI will use the HIGH_MEM Wabef algorithm! \n");
-        }
-
-        // Mem alloc for DF ints
-        //if (df_ints_incore) {
-            malloc_mo_df_ints();
-        //}
-
-        //  Malloc
-        if (t2_incore) {
-            t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-        }
-
-    }  // end if (reference_ == "RESTRICTED")
-
-    else if (reference_ == "UNRESTRICTED") {
-        // memory requirements
-        cost_ampAA = 0.0;
-        cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-        cost_ampAA /= 1024.0 * 1024.0;
-        cost_ampAA *= sizeof(double);
-        cost_ampBB = (long long int)naocc2BB * (long long int)nvir2BB;
-        cost_ampBB /= 1024.0 * 1024.0;
-        cost_ampBB *= sizeof(double);
-        cost_ampAB = (long long int)nocc2AB * (long long int)nvir2AB;
-        cost_ampAB /= 1024.0 * 1024.0;
-        cost_ampAB *= sizeof(double);
-        cost_amp = MAX0(cost_ampAA, cost_ampBB);
-        cost_amp = MAX0(cost_amp, cost_ampAB);
-        cost_amp = 3.0 * cost_amp;
-        memory = Process::environment.get_memory();
-        memory_mb = (double)memory / (1024.0 * 1024.0);
-        outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-        outfile->Printf("\tMinimum required memory for amplitudes: %9.2lf MB \n", cost_amp);
-    }  // else if (reference_ == "UNRESTRICTED")
+    // Mem alloc for DF ints and T2
+    if (t2_incore && reference_ == "RESTRICTED") {
+        malloc_mo_df_ints();
+        t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
+    }
 
     // memalloc for density intermediates
     if (qchf_ == "TRUE" || dertype == "FIRST") {
@@ -1840,14 +1249,11 @@ void DFOCC::ccd_manager_cd() {
         gQp = std::make_shared<Tensor1d>("CCSDL G_Qp", nQ);
 
         timer_on("CCDL");
-        if (t2_incore || reference_ == "UNRESTRICTED") {
-            tstop();
-            tstart();
-            lambda_title();
-            outfile->Printf("\tSolving Lambda amplitude equations...\n");
-            ccdl_iterations();
-        } else
-            throw PSIEXCEPTION("There is NOT enough memory for Lambda equations!");
+        tstop();
+        tstart();
+        lambda_title();
+        outfile->Printf("\tSolving Lambda amplitude equations...\n");
+        ccdl_iterations();
         timer_off("CCDL");
     }
 
@@ -1896,7 +1302,7 @@ void DFOCC::omp3_manager_cd() {
     g1Q = std::make_shared<Tensor1d>("DF_BASIS_CC G1_Q", nQ);
     g1Qt2 = std::make_shared<Tensor1d>("DF_BASIS_CC G1t_Q", nQ);
 
-    oo_memory();
+    check_memory();
 
     // Fock
     fock();
@@ -2131,99 +1537,7 @@ void DFOCC::mp3_manager_cd() {
     // Memory allocation
     Jc = std::make_shared<Tensor1d>("DF_BASIS_SCF J_Q", nQ_ref);
 
-    // avaliable mem
-    memory = Process::environment.get_memory();
-    memory_mb = (double)memory / (1024.0 * 1024.0);
-    outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-
-    // memory requirements
-    // DF-CC B(Q,ab) + B(Q,ia) + B(Q,ij)
-    cost_df = 0.0;
-    cost_df = (navirA * navirA) + (navirA * naoccA) + (naoccA * naoccA);
-    cost_df *= nQ;
-    cost_df /= 1024.0 * 1024.0;
-    cost_df *= sizeof(double);
-    if (reference_ == "RESTRICTED")
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", cost_df);
-    else if (reference_ == "UNRESTRICTED")
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", 2.0 * cost_df);
-
-    // Cost of Integral transform for B(Q,ab)
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)nQ * (long long int)nso2_;
-    cost_ampAA += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-    cost_ampAA += (long long int)nQ * (long long int)nso_ * (long long int)navirA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    outfile->Printf("\tMemory requirement for DF-CC int trans: %9.2lf MB \n", cost_ampAA);
-
-    // Mem for amplitudes
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    cost_3amp = 3.0 * cost_ampAA;
-    cost_4amp = 4.0 * cost_ampAA;
-    cost_5amp = 5.0 * cost_ampAA;
-
-    if ((cost_4amp + cost_df) <= memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_4amp);
-        outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_4amp + cost_df);
-        nincore_amp = 4;
-        t2_incore = true;
-        df_ints_incore = true;
-    } else if ((cost_3amp + cost_df) <= memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-        // outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_3amp+cost_df);
-        outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-        nincore_amp = 3;
-        t2_incore = false;
-        df_ints_incore = false;
-    } else if (cost_3amp < memory_mb && cost_df < memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-        outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-        nincore_amp = 3;
-        t2_incore = false;
-        df_ints_incore = false;
-    } else {
-        outfile->Printf("\tWarning: There is NOT enough memory for CC contractions!\n");
-        outfile->Printf("\tIncrease memory by                    : %9.2lf MB \n", cost_3amp + cost_df - memory_mb);
-        throw PSIEXCEPTION("There is NOT enough memory for CC contractions!");
-    }
-
-    // W_abef term
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA += 2.0 * (long long int)nQ * (long long int)navirA * (long long int)navirA;
-    cost_ampAA += (long long int)navirA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    double cost_ampAA2 = 0.0;
-    cost_ampAA2 = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA2 += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-    cost_ampAA2 += 3.0 * (long long int)navirA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA2 /= 1024.0 * 1024.0;
-    cost_ampAA2 *= sizeof(double);
-    cost_amp = MAX0(cost_ampAA, cost_ampAA2);
-    outfile->Printf("\tMemory requirement for Wabef term     : %9.2lf MB \n", cost_amp);
-
-    // Mem alloc for DF ints
-    /*
-    if (df_ints_incore) {
-        bQijA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|IJ)", nQ, naoccA, naoccA);
-        bQiaA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|IA)", nQ, naoccA, navirA);
-        bQabA = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|AB)", nQ, navirA, navirA);
-        bQijA->read(psio_, PSIF_DFOCC_INTS);
-        bQiaA->read(psio_, PSIF_DFOCC_INTS);
-        bQabA->read(psio_, PSIF_DFOCC_INTS, true, true);
-    }
-    */
-
-    /*
-    if (t2_incore) {
-        t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
-    }
-    */
+    check_memory();
 
     // memalloc for density intermediates
     if (qchf_ == "TRUE" || dertype == "FIRST") {
@@ -2401,7 +1715,7 @@ void DFOCC::omp2_5_manager_cd() {
     g1Q = std::make_shared<Tensor1d>("DF_BASIS_CC G1_Q", nQ);
     g1Qt2 = std::make_shared<Tensor1d>("DF_BASIS_CC G1t_Q", nQ);
 
-    oo_memory();
+    check_memory();
 
     // Fock
     fock();
@@ -2639,81 +1953,7 @@ void DFOCC::mp2_5_manager_cd() {
     // Memory allocation
     Jc = std::make_shared<Tensor1d>("DF_BASIS_SCF J_Q", nQ_ref);
 
-    // avaliable mem
-    memory = Process::environment.get_memory();
-    memory_mb = (double)memory / (1024.0 * 1024.0);
-    outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-
-    // memory requirements
-    // DF-CC B(Q,ab) + B(Q,ia) + B(Q,ij)
-    cost_df = 0.0;
-    cost_df = (navirA * navirA) + (navirA * naoccA) + (naoccA * naoccA);
-    cost_df *= nQ;
-    cost_df /= 1024.0 * 1024.0;
-    cost_df *= sizeof(double);
-    if (reference_ == "RESTRICTED")
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", cost_df);
-    else if (reference_ == "UNRESTRICTED")
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", 2.0 * cost_df);
-
-    // Cost of Integral transform for B(Q,ab)
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)nQ * (long long int)nso2_;
-    cost_ampAA += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-    cost_ampAA += (long long int)nQ * (long long int)nso_ * (long long int)navirA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    outfile->Printf("\tMemory requirement for DF-CC int trans: %9.2lf MB \n", cost_ampAA);
-
-    // Mem for amplitudes
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    cost_3amp = 3.0 * cost_ampAA;
-    cost_4amp = 4.0 * cost_ampAA;
-    cost_5amp = 5.0 * cost_ampAA;
-
-    if ((cost_4amp + cost_df) <= memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_4amp);
-        outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_4amp + cost_df);
-        nincore_amp = 4;
-        t2_incore = true;
-        df_ints_incore = true;
-    } else if ((cost_3amp + cost_df) <= memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-        // outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_3amp+cost_df);
-        outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-        nincore_amp = 3;
-        t2_incore = false;
-        df_ints_incore = false;
-    } else if (cost_3amp < memory_mb && cost_df < memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-        outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-        nincore_amp = 3;
-        t2_incore = false;
-        df_ints_incore = false;
-    } else {
-        outfile->Printf("\tWarning: There is NOT enough memory for CC contractions!\n");
-        outfile->Printf("\tIncrease memory by                    : %9.2lf MB \n", cost_3amp + cost_df - memory_mb);
-        throw PSIEXCEPTION("There is NOT enough memory for CC contractions!");
-    }
-
-    // W_abef term
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA += 2.0 * (long long int)nQ * (long long int)navirA * (long long int)navirA;
-    cost_ampAA += (long long int)navirA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    double cost_ampAA2 = 0.0;
-    cost_ampAA2 = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA2 += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-    cost_ampAA2 += 3.0 * (long long int)navirA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA2 /= 1024.0 * 1024.0;
-    cost_ampAA2 *= sizeof(double);
-    cost_amp = MAX0(cost_ampAA, cost_ampAA2);
-    outfile->Printf("\tMemory requirement for Wabef term     : %9.2lf MB \n", cost_amp);
+    check_memory();
 
     // memalloc for density intermediates
     if (qchf_ == "TRUE" || dertype == "FIRST") {
@@ -2888,7 +2128,7 @@ void DFOCC::olccd_manager_cd() {
     g1Q = std::make_shared<Tensor1d>("DF_BASIS_CC G1_Q", nQ);
     g1Qt2 = std::make_shared<Tensor1d>("DF_BASIS_CC G1t_Q", nQ);
 
-    oo_memory();
+    check_memory();
 
     // Fock
     fock();
@@ -3092,81 +2332,7 @@ void DFOCC::lccd_manager_cd() {
         Jc = SharedTensor1d(new Tensor1d("DF_BASIS_SCF J_Q", nQ_ref));
     }
 
-    // avaliable mem
-    memory = Process::environment.get_memory();
-    memory_mb = (double)memory / (1024.0 * 1024.0);
-    outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-
-    // memory requirements
-    // DF-CC B(Q,ab) + B(Q,ia) + B(Q,ij)
-    cost_df = 0.0;
-    cost_df = (navirA * navirA) + (navirA * naoccA) + (naoccA * naoccA);
-    cost_df *= nQ;
-    cost_df /= 1024.0 * 1024.0;
-    cost_df *= sizeof(double);
-    if (reference_ == "RESTRICTED")
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", cost_df);
-    else if (reference_ == "UNRESTRICTED")
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", 2.0 * cost_df);
-
-    // Cost of Integral transform for B(Q,ab)
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)nQ * (long long int)nso2_;
-    cost_ampAA += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-    cost_ampAA += (long long int)nQ * (long long int)nso_ * (long long int)navirA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    outfile->Printf("\tMemory requirement for DF-CC int trans: %9.2lf MB \n", cost_ampAA);
-
-    // Mem for amplitudes
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    cost_3amp = 3.0 * cost_ampAA;
-    cost_4amp = 4.0 * cost_ampAA;
-    cost_5amp = 5.0 * cost_ampAA;
-
-    if ((cost_4amp + cost_df) <= memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_4amp);
-        outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_4amp + cost_df);
-        nincore_amp = 4;
-        t2_incore = true;
-        df_ints_incore = true;
-    } else if ((cost_3amp + cost_df) <= memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-        // outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_3amp+cost_df);
-        outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-        nincore_amp = 3;
-        t2_incore = false;
-        df_ints_incore = false;
-    } else if (cost_3amp < memory_mb && cost_df < memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-        outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-        nincore_amp = 3;
-        t2_incore = false;
-        df_ints_incore = false;
-    } else {
-        outfile->Printf("\tWarning: There is NOT enough memory for CC contractions!\n");
-        outfile->Printf("\tIncrease memory by                    : %9.2lf MB \n", cost_3amp + cost_df - memory_mb);
-        throw PSIEXCEPTION("There is NOT enough memory for CC contractions!");
-    }
-
-    // W_abef term
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA += 2.0 * nQ * navirA * navirA;
-    cost_ampAA += (long long int)navirA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    double cost_ampAA2 = 0.0;
-    cost_ampAA2 = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA2 += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-    cost_ampAA2 += 3.0 * navirA * navirA * navirA;
-    cost_ampAA2 /= 1024.0 * 1024.0;
-    cost_ampAA2 *= sizeof(double);
-    cost_amp = MAX0(cost_ampAA, cost_ampAA2);
-    outfile->Printf("\tMemory requirement for Wabef term     : %9.2lf MB \n", cost_amp);
+    check_memory();
 
     // memalloc for density intermediates
     if (qchf_ == "TRUE" || dertype == "FIRST") {
@@ -3318,7 +2484,7 @@ void DFOCC::oremp_manager_cd() {
     g1Q = std::make_shared<Tensor1d>("DF_BASIS_CC G1_Q", nQ);         //CSB ???
     g1Qt2 = std::make_shared<Tensor1d>("DF_BASIS_CC G1t_Q", nQ);      //CSB ???
 
-    oo_memory();
+    check_memory();
 
     // Fock
     fock();
@@ -3518,81 +2684,7 @@ void DFOCC::remp_manager_cd() {
         Jc = std::make_shared<Tensor1d>("DF_BASIS_SCF J_Q", nQ_ref);
     }
 
-    // avaliable mem
-    memory = Process::environment.get_memory();
-    memory_mb = (double)memory / (1024.0 * 1024.0);
-    outfile->Printf("\n\tAvailable memory                      : %9.2lf MB \n", memory_mb);
-
-    // memory requirements
-    // DF-CC B(Q,ab) + B(Q,ia) + B(Q,ij)
-    cost_df = 0.0;
-    cost_df = (navirA * navirA) + (navirA * naoccA) + (naoccA * naoccA);
-    cost_df *= nQ;
-    cost_df /= 1024.0 * 1024.0;
-    cost_df *= sizeof(double);
-    if (reference_ == "RESTRICTED")
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", cost_df);
-    else if (reference_ == "UNRESTRICTED")
-        outfile->Printf("\tMemory requirement for 3-index ints   : %9.2lf MB \n", 2.0 * cost_df);
-
-    // Cost of Integral transform for B(Q,ab)
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)nQ * (long long int)nso2_;
-    cost_ampAA += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-    cost_ampAA += (long long int)nQ * (long long int)nso_ * (long long int)navirA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    outfile->Printf("\tMemory requirement for DF-CC int trans: %9.2lf MB \n", cost_ampAA);
-
-    // Mem for amplitudes
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)naocc2AA * (long long int)nvir2AA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    cost_3amp = 3.0 * cost_ampAA;
-    cost_4amp = 4.0 * cost_ampAA;
-    cost_5amp = 5.0 * cost_ampAA;
-
-    if ((cost_4amp + cost_df) <= memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_4amp);
-        outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_4amp + cost_df);
-        nincore_amp = 4;
-        t2_incore = true;
-        df_ints_incore = true;
-    } else if ((cost_3amp + cost_df) <= memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-        // outfile->Printf("\tTotal memory requirement for DF+CC int: %9.2lf MB \n", cost_3amp+cost_df);
-        outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-        nincore_amp = 3;
-        t2_incore = false;
-        df_ints_incore = false;
-    } else if (cost_3amp < memory_mb && cost_df < memory_mb) {
-        outfile->Printf("\tMemory requirement for CC contractions: %9.2lf MB \n", cost_3amp);
-        outfile->Printf("\tWarning: T2 amplitudes will be stored on the disk!\n");
-        nincore_amp = 3;
-        t2_incore = false;
-        df_ints_incore = false;
-    } else {
-        outfile->Printf("\tWarning: There is NOT enough memory for CC contractions!\n");
-        outfile->Printf("\tIncrease memory by                    : %9.2lf MB \n", cost_3amp + cost_df - memory_mb);
-        throw PSIEXCEPTION("There is NOT enough memory for CC contractions!");
-    }
-
-    // W_abef term
-    cost_ampAA = 0.0;
-    cost_ampAA = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA += 2.0 * (long long int)nQ * (long long int)navirA * (long long int)navirA;
-    cost_ampAA += (long long int)navirA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA /= 1024.0 * 1024.0;
-    cost_ampAA *= sizeof(double);
-    double cost_ampAA2 = 0.0;
-    cost_ampAA2 = (long long int)naoccA * (long long int)naoccA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA2 += (long long int)nQ * (long long int)navirA * (long long int)navirA;
-    cost_ampAA2 += 3.0 * (long long int)navirA * (long long int)navirA * (long long int)navirA;
-    cost_ampAA2 /= 1024.0 * 1024.0;
-    cost_ampAA2 *= sizeof(double);
-    cost_amp = MAX0(cost_ampAA, cost_ampAA2);
-    outfile->Printf("\tMemory requirement for Wabef term     : %9.2lf MB \n", cost_amp);
+    check_memory();
 
     // memalloc for density intermediates
     if (qchf_ == "TRUE" || dertype == "FIRST") {

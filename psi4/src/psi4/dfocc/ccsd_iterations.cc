@@ -146,7 +146,7 @@ void DFOCC::ccsd_iterations() {
     if (do_diis_ == 1) ccsdDiisManager->delete_diis_file();
 
     // Mem alloc for DF ints
-    if (df_ints_incore && cc_lambda_ == "FALSE") {
+    if (t2_incore && cc_lambda_ == "FALSE") {
         reset_mo_df_ints();
     }
 

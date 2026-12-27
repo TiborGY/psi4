@@ -442,7 +442,6 @@ void DFOCC::pdm_title() {
 double DFOCC::compute_energy() {
     // Call the appropriate manager
     // do_cd = "FALSE";
-    nincore_amp = 3;
     if (wfn_type_ == "DF-OMP2" && orb_opt_ == "TRUE" && do_cd == "FALSE")
         omp2_manager();
     else if (wfn_type_ == "DF-OMP2" && orb_opt_ == "FALSE" && do_cd == "FALSE")

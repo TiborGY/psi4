@@ -114,7 +114,7 @@ void DFOCC::lccd_iterations() {
 
     /*
     // Mem alloc for DF ints
-    if (df_ints_incore && reference_ == "RESTRICTED") {
+    if (t2_incore && reference_ == "RESTRICTED") {
         bQijA.reset();
         bQiaA.reset();
         bQabA.reset();

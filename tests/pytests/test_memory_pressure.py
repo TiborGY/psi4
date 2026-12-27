@@ -54,6 +54,7 @@ fnocc_conv = {"qc_module": "fnocc", "scf_type": "pk", "cc_type": "conv", "mp_typ
 fnocc_df = {"qc_module": "fnocc", "scf_type": "disk_df", "df_ints_io": "save", "cc_type": "df"}  # fnocc DF-CC wants C1
 dfocc_lowmem_ladder = r"I will use the LOW_MEM Wabef algorithm!"
 dfocc_direct_t = r"I will use the DIRECT algorithm for \(ia\|bc\) in \(T\)!"
+dfocc_t2_on_disk = r"T2 amplitudes will be stored on the disk"
 dfocc_df = {**fnocc_df, "qc_module": "occ", "basis": "cc-pvtz", "freeze_core": False}
 
 pressure_cases = [
@@ -71,6 +72,10 @@ pressure_cases = [
     # dfocc OCCD: needs ~14 MB to run, and ~19 MB for the high-memory ladder or the in-core (T)
     pytest.param("neon_dimer_c1", "occd", dfocc_df, 16_000_000, [dfocc_lowmem_ladder], id="dfocc-occd-lowmem", marks=[pytest.mark.dfocc, pytest.mark.df]),
     pytest.param("neon_dimer_c1", "occd(t)", {**dfocc_df, "triples_iabc_type": "auto"}, 16_000_000, [dfocc_direct_t], id="dfocc-occd_t_-lowmem", marks=[pytest.mark.dfocc, pytest.mark.df]),
+    # dfocc CCD and CCSD: need ~13 MB to run; T2 stays in core above ~14 MB (CCD) or ~18 MB (CCSD)
+    pytest.param("neon_dimer_c1", "ccd", dfocc_df, 13_000_000, [dfocc_t2_on_disk], id="dfocc-ccd-t2disk", marks=[pytest.mark.dfocc, pytest.mark.df]),
+    pytest.param("neon_dimer_c1", "ccsd", dfocc_df, 14_000_000, [dfocc_t2_on_disk], id="dfocc-ccsd-t2disk", marks=[pytest.mark.dfocc, pytest.mark.df]),
+    pytest.param("neon_dimer_c1", "ccsd(t)", dfocc_df, 14_000_000, [dfocc_t2_on_disk], id="dfocc-ccsd_t_-t2disk", marks=[pytest.mark.dfocc, pytest.mark.df]),
 ]  # yapf: disable
 
 

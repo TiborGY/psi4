@@ -238,21 +238,31 @@ course users can use any DFT functional available in |PSIfour|.
 Memory
 ~~~~~~
 
-With DF or CD integrals, the orbital-optimized methods print how much memory each step needs. If the largest amount exceeds
-the :ref:`memory setting <sec:memory>`, the calculation stops at the start and names the amount to set.
+With DF or CD integrals, all methods on this page print how much memory each step needs. If the largest amount exceeds the
+:ref:`memory setting <sec:memory>`, the calculation stops at the start and names the amount to set. Closed-shell CCD, CCSD,
+and CCSD(T) energies first try to store the amplitudes on disk, which needs less memory, but more time.
+
 For small molecules, the three-index integrals need most of the memory. For large molecules, it is the arrays with
 :math:`(o v)^2` double-precision numbers, where :math:`o` and :math:`v` are the numbers of active occupied and virtual
 orbitals. Besides the integrals, the methods hold this many of these arrays (the last column is for ``set do_diis false``):
 
-================  ====  =============  =============
-Method            RHF   UHF and ROHF   Without DIIS
-================  ====  =============  =============
-OMP2              4     4.5            4
-OMP2.5 and OMP3   5.5   7.5            4
-OLCCD             4     4.5            4
-OREMP2            5     5              5
-OCCD              5.5   7.5            4 (RHF), 5
-================  ====  =============  =============
+=======================  =============  =============  =============
+Method                   RHF            UHF and ROHF   Without DIIS
+=======================  =============  =============  =============
+OMP2                     4              4.5            4
+OMP2.5 and OMP3          5.5            7.5            4
+OLCCD                    4              4.5            4
+OREMP2                   5              5              5
+OCCD                     5.5            7.5            4 (RHF), 5
+MP2                      3              2              3 (RHF), 2
+MP2.5 and MP3            4              4              4
+LCCD, CCD, and CCSD      4              5.5            4 (RHF), 5
+REMP2                    5              5.5            5
+CCD and CCSD on disk     3.5            n/a            3.5
+=======================  =============  =============  =============
+
+Gradients need 4 arrays for MP2 and 5 for closed-shell CCSD. Gradients of open-shell CCSD and CCSD(T), and open-shell
+a-CCSD(T), also hold two arrays with :math:`o v^3` numbers, often the largest amount of all.
 
 .. _`sec:occ_oo_mtds`:
 

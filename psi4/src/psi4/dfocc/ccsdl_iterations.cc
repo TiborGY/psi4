@@ -292,7 +292,7 @@ void DFOCC::ccsdl_iterations() {
         l2.reset();
 
         // Mem free for DF ints
-        // if (df_ints_incore) {
+        // if (t2_incore) {
         bQijA.reset();
         bQiaA.reset();
         bQabA.reset();
