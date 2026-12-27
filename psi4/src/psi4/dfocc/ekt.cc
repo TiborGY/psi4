@@ -120,18 +120,10 @@ void Ektip::compute_ektip() {
     // Diagonalize OPDM
     G1_->diagonalize(Uvec_, diagG1_, cutoff_);
 
-    // Make sure all eigenvalues are positive
+    // Form g^(-1/2) from the absolute eigenvalues. Orbitals without occupation don't contribute
     for (int i = 0; i < norb_; ++i) {
-        if (diagG1_->get(i) < 0.0) diagG1_->set(i, -1.0 * diagG1_->get(i));
-    }
-
-    // Form g^(-1/2)
-    for (int i = 0; i < norb_; ++i) {
-        diagG1_->set(i, 1 / std::sqrt(diagG1_->get(i)));
-    }
-
-    for (int i = 0; i < norb_; ++i) {
-        G1half_->set(i, i, diagG1_->get(i));
+        const double occ = std::fabs(diagG1_->get(i));
+        G1half_->set(i, i, occ > 1.0e-12 ? 1 / std::sqrt(occ) : 0.0);
     }
 
     temp_->gemm(false, true, G1half_, Uvec_, 1.0, 0.0);

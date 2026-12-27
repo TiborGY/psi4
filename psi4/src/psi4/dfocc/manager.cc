@@ -77,7 +77,8 @@ void DFOCC::check_memory() {
 
     // Each step needs the large arrays that it holds at the same time
     need("DF int trans", qmax * std::max(2 * n * n + qmax, mp2_energy ? 0 : n * n + n * v + v * v));
-    if (grad) need("DF back trans", qmax * (3 * n * n + qmax) + (uhf && ccsd ? qvv : 0));
+    if (options_.get_str("DERTYPE") == "FIRST")
+        need("DF back trans", qmax * (3 * n * n + qmax) + (uhf && ccsd ? qvv : 0));
     t2_incore = true;
     if (mp2) {
         need("amplitudes", mp2_energy ? (uhf ? 2 : 3) * amp : 4 * amp + qov);
@@ -3294,8 +3295,8 @@ void DFOCC::qchf_manager() {
 void DFOCC::response_helper() {
     set_opdm();
     if (oeprop_ == "TRUE") oeprop();
-    if (dertype == "FIRST") dfgrad();
-    if (ekt_ip_ == "TRUE" and do_cd == "FALSE") ekt_ip();
+    if (options_.get_str("DERTYPE") == "FIRST") dfgrad();
+    if (ekt_ip_ == "TRUE") ekt_ip();
 }
 
 }  // namespace dfoccwave

@@ -108,6 +108,12 @@ void DFOCC::common_init() {
     triples_iabc_type_ = options_.get_str("TRIPLES_IABC_TYPE");
     do_cd = options_.get_str("CHOLESKY");
 
+    if (ekt_ip_ == "TRUE") {
+        if (do_cd == "TRUE" || wfn_type_ == "DF-CCSD(AT)")
+            throw PSIEXCEPTION("EKT_IP is not available for a-CCSD(T) or with Cholesky vectors.");
+        // It needs the relaxed densities of a gradient. For an energy, response_helper() skips the gradient itself
+        if (orb_opt_ == "FALSE") dertype = "FIRST";
+    }
     if ((dertype == "FIRST" || orb_opt_ == "TRUE" || wfn_type_ == "DF-CCSD(AT)") && cc_lambda_ == "FALSE") {
         cc_lambda_ = "TRUE";
         outfile->Printf("\tWarning: cc_lambda option is changed to TRUE\n");
@@ -196,7 +202,7 @@ void DFOCC::common_init() {
 
     // Only ROHF-CC energy is available, not the gradients
     if (reference == "ROHF" && orb_opt_ == "FALSE" && dertype == "FIRST") {
-        throw PSIEXCEPTION("ROHF DF-CC analytic gradients are not available, UHF DF-CC is recommended.");
+        throw PSIEXCEPTION("ROHF DF-CC analytic gradients and EKT_IP are not available, UHF DF-CC is recommended.");
     }
 
     // DIIS
@@ -236,7 +242,7 @@ void DFOCC::common_init() {
 
     // Frozen virtual
     if (nfrzv > 0 && dertype == "FIRST" && wfn_type_ != "DF-CCSD(T)") {
-        throw PSIEXCEPTION("Frozen virtual gradients are not available for this method.");
+        throw PSIEXCEPTION("Frozen virtual gradients and EKT_IP are not available for this method.");
     }
     if (nfrzv > 0 && orb_opt_ == "TRUE") {
         throw PSIEXCEPTION("Frozen virtual approximation is not available for orbital-optimized methods.");

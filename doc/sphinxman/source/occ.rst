@@ -261,8 +261,32 @@ REMP2                    5              5.5            5
 CCD and CCSD on disk     3.5            n/a            3.5
 =======================  =============  =============  =============
 
-Gradients need 4 arrays for MP2 and 5 for closed-shell CCSD. Gradients of open-shell CCSD and CCSD(T), and open-shell
-a-CCSD(T), also hold two arrays with :math:`o v^3` numbers, often the largest amount of all.
+Gradients, and energies with |dfocc__ekt_ip|, need 4 arrays for MP2 and 5 for closed-shell CCSD. For open-shell CCSD and
+CCSD(T), they also hold two arrays with :math:`o v^3` numbers, often the largest amount of all. So do open-shell a-CCSD(T)
+energies.
+
+.. index:: ionization potential; extended Koopmans' theorem
+
+Ionization Potentials
+~~~~~~~~~~~~~~~~~~~~~
+
+With |dfocc__ekt_ip|, the density-fitted methods print vertical ionization potentials and pole strengths from the extended
+Koopmans' theorem [Bozkaya:2013:ekt]_ [Bozkaya:2018:ekt]_. For open shells, there is one table for each spin::
+
+    set {
+      reference    uhf
+      cc_type      df
+      qc_module    occ
+      ekt_ip       true
+    }
+
+    energy('ccsd')
+
+The potentials are available for the orbital-optimized methods, and with RHF and UHF also for MP2, MP2.5, MP3, LCCD, CCD,
+CCSD, and CCSD(T). The latter methods then need the relaxed densities of a gradient, so the energy takes two to five times
+as long. OCCD(T) prints the values of OCCD. MP2, CCSD(T), and closed-shell CCSD need ``set qc_module occ``, because their
+default modules ignore the option. It is not available for REMP2 and a-CCSD(T), with Cholesky vectors, and, except for
+CCSD(T), with frozen virtual orbitals.
 
 .. _`sec:occ_oo_mtds`:
 
@@ -383,6 +407,7 @@ Basic DFOCC Keywords
 .. include:: /autodir_options_c/dfocc__max_mograd_convergence.rst
 .. include:: /autodir_options_c/dfocc__mo_maxiter.rst
 .. include:: /autodir_options_c/dfocc__orb_opt.rst
+.. include:: /autodir_options_c/dfocc__ekt_ip.rst
 
 Advanced DFOCC Keywords
 ~~~~~~~~~~~~~~~~~~~~~~~

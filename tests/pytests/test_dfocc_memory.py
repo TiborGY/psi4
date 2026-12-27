@@ -24,6 +24,7 @@ _tz = {"basis": "cc-pvtz", "freeze_core": True}  # the integrals need most
 _ne2 = {"basis": "cc-pvtz", "freeze_core": False}  # the term with (ab|cd) needs most
 _no_diis = {**_dz, "do_diis": False}
 _high_mem = {"ppl_type": "high_mem"}
+_ekt = {**_dz, "ekt_ip": True}  # like a gradient, but without its last step
 
 
 def _scf(molecule, reference, options):
@@ -103,6 +104,8 @@ def _needed(method, ref_wfn, driver=psi4.energy):
     pytest.param("NH2", "uhf", "omp3", _tz, 13.2, id="uhf-omp3-ladder"),
     pytest.param("NH2", "uhf", "a-ccsd(t)", _tz, 21.2, id="uhf-a-ccsd_t-tz"),
     pytest.param("NH2", "uhf", "occd(t)", _tz, 16.8, id="uhf-occd_t"),
+    pytest.param("Ne4", "rhf", "mp2", _ekt, 16.6, id="rhf-mp2-ekt"),
+    pytest.param("Ne4", "uhf", "ccsd(t)", _ekt, 68.5, id="uhf-ccsd_t-ekt"),
 ])  # yapf: disable
 def test_dfocc_memory(molecule, reference, method, options, measured):
     needed = _needed(method, _scf(molecule, reference, options))

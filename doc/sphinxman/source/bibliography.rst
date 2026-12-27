@@ -449,6 +449,12 @@ Bibliography
    *J. Chem. Phys.* **139**, 104116 (2013).
    https://doi.org/10.1063/1.4820877
 
+.. [Bozkaya:2013:ekt]
+   "The extended Koopmans' theorem for orbital-optimized methods: Accurate computation of ionization potentials",
+   U. Bozkaya,
+   *J. Chem. Phys.* **139**, 154105 (2013).
+   https://doi.org/10.1063/1.4825041
+
 .. [Grimme:2004:1463]
    "Accurate description of van der Waals complexes by density functional theory including empirical corrections",
    S. Grimme,
@@ -1027,6 +1033,12 @@ Bibliography
    U. Bozkaya,
    *J. Comput. Chem.* **39**, 351 (2018).
    https://doi.org/10.1002/jcc.25122
+
+.. [Bozkaya:2018:ekt]
+   "State-of-the-Art Computations of Vertical Ionization Potentials with the Extended Koopmans' Theorem Integrated with the CCSD(T) Method",
+   U. Bozkaya and A. Ünal,
+   *J. Phys. Chem. A* **122**, 4375 (2018).
+   https://doi.org/10.1021/acs.jpca.8b01851
 
 .. [Bozkaya:2020:dfoccd]
    "Energy and analytic gradients for the orbital-optimized coupled-cluster doubles method with the density-fitting approximation: An efficient implementation",

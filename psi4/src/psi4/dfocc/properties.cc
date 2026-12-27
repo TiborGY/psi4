@@ -83,61 +83,32 @@ void DFOCC::oeprop() {
 void DFOCC::ekt_ip() {
     outfile->Printf("\tComputing EKT IPs...\n");
 
-    SharedTensor2d G;
-    SharedTensor1d eigA, eigB, psA, psB;
-
     timer_on("ekt");
-    if (reference_ == "RESTRICTED") {
+    auto print_ips = [&](const char* spin, int nocc, const SharedTensor2d& GFM, const SharedTensor2d& OPDM,
+                         double scale_ps) {
+        Ektip ekt("EKT", nocc, nmo_, GFM, OPDM, 1.0, scale_ps);
+        SharedTensor1d eig = ekt.eocc();
+        SharedTensor1d ps = ekt.psocc();
 
-        // Call EKT
-        auto ektA = std::make_shared<Ektip>("Alpha EKT", noccA, nmo_, GF, G1, 1.0, 0.5);
-
-        // Print IPs
-        outfile->Printf("\n\tEKT Ionization Potentials (Alpha Spin Case) \n");
+        outfile->Printf("\n\tEKT Ionization Potentials (%s Spin Case) \n", spin);
         outfile->Printf("\t------------------------------------------------------------------- \n");
+        outfile->Printf("\tState    -IP (a.u.)       IP (eV)        Pole Strength \n");
+        outfile->Printf("\t------------------------------------------------------------------- \n");
+        for (int i = 0; i < nocc; ++i) {
+            outfile->Printf("\t%3d %15.6f %15.6f %15.6f \n", i + 1, eig->get(i), -eig->get(i) * pc_hartree2ev,
+                            ps->get(i));
+        }
+        outfile->Printf("\t------------------------------------------------------------------- \n");
+    };
 
-        // print alpha IPs
-        if (print_ < 2) {
-            // get only occupieds
-            eigA = ektA->eocc();
-            psA = ektA->psocc();
-
-            outfile->Printf("\tState    -IP (a.u.)       IP (eV)        Pole Strength \n");
-            outfile->Printf("\t------------------------------------------------------------------- \n");
-            for (int i = 0; i < noccA; ++i) {
-                outfile->Printf("\t%3d %15.6f %15.6f %15.6f \n", i + 1, eigA->get(i), -eigA->get(i) * pc_hartree2ev,
-                                psA->get(i));
-            }
-            outfile->Printf("\t------------------------------------------------------------------- \n");
-        }  // end if
-
-        else if (print_ >= 2) {
-            // get all
-            eigA = ektA->eorb();
-            psA = ektA->ps();
-
-            outfile->Printf("\tState    Symmetry   -IP (a.u.)       IP (eV)        Pole Strength \n");
-            outfile->Printf("\t------------------------------------------------------------------- \n");
-            for (int i = 0; i < noccA; ++i) {
-                outfile->Printf("\t%3d %15.6f %15.6f %15.6f \n", i + 1, eigA->get(i), -eigA->get(i) * pc_hartree2ev,
-                                psA->get(i));
-            }
-            outfile->Printf("\t------------------------------------------------------------------- \n");
-        }  // end else if
-
-        // delete
-        ektA.reset();
-        eigA.reset();
-        psA.reset();
-
-    }  // end if (reference_ == "RESTRICTED")
-
-    else if (reference_ == "UNRESTRICTED") {
-        // Not implemented yet
-    }  // else if (reference_ == "UNRESTRICTED")
+    if (reference_ == "RESTRICTED") {
+        print_ips("Alpha", noccA, GF, G1, 0.5);  // GF and G1 are sums over both spins
+    } else if (reference_ == "UNRESTRICTED") {
+        print_ips("Alpha", noccA, GFA, G1A, 1.0);
+        print_ips("Beta", noccB, GFB, G1B, 1.0);
+    }
     timer_off("ekt");
-    // outfile->Printf("\tekt is done.\n");
-}  // properties.cc
+}  // end ekt_ip
 
 }  // namespace dfoccwave
 }  // namespace psi
