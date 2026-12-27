@@ -623,7 +623,8 @@ void DFOCC::common_malloc() {
         eigvvB = std::make_shared<Tensor1d>("epsilon <a|b>", navirB);
 
         // if we need PDMs
-        if (orb_opt_ == "TRUE" || dertype != "NONE" || oeprop_ == "TRUE" || qchf_ == "TRUE" || ekt_ip_ == "TRUE") {
+        if (orb_opt_ == "TRUE" || dertype != "NONE" || oeprop_ == "TRUE" || qchf_ == "TRUE" || cc_lambda_ == "TRUE" ||
+            ekt_ip_ == "TRUE") {
             GijA = std::make_shared<Tensor2d>("G Intermediate <I|J>", naoccA, naoccA);
             GijB = std::make_shared<Tensor2d>("G Intermediate <i|j>", naoccB, naoccB);
             GabA = std::make_shared<Tensor2d>("G Intermediate <A|B>", navirA, navirA);
