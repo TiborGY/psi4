@@ -80,7 +80,6 @@ protected:
     SharedMatrix hessian_response_spin(int spin);
     void overlap_deriv(std::shared_ptr<Matrix> C, 
                               std::shared_ptr<Matrix> Cocc,
-                              std::shared_ptr<Matrix> Cvir,
                               int nso, int nocc, int nvir, bool alpha);
 
     void kinetic_deriv(std::shared_ptr<Matrix> C, 

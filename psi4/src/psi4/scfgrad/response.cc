@@ -89,13 +89,11 @@ std::shared_ptr<Matrix> RSCFDeriv::hessian_response() {
     std::shared_ptr<Vector> eps_vir = epsilon_a_subset("AO", "VIR");
     std::shared_ptr<Matrix> C = Ca_subset("AO", "ALL");
     std::shared_ptr<Matrix> Cocc = Ca_subset("AO", "OCC");
-    std::shared_ptr<Matrix> Cvir = Ca_subset("AO", "VIR");
     std::shared_ptr<Matrix> Dt = Da_subset("AO");
     double** Dap = Dt->pointer();
 
     double** Cp = C->pointer();
     double** Cop = Cocc->pointer();
-    double** Cvp = Cvir->pointer();
     double* ep = eps->pointer();
     double* eop = eps_occ->pointer();
     double* evp = eps_vir->pointer();
@@ -128,20 +126,14 @@ std::shared_ptr<Matrix> RSCFDeriv::hessian_response() {
         double** Smiyp = Smiy->pointer();
         double** Smizp = Smiz->pointer();
 
-        auto Sai = std::make_shared<Matrix>("Sai", nvir, nocc);
-        double** Saip = Sai->pointer();
         auto Sij = std::make_shared<Matrix>("Sij", nocc, nocc);
         double** Sijp = Sij->pointer();
         auto Spi = std::make_shared<Matrix>("Spi", nmo, nocc);
         double** Spip = Spi->pointer();
 
-        psio_address next_Sai = PSIO_ZERO;
         psio_address next_Sij = PSIO_ZERO;
-        psio_address next_Smi = PSIO_ZERO;
         psio_address next_Spi = PSIO_ZERO;
         // These entries are written in turns below, so set their sizes first
-        psio_->reserve(PSIF_HESS, "Smi^A", 3 * natom * static_cast<size_t>(nso) * nocc * sizeof(double));
-        psio_->reserve(PSIF_HESS, "Sai^A", 3 * natom * static_cast<size_t>(nvir) * nocc * sizeof(double));
         psio_->reserve(PSIF_HESS, "Sij^A", 3 * natom * static_cast<size_t>(nocc) * nocc * sizeof(double));
         psio_->reserve(PSIF_HESS, "Spi^A", 3 * natom * static_cast<size_t>(nmo) * nocc * sizeof(double));
 
@@ -272,29 +264,6 @@ std::shared_ptr<Matrix> RSCFDeriv::hessian_response() {
 #ifdef USING_BrianQC
             }
 #endif
-            // Smi_x
-            psio_->write(PSIF_HESS, "Smi^A", (char*)Smixp[0], static_cast<size_t>(nso) * nocc * sizeof(double),
-                         next_Smi, &next_Smi);
-            // Smi_y
-            psio_->write(PSIF_HESS, "Smi^A", (char*)Smiyp[0], static_cast<size_t>(nso) * nocc * sizeof(double),
-                         next_Smi, &next_Smi);
-            // Smi_z
-            psio_->write(PSIF_HESS, "Smi^A", (char*)Smizp[0], static_cast<size_t>(nso) * nocc * sizeof(double),
-                         next_Smi, &next_Smi);
-
-            // Sai_x
-            C_DGEMM('T', 'N', nvir, nocc, nso, 0.5, Cvp[0], nvir, Smixp[0], nocc, 0.0, Saip[0], nocc);
-            psio_->write(PSIF_HESS, "Sai^A", (char*)Saip[0], static_cast<size_t>(nvir) * nocc * sizeof(double),
-                         next_Sai, &next_Sai);
-            // Sai_y
-            C_DGEMM('T', 'N', nvir, nocc, nso, 0.5, Cvp[0], nvir, Smiyp[0], nocc, 0.0, Saip[0], nocc);
-            psio_->write(PSIF_HESS, "Sai^A", (char*)Saip[0], static_cast<size_t>(nvir) * nocc * sizeof(double),
-                         next_Sai, &next_Sai);
-            // Sai_z
-            C_DGEMM('T', 'N', nvir, nocc, nso, 0.5, Cvp[0], nvir, Smizp[0], nocc, 0.0, Saip[0], nocc);
-            psio_->write(PSIF_HESS, "Sai^A", (char*)Saip[0], static_cast<size_t>(nvir) * nocc * sizeof(double),
-                         next_Sai, &next_Sai);
-
             // Sij_x
             C_DGEMM('T', 'N', nocc, nocc, nso, 0.5, Cop[0], nocc, Smixp[0], nocc, 0.0, Sijp[0], nocc);
             psio_->write(PSIF_HESS, "Sij^A", (char*)Sijp[0], static_cast<size_t>(nocc) * nocc * sizeof(double),
@@ -2505,7 +2474,6 @@ std::shared_ptr<Matrix> USCFDeriv::hessian_response()
     std::shared_ptr<Vector> eps_avir = epsilon_a_subset("AO","VIR");
     std::shared_ptr<Matrix> Ca    = Ca_subset("AO","ALL");
     std::shared_ptr<Matrix> Ca_occ = Ca_subset("AO","OCC");
-    std::shared_ptr<Matrix> Ca_vir = Ca_subset("AO","VIR");
     std::shared_ptr<Matrix> Da = Da_subset("AO");
 
     std::shared_ptr<Vector> eps_b     = epsilon_b_subset("AO","ALL");
@@ -2513,7 +2481,6 @@ std::shared_ptr<Matrix> USCFDeriv::hessian_response()
     std::shared_ptr<Vector> eps_bvir = epsilon_b_subset("AO","VIR");
     std::shared_ptr<Matrix> Cb    = Cb_subset("AO","ALL");
     std::shared_ptr<Matrix> Cb_occ = Cb_subset("AO","OCC");
-    std::shared_ptr<Matrix> Cb_vir = Cb_subset("AO","VIR");
     std::shared_ptr<Matrix> Db = Db_subset("AO");
 
     std::shared_ptr<Matrix> Dt = Da_subset("AO")->clone();
@@ -2540,8 +2507,8 @@ std::shared_ptr<Matrix> USCFDeriv::hessian_response()
 
     // =>  These functions write alpha/beta components of intermediates to disk <= //
     // Overlap derivatives
-    overlap_deriv(Ca, Ca_occ, Ca_vir, nso, naocc, navir, true);
-    overlap_deriv(Cb, Cb_occ, Cb_vir, nso, nbocc, nbvir, false);
+    overlap_deriv(Ca, Ca_occ, nso, naocc, navir, true);
+    overlap_deriv(Cb, Cb_occ, nso, nbocc, nbvir, false);
 
     // Kinetic derivatives
     kinetic_deriv(Ca, Ca_occ, nso, naocc, navir, true);
@@ -2955,14 +2922,12 @@ std::shared_ptr<Matrix> USCFDeriv::hessian_response()
 
 void USCFDeriv::overlap_deriv(std::shared_ptr<Matrix> C, 
                               std::shared_ptr<Matrix> Cocc,
-                              std::shared_ptr<Matrix> Cvir,
                               int nso, int nocc, int nvir, bool alpha)
 {
     // Overlap derivatives
 
     double** Cp  = C->pointer();  
     double** Cop = Cocc->pointer();
-    double** Cvp = Cvir->pointer(); 
 
     std::shared_ptr<OneBodyAOInt> Sint(integral_->ao_overlap(1));
     size_t nmo = nocc + nvir;
@@ -2975,16 +2940,12 @@ void USCFDeriv::overlap_deriv(std::shared_ptr<Matrix> C,
     double** Smiyp = Smiy->pointer();
     double** Smizp = Smiz->pointer();
 
-    auto Sai = std::make_shared<Matrix>("Sai",nvir,nocc);
-    double** Saip = Sai->pointer();
     auto Sij = std::make_shared<Matrix>("Sij",nocc,nocc);
     double** Sijp = Sij->pointer();
     auto Spi = std::make_shared<Matrix>("Spi",nmo,nocc);
     double** Spip = Spi->pointer();
 
-    psio_address next_Sai = PSIO_ZERO;
     psio_address next_Sij = PSIO_ZERO;
-    psio_address next_Smi = PSIO_ZERO;
     psio_address next_Spi = PSIO_ZERO;
     
 #ifdef USING_BrianQC
@@ -3020,14 +2981,10 @@ void USCFDeriv::overlap_deriv(std::shared_ptr<Matrix> C,
 #endif
 
     // Get the filenames right
-    auto Smi_str = (alpha) ? "Smi^A_a" : "Smi^A_b";
-    auto Sai_str = (alpha) ? "Sai^A_a" : "Sai^A_b";
     auto Sij_str = (alpha) ? "Sij^A_a" : "Sij^A_b";
     auto Spi_str = (alpha) ? "Spi^A_a" : "Spi^A_b";
 
     // These entries are written in turns below, so set their sizes first
-    psio_->reserve(PSIF_HESS, Smi_str, 3 * natom * static_cast<size_t>(nso) * nocc * sizeof(double));
-    psio_->reserve(PSIF_HESS, Sai_str, 3 * natom * static_cast<size_t>(nvir) * nocc * sizeof(double));
     psio_->reserve(PSIF_HESS, Sij_str, 3 * natom * static_cast<size_t>(nocc) * nocc * sizeof(double));
     psio_->reserve(PSIF_HESS, Spi_str, 3 * natom * static_cast<size_t>(nmo) * nocc * sizeof(double));
 
@@ -3126,23 +3083,6 @@ void USCFDeriv::overlap_deriv(std::shared_ptr<Matrix> C,
 #ifdef USING_BrianQC
         }
 #endif
-        // Smi_x
-        psio_->write(PSIF_HESS,Smi_str,(char*)Smixp[0], static_cast<size_t> (nso) * nocc * sizeof(double),next_Smi,&next_Smi);
-        // Smi_y
-        psio_->write(PSIF_HESS,Smi_str,(char*)Smiyp[0], static_cast<size_t> (nso) * nocc * sizeof(double),next_Smi,&next_Smi);
-        // Smi_z
-        psio_->write(PSIF_HESS,Smi_str,(char*)Smizp[0], static_cast<size_t> (nso) * nocc * sizeof(double),next_Smi,&next_Smi);
-
-        // Sai_x
-        C_DGEMM('T','N',nvir,nocc,nso,0.5,Cvp[0],nvir,Smixp[0],nocc,0.0,Saip[0],nocc);
-        psio_->write(PSIF_HESS,Sai_str,(char*)Saip[0], static_cast<size_t> (nvir) * nocc * sizeof(double),next_Sai,&next_Sai);
-        // Sai_y
-        C_DGEMM('T','N',nvir,nocc,nso,0.5,Cvp[0],nvir,Smiyp[0],nocc,0.0,Saip[0],nocc);
-        psio_->write(PSIF_HESS,Sai_str,(char*)Saip[0], static_cast<size_t> (nvir) * nocc * sizeof(double),next_Sai,&next_Sai);
-        // Sai_z
-        C_DGEMM('T','N',nvir,nocc,nso,0.5,Cvp[0],nvir,Smizp[0],nocc,0.0,Saip[0],nocc);
-        psio_->write(PSIF_HESS,Sai_str,(char*)Saip[0], static_cast<size_t> (nvir) * nocc * sizeof(double),next_Sai,&next_Sai);
-
         // Sij_x
         C_DGEMM('T','N',nocc,nocc,nso,0.5,Cop[0],nocc,Smixp[0],nocc,0.0,Sijp[0],nocc);
         psio_->write(PSIF_HESS,Sij_str,(char*)Sijp[0], static_cast<size_t> (nocc) * nocc * sizeof(double),next_Sij,&next_Sij);
