@@ -174,6 +174,7 @@ void DFOCC::cd_ints() {
         bQso = std::make_shared<Tensor2d>("DF_BASIS_CC B (Q|mn)", nQ, nso_, nso_);
         bQso->set(L);
         L.reset();
+        Ch.reset();  // holds the same vectors
         bQso->write(psio_, PSIF_DFOCC_INTS, true, true);
         outfile->Printf("\tCholesky decomposition threshold: %8.2le\n", options_.get_double("CHOLESKY_TOLERANCE"));
         outfile->Printf("\tNumber of Cholesky vectors:   %5li\n", nQ);

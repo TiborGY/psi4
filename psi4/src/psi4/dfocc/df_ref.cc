@@ -127,6 +127,7 @@ void DFOCC::df_ref() {
             // Form J^-1/2
             timer_on("Form J");
             formJ_ref(auxiliary, zero);
+            free_block(J_mhalf);  // only the copy on disk is needed
             timer_off("Form J");
         }  // end if (dertype == "FIRST")
 
