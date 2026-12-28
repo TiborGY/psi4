@@ -38,6 +38,8 @@ namespace dfoccwave {
 void DFOCC::t2_2nd_sc() {
     // defs
     SharedTensor2d K, L, M, I, T, Tnew, T1, T2, U, Tau, W, X, Y;
+    const bool need_t2 = dertype == "FIRST" || orb_opt_ == "TRUE";
+    const bool need_t2_2 = need_t2 || wfn_type_ == "DF-SSD-OPMP3";
 
     if (reference_ == "RESTRICTED") {
         // Read DF integrals
@@ -79,13 +81,14 @@ void DFOCC::t2_2nd_sc() {
             t2->axpy(Tnew, 0.5);
 
         // Write
-        if (dertype == "FIRST" || orb_opt_ == "TRUE") {
+        if (need_t2_2) {
             // Write T2_2
             T = std::make_shared<Tensor2d>("T2_2 (IA|JB)", naoccA, navirA, naoccA, navirA);
             T->copy(Tnew);
             T->write_symm(psio_, PSIF_DFOCC_AMPS);
             T.reset();
-
+        }
+        if (need_t2) {
             // Write T2
             T = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);
             T->copy(t2);
@@ -97,7 +100,7 @@ void DFOCC::t2_2nd_sc() {
         // Form U(ia,jb) = 2*T(ia,jb) - T (ib,ja)
         U = std::make_shared<Tensor2d>("U2 (IA|JB)", naoccA, navirA, naoccA, navirA);
         ccsd_u2_amps(U, t2);
-        if (dertype == "FIRST" || orb_opt_ == "TRUE") U->write_symm(psio_, PSIF_DFOCC_AMPS);
+        if (need_t2) U->write_symm(psio_, PSIF_DFOCC_AMPS);
         t2.reset();
 
         // Energy
@@ -156,13 +159,14 @@ void DFOCC::t2_2nd_sc() {
             U->axpy(Tnew, 0.5);
 
         // Write
-        if (dertype == "FIRST" || orb_opt_ == "TRUE") {
+        if (need_t2_2) {
             // Write T2_2
             T = std::make_shared<Tensor2d>("T2_2 <IJ|AB>", naoccA, naoccA, navirA, navirA);
             T->copy(Tnew);
             T->write_anti_symm(psio_, PSIF_DFOCC_AMPS);
             T.reset();
-
+        }
+        if (need_t2) {
             // Write T2
             T = std::make_shared<Tensor2d>("T2 <IJ|AB>", naoccA, naoccA, navirA, navirA);
             T->copy(U);
@@ -211,13 +215,14 @@ void DFOCC::t2_2nd_sc() {
             U->axpy(Tnew, 0.5);
 
         // Write
-        if (dertype == "FIRST" || orb_opt_ == "TRUE") {
+        if (need_t2_2) {
             // Write T2_2
             T = std::make_shared<Tensor2d>("T2_2 <ij|ab>", naoccB, naoccB, navirB, navirB);
             T->copy(Tnew);
             T->write_anti_symm(psio_, PSIF_DFOCC_AMPS);
             T.reset();
-
+        }
+        if (need_t2) {
             // Write T2
             T = std::make_shared<Tensor2d>("T2 <ij|ab>", naoccB, naoccB, navirB, navirB);
             T->copy(U);
@@ -266,13 +271,14 @@ void DFOCC::t2_2nd_sc() {
             U->axpy(Tnew, 0.5);
 
         // Write
-        if (dertype == "FIRST" || orb_opt_ == "TRUE") {
+        if (need_t2_2) {
             // Write T2_2
             T = std::make_shared<Tensor2d>("T2_2 <Ij|Ab>", naoccA, naoccB, navirA, navirB);
             T->copy(Tnew);
             T->write(psio_, PSIF_DFOCC_AMPS);
             T.reset();
-
+        }
+        if (need_t2) {
             // Write T2
             T = std::make_shared<Tensor2d>("T2 <Ij|Ab>", naoccA, naoccB, navirA, navirB);
             T->copy(U);

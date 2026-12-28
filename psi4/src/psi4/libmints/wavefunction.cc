@@ -810,6 +810,13 @@ void Wavefunction::force_occupation(const Dimension &input_nalphapi, const Dimen
     nbeta_ = nbetapi_.sum();
 }
 
+void Wavefunction::set_frzcpi(const Dimension &frzcpi) {
+    for (int h = 0; h < nirrep_; h++) {
+        frzcpi_[h] = frzcpi[h];
+    }
+    nfrzc_ = frzcpi_.sum();
+}
+
 void Wavefunction::set_frzvpi(const Dimension &frzvpi) {
     for (int h = 0; h < nirrep_; h++) {
         frzvpi_[h] = frzvpi[h];

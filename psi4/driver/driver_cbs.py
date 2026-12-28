@@ -389,6 +389,9 @@ def return_energy_components():
                             'mp2': 'MP2 TOTAL ENERGY',
                             'mp3': 'MP3 TOTAL ENERGY',
                            'omp3': 'OMP3 TOTAL ENERGY'}
+    VARH['ssd-opmp3'] = {
+                             'hf': 'HF TOTAL ENERGY',
+                      'ssd-opmp3': 'SSD-OPMP3 TOTAL ENERGY'}
     VARH['olccd'] = {
                              'hf': 'HF TOTAL ENERGY',
                             'mp2': 'MP2 TOTAL ENERGY',

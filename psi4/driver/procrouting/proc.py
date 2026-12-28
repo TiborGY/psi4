@@ -536,6 +536,30 @@ def select_omp3_gradient(name, **kwargs):
         return func(name, **kwargs)
 
 
+def select_ssd_opmp3(name, **kwargs):
+    """Function selecting the algorithm for an SSD-OPMP3 energy call (DF only)
+    and directing to specified or best-performance default modules.
+
+    """
+    reference = core.get_option('SCF', 'REFERENCE')
+    type_var, _, mtd_type = method_algorithm_type(name)
+    module = core.get_global_option('QC_MODULE')
+
+    func = None
+    if reference in ['RHF', 'UHF', 'ROHF', 'RKS', 'UKS']:
+        if mtd_type == 'DF':
+            if module in ['', 'OCC']:
+                func = run_ssd_opmp3
+
+    if func is None:
+        raise ManagedMethodError([__name__, name, type_var, mtd_type, reference, module])
+
+    if kwargs.pop('probe', False):
+        return
+    else:
+        return func(name, **kwargs)
+
+
 def select_mp2p5(name, **kwargs):
     """Function selecting the algorithm for a MP2.5 energy call
     and directing to specified or best-performance default modules.
@@ -2276,6 +2300,7 @@ def run_dfocc(name, **kwargs):
 
            "mp3":     {"wfn_type": "DF-OMP3",     "orb_opt": "FALSE", "nat_orbs": "FALSE",},
           "omp3":     {"wfn_type": "DF-OMP3",     "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
+     "ssd-opmp3":     {"wfn_type": "DF-SSD-OPMP3", "orb_opt": "FALSE", "nat_orbs": "FALSE",},  # needs ref_wfn
 
          "remp2":     {"wfn_type": "DF-OREMP",    "orb_opt": "FALSE", "nat_orbs": "FALSE",},
         "oremp2":     {"wfn_type": "DF-OREMP",    "orb_opt": "TRUE",  "nat_orbs": "FALSE",},
@@ -2328,7 +2353,11 @@ def run_dfocc(name, **kwargs):
                                             "RIFIT", core.get_global_option("BASIS"))
         ref_wfn.set_basisset("DF_BASIS_CC", aux_basis)
 
-    if core.get_option('SCF', 'REFERENCE') == 'ROHF':
+    if name == 'ssd-opmp3':
+        # DISK_DF is for methods that read the integrals of an SCF
+        if core.get_global_option('SCF_TYPE') == 'DISK_DF':
+            core.set_global_option('SCF_TYPE', 'DF')
+    elif core.get_option('SCF', 'REFERENCE') == 'ROHF':
         ref_wfn.semicanonicalize()
 
     dfocc_wfn = core.dfocc(ref_wfn)
@@ -2343,6 +2372,59 @@ def run_dfocc(name, **kwargs):
 
     optstash.restore()
     return dfocc_wfn
+
+
+def run_ssd_opmp3(name, **kwargs):
+    """Function encoding sequence of PSI module calls for an SSD-OPMP3 computation:
+    kappa-OMP2, unless there is a `ref_wfn` with the orbitals, and the MP3 step.
+
+    """
+    optstash = p4util.OptionsState(
+        ['MP2_TYPE'],
+        ['SCF', 'DF_INTS_IO'])
+
+    ref_wfn = kwargs.pop('ref_wfn', None)
+    own_orbitals = ref_wfn is None
+    if own_orbitals:
+        proc_util.check_disk_df(name.upper(), optstash)
+        core.set_local_option('SCF', 'DF_INTS_IO', 'SAVE')
+        ref_wfn = scf_helper(name, use_c1=True, **kwargs)  # C1 certified
+    elif ref_wfn.name() != 'DF-KAPPA-OMP2' and not core.has_option_changed('DFOCC', 'OPMP3_SS_SCALE'):
+        raise ValidationError(
+            "SSD-OPMP3 uses the orbitals of ref_wfn as they are, and the default OPMP3_SS_SCALE is only for those of "
+            "kappa-OMP2. Please set the value for yours. The original work has 0.00 for HF, 0.75 for SPW92, 0.70 for "
+            "PBE, 0.60 for r2SCAN, and 0.50 for PBE0, wB97X-V, and wB97M-V.")
+
+    frzcpi = ref_wfn.frzcpi()
+    if own_orbitals and ref_wfn.nalpha() + ref_wfn.nbeta() == 1:
+        if ref_wfn.functional().needs_xc():
+            raise ValidationError("SSD-OPMP3 needs a HF reference for a single electron.")
+        # The HF energy is exact
+        for method in ['OP-MP3', 'SOP-MP3', 'SSD-OPMP3']:
+            ref_wfn.set_variable(f'{method} TOTAL ENERGY', ref_wfn.energy())
+            ref_wfn.set_variable(f'{method} CORRELATION ENERGY', 0.0)
+        for component in ['SINGLES', 'SAME-SPIN CORRELATION', 'OPPOSITE-SPIN CORRELATION']:
+            ref_wfn.set_variable(f'SSD-OPMP3 {component} ENERGY', 0.0)
+        ref_wfn.set_variable('CURRENT CORRELATION ENERGY', 0.0)
+        for k, v in ref_wfn.variables().items():
+            core.set_variable(k, v)
+        optstash.restore()
+        return ref_wfn
+    if ref_wfn.nbeta() <= frzcpi.sum():
+        raise ValidationError("SSD-OPMP3 needs correlated electrons of both spins. Consider turning off FREEZE_CORE.")
+
+    if own_orbitals:
+        # The frozen core is only for MP3, and the orbitals are optimized with all electrons. The original work doesn't
+        # mention this, but only this way reproduces its frozen-core results.
+        ref_wfn.set_frzcpi(core.Dimension([0]))
+        core.set_global_option('MP2_TYPE', 'DF')
+        ref_wfn = run_dfocc('kappa-omp2', ref_wfn=ref_wfn)
+        ref_wfn.set_frzcpi(frzcpi)
+
+    opmp3_wfn = run_dfocc(name, ref_wfn=ref_wfn)
+
+    optstash.restore()
+    return opmp3_wfn
 
 
 def run_dfocc_gradient(name, **kwargs):

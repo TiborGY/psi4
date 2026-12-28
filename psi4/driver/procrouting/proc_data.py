@@ -106,6 +106,7 @@ method_governing_type_keywords = {
         "kappa-omp2"   : "mp2_type",
         "omp2.5"       : "mp_type",
         "omp3"         : "mp_type",
+        "ssd-opmp3"    : "mp_type",  # default more complex than read_options
         "oremp2"       : "cc_type",
         "olccd"        : "cc_type",
 
@@ -203,7 +204,7 @@ def method_algorithm_type(name: str) -> Tuple[str, str, str]:
     keyword = method_governing_type_keywords[lowername].upper()
     default = type_keywords_defaults[keyword]
 
-    if lowername in ["mp2.5", "fno-mp2.5", "mp3", "fno-mp3",
+    if lowername in ["mp2.5", "fno-mp2.5", "mp3", "fno-mp3", "ssd-opmp3",
             # below are newly treated like their parent above c. Sept 2022
             "custom-scs-mp2.5", "scs-mp3", "custom-scs-mp3"]:
         now = core.get_global_option(keyword) if core.has_global_option_changed(keyword) else "DF"

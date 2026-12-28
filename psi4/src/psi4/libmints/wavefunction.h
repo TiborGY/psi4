@@ -421,6 +421,9 @@ class PSI_API Wavefunction : public std::enable_shared_from_this<Wavefunction> {
      */
     void force_occupation(const Dimension& input_nalphapi, const Dimension& input_nbetapi);
 
+    /// Sets the frozen core orbitals per irrep array.
+    void set_frzcpi(const Dimension& frzcpi);
+
     /// Sets the frozen virtual orbitals per irrep array.
     void set_frzvpi(const Dimension& frzvpi);
 

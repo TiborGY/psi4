@@ -267,6 +267,8 @@ void DFOCC::title() {
         outfile->Printf("                      DF-OMP2 (DF-OO-MP2)   \n");
     else if (wfn_type_ == "DF-KAPPA-OMP2")
         outfile->Printf("                DF-KAPPA-OMP2 (DF-OO-KAPPA-MP2)   \n");
+    else if (wfn_type_ == "DF-SSD-OPMP3")
+        outfile->Printf("                    DF-SSD-OPMP3   \n");
     else if (wfn_type_ == "DF-OMP2" && orb_opt_ == "FALSE" && do_cd == "FALSE")
         outfile->Printf("                       DF-MP2   \n");
     else if (wfn_type_ == "DF-CCSD" && do_cd == "FALSE")
@@ -442,6 +444,8 @@ double DFOCC::compute_energy() {
         omp2_manager();
     else if (wfn_type_ == "DF-KAPPA-OMP2" && do_cd == "FALSE")
         kappa_omp2_manager();
+    else if (wfn_type_ == "DF-SSD-OPMP3" && do_cd == "FALSE")
+        ssd_opmp3_manager();
     else if (wfn_type_ == "DF-OMP2" && orb_opt_ == "FALSE" && do_cd == "FALSE")
         mp2_manager();
     else if (wfn_type_ == "DF-CCSD" && do_cd == "FALSE")
@@ -505,6 +509,8 @@ double DFOCC::compute_energy() {
 
     if (wfn_type_ == "DF-OMP2" || wfn_type_ == "DF-KAPPA-OMP2")
         Etotal = Emp2L;
+    else if (wfn_type_ == "DF-SSD-OPMP3")
+        Etotal = energy_;
     else if (wfn_type_ == "DF-CCSD")
         Etotal = Eccsd;
     else if (wfn_type_ == "DF-CCSD(T)")

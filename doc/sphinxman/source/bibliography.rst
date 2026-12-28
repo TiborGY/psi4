@@ -1157,3 +1157,9 @@ Bibliography
    A. Rettig, J. Shee, J. Lee, and M. Head-Gordon,
    *J. Chem. Theory Comput.* **18**, 5382 (2022).
    https://doi.org/10.1021/acs.jctc.2c00641
+
+.. [Bystrom:2026:14373]
+   "Near Chemical Accuracy from Size-Consistent Padé Resummed Møller–Plesset Perturbation Theory",
+   K. Bystrom, T. C. Berkelbach, and D. Hait,
+   *J. Phys. Chem. Lett.* **17**, 14373 (2026).
+   https://doi.org/10.1021/acs.jpclett.6c03491

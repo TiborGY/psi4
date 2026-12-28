@@ -280,6 +280,7 @@ void export_wavefunction(py::module& m) {
              "Returns the number of beta orbitals per irrep.")
         .def("frzcpi", &Wavefunction::frzcpi, py::return_value_policy::copy,
              "Returns the number of frozen core orbitals per irrep.")
+        .def("set_frzcpi", &Wavefunction::set_frzcpi, "frzcpi"_a, "Sets the number of frozen core orbitals per irrep.")
         .def("frzvpi", &Wavefunction::frzvpi, py::return_value_policy::copy,
              "Returns the number of frozen virtual orbitals per irrep.")
         .def("set_print", &Wavefunction::set_print, "Sets the print level of the Wavefunction.")

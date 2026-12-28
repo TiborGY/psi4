@@ -95,6 +95,7 @@ list(APPEND sources
   s2_response.cc
   semi_canonic.cc
   separable_tpdm.cc
+  ssd_opmp3.cc
   t1_1st_sc.cc
   t2_1st_gen.cc
   t2_1st_sc.cc

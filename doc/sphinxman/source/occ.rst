@@ -267,6 +267,79 @@ Energies, analytic gradients, and one-electron properties are available with den
 is the default), and for the same reference orbitals as for OMP2. Because the initial step of the orbital optimization is regularized,
 too, the ordinary MP2 energy is not a by-product of :math:`\kappa`-OMP2 as it is of OMP2.
 
+.. index:: SSD-OPMP3
+
+.. _`sec:occ_opmp3`:
+
+Resummed MP3
+~~~~~~~~~~~~
+
+SSD-OPMP3 [Bystrom:2026:14373]_ estimates what perturbation theory beyond MP3 would add, at the cost of a single MP3
+calculation. The energy of order :math:`n` is first divided over the occupied orbitals. This gives a matrix with that
+energy as its trace:
+
+.. math::
+   W^{(n)}_{ij} = \frac{1}{8} \sum_{kab}^{} \left( c^{(n-1)}_{ik,ab} \langle jk || ab \rangle
+   + c^{(n-1)}_{jk,ab} \langle ik || ab \rangle \right)
+
+Here, :math:`c^{(1)}` and :math:`c^{(2)}` are the first- and second-order amplitudes. Then, a Pad\ |e_acute| approximant
+replaces the sum of the second- and third-order energies. Electron pairs with the same spin (SS) and with opposite spin
+(OS) are treated separately, and the third-order same-spin contribution is damped:
+
+.. math::
+   E_c = \mathrm{Tr}\,\mathcal{P}\left(\mathbf{W}^{(2)}_\mathrm{SS},\, x_\mathrm{SS} \mathbf{W}^{(3)}_\mathrm{SS}\right)
+   + \mathrm{Tr}\,\mathcal{P}\left(\mathbf{W}^{(2)}_\mathrm{OS},\, \mathbf{W}^{(3)}_\mathrm{OS}\right), \qquad
+   \mathcal{P}(\mathbf{A}, \mathbf{B}) = \mathbf{A} (\mathbf{A} - \mathbf{B})^{-1} \mathbf{A}
+
+Using matrices instead of the energies themselves makes the method size-consistent.
+
+The results depend on the orbitals. By default, they come from :math:`\kappa`-OMP2 (Section :ref:`sec:occ_kappa`), which
+is one of the best choices in [Bystrom:2026:14373]_. ::
+
+    set {
+      basis        aug-cc-pcvtz
+      freeze_core  false
+    }
+
+    energy('ssd-opmp3')
+
+After the orbital optimization, this computes the MP2 and MP3 amplitudes with the orbital energies of the Hartree--Fock
+operator for these orbitals. The MP2 energy of single excitations is part of the correlation energy, because it only
+vanishes for Hartree--Fock orbitals. |globals__freeze_core| applies to the amplitudes, but not to the orbitals, which
+are always optimized with all electrons. This reproduces the frozen-core results of [Bystrom:2026:14373]_. The
+Hartree--Fock energy and operator are computed with the integrals selected by |globals__scf_type|.
+
+Any other orbitals can be passed in with the wavefunction of a calculation without symmetry. They are used as they are.
+Because the best damping depends on them, |dfocc__opmp3_ss_scale|, which is :math:`x_\mathrm{SS}`, has to be set in this
+case. The recommendations are 0.75 for SPW92, 0.70 for PBE, 0.60 for r\ :sup:`2`\ SCAN, 0.50 for PBE0,
+:math:`\omega`\ B97X-V, and :math:`\omega`\ B97M-V, and 0 for Hartree--Fock. They were determined with restricted
+open-shell orbitals, which |Psifour| cannot provide for DFT. Unrestricted ones give slightly different energies. ::
+
+    molecule {
+      0 1
+      O
+      H 1 0.958
+      H 1 0.958 2 104.5
+      symmetry c1
+    }
+
+    set {
+      basis           aug-cc-pcvtz
+      reference       rks
+      opmp3_ss_scale  0.50
+    }
+
+    e, wfn = energy('pbe0', return_wfn=True)
+    energy('ssd-opmp3', ref_wfn=wfn)
+
+Only energies are available, and only with density fitting (|globals__mp_type| ``DF``, which is the default). The output
+also has MP2 and MP3 for the same orbitals, as well as two simpler resummations: SOP-MP3, without the damping, and
+OP-MP3, which doesn't distinguish the types of electron pairs, either.
+
+Where perturbation theory breaks down, for example when bonds are stretched with restricted orbitals, the approximant
+can diverge. The output has its smallest denominator, which is above 0.7 for most molecules, and warns if it is below
+0.5.
+
 .. _`sec:occ_oo_mtds`:
 
 Methods
@@ -382,6 +455,7 @@ Basic DFOCC Keywords
 .. include:: /autodir_options_c/dfocc__mo_maxiter.rst
 .. include:: /autodir_options_c/dfocc__orb_opt.rst
 .. include:: /autodir_options_c/dfocc__mp2_kappa.rst
+.. include:: /autodir_options_c/dfocc__opmp3_ss_scale.rst
 
 Advanced DFOCC Keywords
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -421,6 +495,8 @@ Publications resulting from the use of the non-OO CC codes should cite the follo
 
 * **MP2.5** [Bozkaya:2011:omp3]_, [Bozkaya:2016:dfomp3]_, and [Bozkaya:2018:dfomp3grad]_
 
+* **SSD-OPMP3** [Bystrom:2026:14373]_, and [Lee:2018:5203]_ for the default orbitals
+
 * **REMP** [Behnle:2019:REMP]_, [Behnle:2022:OREMP]_
 
 * **LCCD** [Bozkaya:2013:ocepa]_ and [Bozkaya:2016:dfolccd]_
@@ -446,6 +522,8 @@ Publications resulting from the use of the non-OO CC codes should cite the follo
    | mp2.5                   | average of MP2 and MP3                                        |  E/G  |       |
    +-------------------------+---------------------------------------------------------------+-------+-------+
    | mp3                     | third-order MP perturbation theory                            |  E/G  |       |
+   +-------------------------+---------------------------------------------------------------+-------+-------+
+   | ssd-opmp3               | resummed MP3 with :math:`\kappa`-OMP2 orbitals, only DF       |  E    |       |
    +-------------------------+---------------------------------------------------------------+-------+-------+
    | remp2                   | second-order retaining-the-excitation-degree MP hybrid PT     |  E    |       |
    +-------------------------+---------------------------------------------------------------+-------+-------+

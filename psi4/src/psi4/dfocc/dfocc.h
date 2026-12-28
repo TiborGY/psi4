@@ -398,6 +398,9 @@ class DFOCC : public Wavefunction {
     void kappa_omp2_manager();
     void kappa_omp2_pdms();
 
+    // SSD-OPMP3
+    void ssd_opmp3_manager();
+
     // OMP3
     void omp3_manager();
     void mp3_manager();

@@ -1920,6 +1920,26 @@ PSI Variables by Alpha
    by 1.4 opposite-spin and 0 same-spin contributions, with
    any singles carried along.
 
+.. psivar:: SSD-OPMP3 TOTAL ENERGY
+   SSD-OPMP3 CORRELATION ENERGY
+   SOP-MP3 TOTAL ENERGY
+   SOP-MP3 CORRELATION ENERGY
+   OP-MP3 TOTAL ENERGY
+   OP-MP3 CORRELATION ENERGY
+
+   The total electronic energy [E_h] and correlation energy component [E_h]
+   for MP3 after resummation over the occupied orbitals: with same-spin damping
+   (SSD-OPMP3), without it (SOP-MP3), and with same-spin and opposite-spin
+   pairs together (OP-MP3). The correlation energies are relative to the
+   Hartree--Fock energy of the orbitals, :psivar:`CURRENT REFERENCE ENERGY`.
+
+.. psivar:: SSD-OPMP3 SINGLES ENERGY
+   SSD-OPMP3 SAME-SPIN CORRELATION ENERGY
+   SSD-OPMP3 OPPOSITE-SPIN CORRELATION ENERGY
+
+   The contributions [E_h] to :psivar:`SSD-OPMP3 CORRELATION ENERGY` from single
+   excitations, which are not resummed, and from both types of electron pairs.
+
 .. psivar:: TD-fctl ROOT 0 -> ROOT n ELECTRIC TRANSITION DIPOLE MOMENT (VEL)
 
    The electric transition dipole moment [e a0] in velocity gauge, for the transition

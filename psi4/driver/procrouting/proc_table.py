@@ -76,6 +76,7 @@ procedures = {
         'scs-mp3'       : proc.run_occ,
         'custom-scs-mp3' : proc.run_occ,
         'omp3'          : proc.select_omp3,
+        'ssd-opmp3'     : proc.select_ssd_opmp3,
         'scs-omp3'      : proc.run_occ,
         'sos-omp3'      : proc.run_occ,
         'custom-scs-omp3' : proc.run_occ,
