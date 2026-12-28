@@ -110,6 +110,32 @@ def check_iwl_file_from_scf_type(scf_type, wfn):
         mints.integrals()
 
 
+def check_hf_ref_wfn(name, ref_wfn, allow_correlated=False):
+    """
+    Ensure that a reference wavefunction from the user suits a method that relies on HF orbitals.
+
+    Most correlated methods take the energy and orbital energies of `ref_wfn` for those of HF. With a wavefunction from
+    a correlated method, they'd count correlation twice. Set `allow_correlated` for modules that recompute the reference
+    energy. KS orbitals are accepted only if the user asks for a KS reference.
+    """
+    if ref_wfn is None:
+        return
+
+    if ref_wfn.has_variable("DFT TOTAL ENERGY") and core.get_option("SCF", "REFERENCE") not in ["RKS", "UKS"]:
+        source = "a DFT calculation"
+    # Handmade wavefunctions have no module. SAPT returns the HF wavefunction of the dimer unchanged.
+    elif ref_wfn.module() not in ["", "scf", "sapt"] and not allow_correlated:
+        source = f"the {ref_wfn.module().upper()} module"
+    else:
+        return
+
+    message = (f"{name.upper()} uses the energy and orbital energies of ref_wfn, so it has to be from a Hartree-Fock "
+               f"calculation. This one is from {source}. Please pass the wavefunction of energy('scf') instead.")
+    if name == "mp2" and "DFT" in source:
+        message += " If you want MP2 with Kohn-Sham orbitals, set reference to RKS or UKS."
+    raise ValidationError(message)
+
+
 def check_non_symmetric_jk_density(name):
     """
     Ensure non-symmetric density matrices are supported for the selected JK routine.

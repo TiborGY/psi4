@@ -141,3 +141,134 @@ def test_dct_no_core_to_freeze():
 
     # ODC-12 reference from ctest dct1
     assert psi4.compare_values(-5.7749813965, psi4.energy("dct"), 6, "ODC-12 total energy")
+
+
+def _water_wfn(method, **options):
+    """The wavefunction of a method for water, to be passed on as `ref_wfn`. Doesn't leave options behind."""
+    psi4.geometry("""
+      O
+      H 1 0.96
+      H 1 0.96 2 104.5
+      symmetry c1
+    """)
+    psi4.set_options({"basis": "6-31g", **options})
+    wfn = psi4.energy(method, return_wfn=True)[1]
+    psi4.core.clean_options()
+    psi4.set_options({"basis": "6-31g"})
+    return wfn
+
+
+# Methods that take the energy and orbital energies of `ref_wfn` for those of HF, by function in proc.py
+_needs_hf_ref_wfn = [
+    pytest.param("mp2", {"qc_module": "dfmp2"}, id="dfmp2", marks=pytest.mark.dfmp2),
+    pytest.param("mp3", {"mp_type": "df"}, id="dfocc-mp3", marks=pytest.mark.dfocc),
+    pytest.param("ccsd(t)", {"cc_type": "df", "qc_module": "occ"}, id="dfocc-ccsd_t_", marks=pytest.mark.dfocc),
+    pytest.param("mp3", {"mp_type": "conv", "scf_type": "pk"}, id="occ-mp3", marks=pytest.mark.occ),
+    pytest.param("scs-mp2", {"scf_type": "pk"}, id="occ-scs-mp2", marks=pytest.mark.occ),
+    pytest.param("mp4", {"scf_type": "pk"}, id="fnocc-mp4", marks=pytest.mark.fnocc),
+    pytest.param("cepa(1)", {"scf_type": "pk"}, id="fnocc-cepa_1_", marks=pytest.mark.fnocc),
+    pytest.param("ccsd", {"cc_type": "df", "scf_type": "disk_df", "df_ints_io": "save"}, id="fnocc-dfccsd",
+                 marks=pytest.mark.fnocc),
+    pytest.param("dlpno-mp2", {}, id="dlpno-mp2", marks=pytest.mark.dlpno),
+    pytest.param("dlpno-ccsd", {}, id="dlpno-ccsd", marks=pytest.mark.dlpno),
+    pytest.param("dlpno-ccsd(t)", {}, id="dlpno-ccsd_t_", marks=pytest.mark.dlpno),
+]  # yapf: disable
+
+
+@pytest.mark.parametrize("source,source_options", [
+    pytest.param("mp2", {}, id="mp2"),
+    pytest.param("omp2", {}, id="omp2"),
+    pytest.param("pbe0", {"reference": "rks"}, id="pbe0"),
+])
+@pytest.mark.parametrize("method,options", _needs_hf_ref_wfn)
+def test_ref_wfn_raise(method, options, source, source_options):
+    """These would count correlation twice, or use KS orbital energies as if they were those of HF."""
+    from psi4.driver.p4util import prepare_options_for_set_options
+
+    wfn = _water_wfn(source, **source_options)
+    # Without convergence criteria, energy() sets some and leaves them behind after any error
+    psi4.set_options({"e_convergence": 1.0e-6, "d_convergence": 1.0e-6, **options})
+    before = prepare_options_for_set_options()
+    with pytest.raises(psi4.ValidationError, match="Hartree-Fock"):
+        psi4.energy(method, ref_wfn=wfn)
+    assert prepare_options_for_set_options() == before
+
+
+@pytest.mark.parametrize("method,options", _needs_hf_ref_wfn)
+def test_ref_wfn_hf(method, options):
+    """A HF wavefunction only saves the SCF."""
+    wfn = _water_wfn("scf", **{k: v for k, v in options.items() if k in ["scf_type", "df_ints_io"]})
+    psi4.set_options({"e_convergence": 1.0e-8, **options})
+    energy = psi4.energy(method, ref_wfn=wfn)
+    assert psi4.compare_values(psi4.energy(method), energy, 6, method)
+
+
+@pytest.mark.parametrize("driver,method,options", [
+    pytest.param(psi4.gradient, "mp2", {}, id="dfmp2-gradient", marks=pytest.mark.dfmp2),
+    pytest.param(psi4.gradient, "mp3", {"mp_type": "df"}, id="dfocc-gradient", marks=pytest.mark.dfocc),
+    pytest.param(psi4.gradient, "mp3", {"mp_type": "conv", "scf_type": "pk"}, id="occ-gradient", marks=pytest.mark.occ),
+    pytest.param(psi4.properties, "mp2", {}, id="dfmp2-properties", marks=pytest.mark.dfmp2),
+])  # yapf: disable
+def test_ref_wfn_derivative_raise(driver, method, options):
+    wfn = _water_wfn("mp2")
+    psi4.set_options(options)
+    with pytest.raises(psi4.ValidationError, match="Hartree-Fock"):
+        driver(method, ref_wfn=wfn)
+
+
+@pytest.mark.cc
+def test_ref_wfn_cc():
+    """This module recomputes the reference energy, so any wavefunction with HF orbitals will do."""
+    wfn = _water_wfn("mp2", scf_type="pk")
+    psi4.set_options({"scf_type": "pk"})
+    energy = psi4.energy("ccsd", ref_wfn=wfn)
+    assert psi4.compare_values(psi4.energy("ccsd"), energy, 6, "CCSD with an MP2 wavefunction")
+    with pytest.raises(psi4.ValidationError, match="DFT"):
+        psi4.energy("ccsd", ref_wfn=_water_wfn("pbe0", reference="rks"))
+
+
+@pytest.mark.dfmp2
+def test_ref_wfn_mp2_dft_orbitals():
+    """With a KS reference, MP2 is supposed to use KS orbitals. The message has to say so."""
+    wfn = _water_wfn("pbe0", reference="rks")
+    with pytest.raises(psi4.ValidationError, match="set reference to RKS"):
+        psi4.energy("mp2", ref_wfn=wfn)
+
+    psi4.set_options({"reference": "rks"})
+    energy = psi4.energy("mp2", ref_wfn=wfn)
+    assert psi4.compare_values(psi4.energy("mp2", dft_functional="pbe0"), energy, 6, "MP2 with PBE0 orbitals")
+
+
+@pytest.mark.dfocc
+def test_ref_wfn_orbital_optimization():
+    """Any orbitals are fine as a starting point."""
+    wfn = _water_wfn("mp3", mp_type="df", scf_type="pk")
+    psi4.set_options({"scf_type": "pk"})
+    energy = psi4.energy("omp2", ref_wfn=wfn)
+    assert psi4.compare_values(psi4.energy("omp2"), energy, 6, "OMP2 from an MP3 wavefunction")
+
+
+@pytest.mark.dfmp2
+@pytest.mark.sapt
+def test_ref_wfn_sapt():
+    """SAPT returns the HF wavefunction of the dimer."""
+    psi4.geometry("""
+      He 0 0 0
+      --
+      He 0 0 3
+      symmetry c1
+    """)
+    psi4.set_options({"basis": "6-31g"})
+    energy = psi4.energy("mp2", ref_wfn=psi4.energy("sapt0", return_wfn=True)[1])
+    assert psi4.compare_values(psi4.energy("mp2"), energy, 6, "MP2 with a SAPT wavefunction")
+
+
+def test_ref_wfn_file_or_handmade():
+    """A file keeps the origin of a wavefunction. Without an origin, there's nothing to object to."""
+    from psi4.driver.procrouting.proc_util import check_hf_ref_wfn as check
+
+    check("mp3", psi4.core.Wavefunction.from_file(_water_wfn("scf").to_file()))
+    check("mp3", psi4.core.Wavefunction.build(psi4.core.get_active_molecule(), "6-31g"))
+    for method, options in [("mp2", {}), ("pbe0", {"reference": "rks"})]:
+        with pytest.raises(psi4.ValidationError, match="Hartree-Fock"):
+            check("mp3", psi4.core.Wavefunction.from_file(_water_wfn(method, **options).to_file()))

@@ -101,7 +101,11 @@ locally to a module, except for those without a module in
 If the regular scf module is to be run, run it through
 ``psi4.driver.procrouting.proc.scf_helper`` so that cast-up can be used. Also, add
 the option to pass the reference wavefunction by pre-running scf,
-then running the module with the ``ref_wfn`` kwarg.  Also, if the full
+then running the module with the ``ref_wfn`` kwarg.  If the module takes
+the energy and orbital energies of ``ref_wfn`` for those of Hartree--Fock,
+call ``proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))`` first, so
+that a wavefunction from DFT or another correlated method raises an error
+instead of giving a wrong energy.  Also, if the full
 two-electron integrals are necessary for the post-scf, compute them if
 only the df integrals were run previously. ::
 

@@ -2320,6 +2320,9 @@ def run_dfocc(name, **kwargs):
     if name not in director:
         raise ValidationError(f"Invalid method {name} for DFOCC energy")
 
+    if director[name]["orb_opt"] == "FALSE" and name != "ssd-opmp3":
+        proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
+
     # throw exception for CONV (approximately). run reference defaulting logic
     set_cholesky_from(method_algorithm_type(name).now)
 
@@ -2473,6 +2476,9 @@ def run_dfocc_gradient(name, **kwargs):
 
     if name not in director:
         raise ValidationError(f"Invalid method {name} for DFOCC gradient")
+
+    if director[name]["orb_opt"] == "FALSE":
+        proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
 
     # throw exception for CONV (approximately)
     if (corl_type := method_algorithm_type(name).now) not in ["DF", "CD"]:
@@ -2714,6 +2720,9 @@ def run_occ(name, **kwargs):
     if name not in director:
         raise ValidationError(f"Invalid method {name} for OCC energy")
 
+    if director[name]["orb_opt"] == "FALSE":
+        proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
+
     for k, v in director[name].items():
         core.set_local_option("OCC", k.upper(), v)
 
@@ -2776,6 +2785,9 @@ def run_occ_gradient(name, **kwargs):
 
     if name not in director:
         raise ValidationError(f"Invalid method {name} for OCC gradient")
+
+    if director[name]["orb_opt"] == "FALSE":
+        proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
 
     for k, v in director[name].items():
         core.set_local_option("OCC", k.upper(), v)
@@ -3027,6 +3039,8 @@ def run_dfmp2_gradient(name, **kwargs):
     a DFMP2 gradient calculation.
 
     """
+    proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
+
     optstash = p4util.OptionsState(
         ['DF_BASIS_SCF'],
         ['DF_BASIS_MP2'],
@@ -3099,6 +3113,8 @@ def run_ccenergy(name, **kwargs):
     a CCSD, CC2, and CC3 calculation.
 
     """
+    proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'), allow_correlated=True)
+
     optstash = p4util.OptionsState(
         ['TRANSQT2', 'WFN'],
         ['CCSORT', 'WFN'],
@@ -3694,6 +3710,8 @@ def run_dfmp2_property(name, **kwargs):
     a DFMP2 property calculation.
 
     """
+    proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
+
     optstash = p4util.OptionsState(
         ['DF_BASIS_SCF'],
         ['DF_BASIS_MP2'],
@@ -4436,6 +4454,8 @@ def run_dfmp2(name, **kwargs):
     a density-fitted MP2 calculation.
 
     """
+    proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
+
     optstash = p4util.OptionsState(
         ['DF_BASIS_MP2'],
         ['SCF_TYPE'])
@@ -4605,6 +4625,8 @@ def run_dlpnomp2(name, **kwargs):
     a DLPNO-MP2 calculation.
 
     """
+    proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
+
     optstash = p4util.OptionsState(
         ['DF_BASIS_MP2'],
         ['SCF_TYPE'],
@@ -4678,6 +4700,8 @@ def run_dlpnoccsd(name, **kwargs):
     a DLPNO-CCSD calculation.
 
     """
+    proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
+
     optstash = p4util.OptionsState(
         ["DLPNO", 'DF_BASIS_CC'],
         ['SCF_TYPE'],
@@ -4741,6 +4765,8 @@ def run_dlpnoccsd_t(name, **kwargs):
     a DLPNO-CCSD(T0)/(T) calculation.
 
     """
+    proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
+
     optstash = p4util.OptionsState(
         ["DLPNO", 'DF_BASIS_CC'],
         ['SCF_TYPE'],
@@ -5608,6 +5634,8 @@ def run_fnodfcc(name, **kwargs):
 
     """
     kwargs = p4util.kwargs_lower(kwargs)
+    proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
+
     dtl = docs_table_link("dummy", "fnocc")
 
     # stash user options
@@ -5709,6 +5737,8 @@ def run_fnocc(name, **kwargs):
 
     """
     kwargs = p4util.kwargs_lower(kwargs)
+    proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
+
     dtl = docs_table_link("dummy", "fnocc")
 
     # stash user options:
@@ -5819,6 +5849,8 @@ def run_cepa(name, **kwargs):
 
     """
     kwargs = p4util.kwargs_lower(kwargs)
+    proc_util.check_hf_ref_wfn(name, kwargs.get('ref_wfn'))
+
     dtl = docs_table_link("dummy", "fnocc")
 
     # save user options
