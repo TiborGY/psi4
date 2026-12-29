@@ -673,7 +673,7 @@ void CCLambdaWavefunction::diis(int iter, int L_irr) {
         global_dpd_->buf4_close(&L2b);
 
         start = psio_get_address(PSIO_ZERO, sizeof(double) * diis_cycle * vector_length);
-        psio_write(PSIF_CC_DIIS_ERR, "DIIS Error[0] Vectors", (char *)error[0], vector_length * sizeof(double), start,
+        psio_write(PSIF_CC_DIIS_ERR, "DIIS Error Vectors", (char *)error[0], vector_length * sizeof(double), start,
                    &end);
 
         /* Store the current amplitude vector on disk */
@@ -744,7 +744,7 @@ void CCLambdaWavefunction::diis(int iter, int L_irr) {
         vector = init_matrix(nvector, vector_length);
         next = PSIO_ZERO;
         for (p = 0; p < nvector; p++)
-            psio_read(PSIF_CC_DIIS_ERR, "DIIS Error[0] Vectors", (char *)vector[p], vector_length * sizeof(double),
+            psio_read(PSIF_CC_DIIS_ERR, "DIIS Error Vectors", (char *)vector[p], vector_length * sizeof(double),
                       next, &next);
 
         /* Build B matrix of error[0] vector products */
