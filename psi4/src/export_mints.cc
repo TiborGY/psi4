@@ -637,6 +637,7 @@ void export_mints(py::module& m) {
         .def("copy", matrix_one(&Matrix::copy), "Copy another Matrix into this.")
         .def("power", &Matrix::power, "Takes the matrix to the alpha power with precision cutoff", "alpha"_a,
              "cutoff"_a = 1.0E-12)
+        .def("expm", &Matrix::expm, "Replaces the matrix by its exponential", "n"_a = 2, "scale"_a = false)
         .def("get", matrix_get3(&Matrix::get), "Returns a single element of a matrix in subblock h, row m, col n",
              "h"_a, "m"_a, "n"_a)
         .def("get", matrix_get2(&Matrix::get), "Returns a single element of a matrix, row m, col n", "m"_a, "n"_a)

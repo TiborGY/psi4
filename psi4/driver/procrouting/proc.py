@@ -49,6 +49,7 @@ from .. import psifiles as psif
 from .. import qcdb
 from ..constants import constants
 from ..p4util.exceptions import (
+    ConvergenceError,
     ManagedMethodError,
     PastureRequiredError,
     UpgradeHelper,
@@ -59,6 +60,7 @@ from ..p4util.exceptions import (
 #from psi4.driver.molutil import *
 from ..qcdb.basislist import corresponding_basis
 from . import dft, empirical_dispersion, mcscf, proc_util, response, solvent
+from .diis import DIIS, RemovalPolicy, StoragePolicy
 from .proc_data import method_algorithm_type
 from .roa import run_roa
 
@@ -1183,8 +1185,11 @@ def select_ccd(name, **kwargs):
     module = core.get_global_option("QC_MODULE")
 
     func = None
-    if name != "ccd" and mtd_type != "DF":
-        core.print_out(f"""\n{name.upper()} is available only with density-fitted integrals. Add "set cc_type df" to input to access this method.\n""")
+    if name == "occd" and mtd_type == "CONV" and reference in ["RHF", "UHF", "ROHF"]:
+        if module in ["", "CCENERGY"]:
+            func = run_occd
+    elif name != "ccd" and mtd_type != "DF":
+        core.print_out(f"""\n{name.upper()} is not available with these integrals. Add "set cc_type df" to input to access this method.\n""")
     elif reference in ["RHF", "UHF"] or (name != "ccd" and reference == "ROHF"):
         if mtd_type == "CONV":
             if module in [""]:
@@ -3274,6 +3279,143 @@ def run_bccd(name, **kwargs):
 
     optstash.restore()
     return ref_wfn
+
+
+def run_occd(name, **kwargs):
+    """Function encoding sequence of PSI module calls for
+    an orbital-optimized CCD calculation with conventional integrals.
+
+    OCCD is CCSD without singles, but with optimized orbitals. The modules of a CCSD gradient also compute the orbital
+    gradient. This function runs them again and again with rotated orbitals until the orbital gradient vanishes.
+
+    """
+    modules = ['CCTRANSORT', 'CCENERGY', 'CCHBAR', 'CCLAMBDA', 'CCDENSITY']
+    optstash = p4util.OptionsState(
+        *[[module, 'WFN'] for module in modules],
+        ['CCTRANSORT', 'DELETE_TEI'],
+        ['CCENERGY', 'E_CONVERGENCE'],
+        ['CCENERGY', 'R_CONVERGENCE'],
+        ['CCLAMBDA', 'R_CONVERGENCE'],
+        ['CCDENSITY', 'OPDM_ONLY'])
+
+    for module in modules:
+        core.set_local_option(module, 'WFN', 'OCCD')
+    core.set_local_option('CCTRANSORT', 'DELETE_TEI', False)
+
+    # Bypass routine scf if user did something special to get it to converge
+    ref_wfn = kwargs.get('ref_wfn', None)
+    if ref_wfn is None:
+        ref_wfn = scf_helper(name, **kwargs)  # C1 certified
+
+    # Ensure IWL files have been written
+    proc_util.check_iwl_file_from_scf_type(core.get_global_option('SCF_TYPE'), ref_wfn)
+
+    # The orbitals of this copy change: C = C_start exp(kappa - kappa^T). Frozen orbitals stay as they are
+    wfn = core.Wavefunction(ref_wfn.molecule(), ref_wfn.basisset())
+    wfn.deep_copy(ref_wfn)
+    C, F = [wfn.Ca(), wfn.Cb()], [wfn.Fa(), wfn.Fb()]
+    first, last = wfn.frzcpi(), wfn.nmopi() - wfn.frzvpi()
+    nocc = [wfn.nalphapi(), wfn.nbetapi()]
+    if core.get_option('SCF', 'REFERENCE') == 'ROHF':  # semicanonical orbitals
+        for c, f, n, eps in zip(C, F, nocc, [wfn.epsilon_a(), wfn.epsilon_b()]):
+            fock, U = core.triplet(c, f, c, True, False, False), core.Matrix("U", wfn.nmopi(), wfn.nmopi())
+            for h in range(wfn.nirrep()):
+                for block in [slice(0, n[h]), slice(n[h], None)]:
+                    eps.nph[h][block], U.nph[h][block, block] = np.linalg.eigh(fock.nph[h][block, block])
+            c.copy(core.doublet(c, U))
+    C_start = [c.clone() for c in C]
+    kappa = [core.Matrix("kappa", last - n, n - first) for n in nocc]
+    diis = DIIS(8, "OCCD orbital rotations", RemovalPolicy.OldestAdded, StoragePolicy.InCore)
+    jk = core.JK.build(wfn.basisset(), jk_type="PK")
+    jk.initialize()
+
+    e_conv = core.get_option('CCENERGY', 'E_CONVERGENCE')
+    t_conv = core.get_option('CCENERGY', 'R_CONVERGENCE')
+    l_conv = core.get_option('CCLAMBDA', 'R_CONVERGENCE')
+    # The error of the energy is quadratic in the orbital gradient, the error of the density is linear
+    grad_conv = max(0.01 * e_conv**0.5, 10 * t_conv, 10 * l_conv)
+    loose = 1.0e-4  # accuracy of the amplitudes, as long as the orbitals are far from convergence
+    summary = ""
+
+    for iteration in range(1, core.get_option('CCENERGY', 'BCCD_MAXITER') + 1):
+        core.set_local_option('CCENERGY', 'E_CONVERGENCE', max(e_conv, loose))
+        core.set_local_option('CCENERGY', 'R_CONVERGENCE', max(t_conv, loose))
+        core.set_local_option('CCLAMBDA', 'R_CONVERGENCE', max(l_conv, loose))
+        core.cctransort(wfn)
+        ccwfn = core.ccenergy(wfn)
+        core.cchbar(ccwfn)
+        core.cclambda(ccwfn)
+        core.ccdensity(ccwfn)
+        if iteration == 1:
+            mp2 = {pv: val for pv, val in ccwfn.variables().items() if pv.startswith("MP2 ")}
+
+        gradient = [ccwfn.variable(f"OCCD ORBITAL GRADIENT {spin}") for spin in ("AA" if wfn.same_a_b_dens() else "AB")]
+        largest = max(g.absmax() for g in gradient)
+        summary += f"    {iteration:4d}   {ccwfn.energy():20.12f}   {largest:12.2e}\n"
+        core.print_out(f"\n  OCCD orbital step: energy {ccwfn.energy():.12f}, orbital gradient {largest:.2e}\n\n")
+        if largest < grad_conv and loose == 0.0:
+            break
+        loose = 0.02 * largest if largest > 10 * grad_conv else 0.0
+
+        # Same step as in Brueckner CCD, but with the orbital gradient instead of the singles residual
+        for step, c, f, k, n in zip(gradient, C, F, kappa, nocc):
+            fock = core.triplet(c, f, c, True, False, False)
+            for h in range(wfn.nirrep()):
+                e = fock.nph[h].diagonal()
+                step.nph[h][:] /= e[first[h]:n[h]] - e[n[h]:last[h], None]
+            k.add(step)
+        diis.add_entry({"error": gradient, "target": kappa})
+        diis.extrapolate(*kappa)
+        for c, c_start, k, n in zip(C, C_start, kappa, nocc):
+            U = core.Matrix("U", wfn.nmopi(), wfn.nmopi())
+            U.set_block(core.Slice(n, last), core.Slice(first, n), k)
+            U.subtract(U.transpose())
+            U.expm(4, True)
+            c.copy(core.doublet(c_start, U))
+
+        jk.C_clear()
+        jk.C_left_add(wfn.Ca_subset("SO", "OCC"))
+        jk.C_left_add(wfn.Cb_subset("SO", "OCC"))
+        jk.compute()
+        for f, K in zip(F, jk.K()):
+            f.copy(wfn.H())
+            f.add(jk.J()[0])
+            f.add(jk.J()[1])
+            f.subtract(K)
+    else:
+        raise ConvergenceError("OCCD orbital optimization", iteration)
+
+    # Density of the optimized orbitals
+    core.set_local_option('CCDENSITY', 'OPDM_ONLY', True)
+    core.ccdensity(ccwfn)
+
+    core.print_out("\n  OCCD orbital optimization\n    Step         Total energy        Orbital gradient\n" + summary)
+    if wfn.nfrzc():
+        core.print_out("  The frozen core orbitals are not optimized, unlike in density-fitted OCCD.\n")
+
+    # The modules store the results as those of CCSD, and MP2 energies for the optimized orbitals
+    e_scf, e_tot = ref_wfn.variable("SCF TOTAL ENERGY"), ccwfn.energy()
+    results = {
+        **mp2,
+        "OCCD TOTAL ENERGY": e_tot,
+        "OCCD CORRELATION ENERGY": e_tot - e_scf,
+        "OCCD REFERENCE CORRECTION ENERGY": e_tot - ccwfn.variable("CCSD CORRELATION ENERGY") - e_scf,
+        "OCCD SAME-SPIN CORRELATION ENERGY": ccwfn.variable("CCSD SAME-SPIN CORRELATION ENERGY"),
+        "OCCD OPPOSITE-SPIN CORRELATION ENERGY": ccwfn.variable("CCSD OPPOSITE-SPIN CORRELATION ENERGY"),
+        "CURRENT ENERGY": e_tot,
+        "CURRENT REFERENCE ENERGY": e_scf,
+        "CURRENT CORRELATION ENERGY": e_tot - e_scf,
+    }
+    for obj in [core, ccwfn]:
+        for pv in obj.variables():
+            if pv.startswith(("CCSD ", "MP2 ", "CC ", "OCCD ORBITAL ")):
+                obj.del_variable(pv)
+        for pv, val in results.items():
+            obj.set_variable(pv, val)
+    ccwfn.set_name("OCCD")
+
+    optstash.restore()
+    return ccwfn
 
 
 def run_tdscf_excitations(wfn,**kwargs):

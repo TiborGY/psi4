@@ -2555,7 +2555,7 @@ int read_options(const std::string &name, Options &options, bool suppress_printi
 
         /*- Wavefunction type !expert -*/
         options.add_str("WFN", "NONE",
-                        "CCSD CCSD_T CCSD_AT EOM_CCSD BCCD BCCD_T CC2 CC3 EOM_CC2 EOM_CC3 CCSD_MVD");
+                        "CCSD CCSD_T CCSD_AT EOM_CCSD BCCD BCCD_T CC2 CC3 EOM_CC2 EOM_CC3 CCSD_MVD OCCD");
         /*- Reference wavefunction type -*/
         options.add_str("REFERENCE", "RHF", "RHF ROHF UHF");
         /*- Do use new triples? -*/
@@ -2668,7 +2668,7 @@ int read_options(const std::string &name, Options &options, bool suppress_printi
         options.add_double("CC_SS_SCALE", 1.13);
         /*- Convert ROHF MOs to semicanonical MOs -*/
         options.add_bool("SEMICANONICAL", true);
-        /*- Maximum number of iterations for Brueckner CCD. -*/
+        /*- Maximum number of orbital optimization steps for Brueckner CCD and conventional OCCD. -*/
         options.add_int("BCCD_MAXITER", 50);
     }
     if (name == "DFMP2" || options.read_globals()) {

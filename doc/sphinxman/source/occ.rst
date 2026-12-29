@@ -326,7 +326,7 @@ these methods may default to implementations in :ref:`other modules
    | occd(t)                 | OCCD with perturbative triples [#occdt]_                      |  E    |
    +-------------------------+---------------------------------------------------------------+-------+
 
-.. [#occd] Only with density-fitted integrals (``set cc_type df``).
+.. [#occd] With density-fitted integrals (``set cc_type df``). :ref:`Conventional OCCD <sec:cc>` has only energies.
 .. [#occdt] Only with density-fitted integrals. Unlike the OCCD energy, (T) is not stationary, so
    |dfocc__r_convergence| defaults to 1.0e-7. The wavefunction keeps the orbitals and density of OCCD.
 

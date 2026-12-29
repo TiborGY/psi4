@@ -122,6 +122,15 @@ def runner_asserter(inp, subject, method, basis, tnm):
         #   for I these differ by ~3e-6 (1e-8 for 1st-row); w/ a common aux basis they agree to 1e-9.
         atol_e = 5.0e-6
 
+    if method == "occd" and corl_type == "conv":
+        # refs are from Q-Chem. its orbitals for h2o/adz are less converged, off by 1e-6 in the reference correction
+        atol_e = 2.0e-6
+        if fcae == "fc":
+            # frozen core orbitals stay fixed, and those of rohf differ a little. Q-Chem's analytic gradients leave out
+            #   their response. for hf, that's worth 7.7e-5. refs for bh3p are findif and agree.
+            atol_e = 7.0e-6 if reference == "rohf" else atol_e
+            atol_g = 1.0e-4
+
     if driver == "gradient" and inp["keywords"]["function_kwargs"]["dertype"] == 0:
         # relax to this pre-e/g/h-separated value if necessary: atol = 2.0e-6
         pass
@@ -363,7 +372,8 @@ def runner_asserter(inp, subject, method, basis, tnm):
             _asserter(asserter_args, contractual_args, contractual_olccd)
         elif method == "occd":
             _asserter(asserter_args, contractual_args, contractual_mp2)
-            _asserter(asserter_args, contractual_args, contractual_occd)
+            # qcng has no refs for the spin components, and its contract doesn't excuse psi4-ccenergy yet
+            _asserter(asserter_args, contractual_args, lambda *a: [x for x in contractual_occd(*a) if "-SPIN" not in x[1] or not x[2]])
         elif method == "occd(t)":
             _asserter(asserter_args, contractual_args, contractual_mp2)
             _asserter(asserter_args, contractual_args, contractual_occd)

@@ -266,6 +266,20 @@ PsiReturnType ccdensity(std::shared_ptr<ccenergy::CCEnergyWavefunction> ref_wfn,
             lag(rho_params[i]); /* builds the orbital lagrangian pieces, I */
 
             build_X(); /* builds orbital rotation gradient X */
+        }
+        // For an OCCD energy, run_occd() rotates the orbitals with X until it is zero. The rest is for derivatives
+        const bool orbital_step = (params.wfn == "OCCD" && params.dertype == 0 && !params.onepdm);
+        if (orbital_step) {
+            dpdfile2 X;
+            global_dpd_->file2_init(&X, PSIF_CC_OEI, 0, 1, 0, "XAI");
+            ref_wfn->set_array_variable("OCCD ORBITAL GRADIENT A", std::make_shared<Matrix>(&X));
+            global_dpd_->file2_close(&X);
+            if (params.ref == 2) {
+                global_dpd_->file2_init(&X, PSIF_CC_OEI, 0, 3, 2, "Xai");
+                ref_wfn->set_array_variable("OCCD ORBITAL GRADIENT B", std::make_shared<Matrix>(&X));
+                global_dpd_->file2_close(&X);
+            }
+        } else if (!params.onepdm) {
             build_A(); /* construct MO Hessian A */
             build_Z(); /* solves the orbital Z-vector equations */
 
@@ -280,7 +294,9 @@ PsiReturnType ccdensity(std::shared_ptr<ccenergy::CCEnergyWavefunction> ref_wfn,
             deanti(rho_params[i]);
         }
 
-        if (params.ref == 0) { /** RHF **/
+        if (orbital_step) {
+            // No two-particle density for derivatives
+        } else if (params.ref == 0) { /** RHF **/
 
             iwl_buf_init(&OutBuf, PSIF_MO_TPDM, params.tolerance, 0, 0);
 

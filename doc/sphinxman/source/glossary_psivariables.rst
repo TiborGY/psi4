@@ -1286,6 +1286,7 @@ PSI Variables by Alpha
    OMP3 SAME-SPIN CORRELATION ENERGY
    OREMP2 SAME-SPIN CORRELATION ENERGY
    OLCCD SAME-SPIN CORRELATION ENERGY
+   OCCD SAME-SPIN CORRELATION ENERGY
 
    The unscaled portion [E_h] of the named correlation energy
    from same-spin or triplet doubles correlations.
@@ -1313,6 +1314,7 @@ PSI Variables by Alpha
    OMP3 OPPOSITE-SPIN CORRELATION ENERGY
    OREMP2 OPPOSITE-SPIN CORRELATION ENERGY
    OLCCD OPPOSITE-SPIN CORRELATION ENERGY
+   OCCD OPPOSITE-SPIN CORRELATION ENERGY
 
    The unscaled portion [E_h] of the named correlation energy
    from opposite-spin or singlet doubles correlations.

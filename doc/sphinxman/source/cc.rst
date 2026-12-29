@@ -117,7 +117,7 @@ continuum model (PCM) in the PTE approximation [Cammi:2009:164104]_, see
 The following wavefunctions are currently recognized by |PSIfour| as arguments
 to functions like :py:func:`~psi4.driver.energy`: ``'ccsd'``, ``'ccsd(t)'``, ``'a-ccsd(t)'``, ``'cc2'``,
 ``'cc3'``, ``'bccd'`` (CCD with Brueckner orbitals), ``'bccd(t)'`` (CCD(T) with
-Brueckner orbitals), ``'eom-ccsd'``, ``'eom-cc2'`` (CC2 for excited states),
+Brueckner orbitals), ``'occd'`` (CCD with optimized orbitals), ``'eom-ccsd'``, ``'eom-cc2'`` (CC2 for excited states),
 ``'eom-cc3'`` (CC3 for excited states).  Response properties can be obtained
 by calling the function :py:func:`~psi4.driver.properties` (instead of, for example, :py:func:`~psi4.driver.energy`,
 *e.g.*, ``properties('ccsd')``.  There are many sample
@@ -164,11 +164,28 @@ be seen at :ref:`other modules <table:managedmethods>`.
    |                  | ROHF       | Y         | ---       | Y             | ---       |
    +------------------+------------+-----------+-----------+---------------+-----------+
    | CCD              | Brueckner  | Y         | ---       | ---           | ---       |
+   +                  +------------+-----------+-----------+---------------+-----------+
+   |                  | Optimized  | Y         | ---       | ---           | ---       |
    +------------------+------------+-----------+-----------+---------------+-----------+
    | CCD(T)           | Brueckner  | Y         | ---       | n/a           | n/a       |
    +------------------+------------+-----------+-----------+---------------+-----------+
 
 .. include:: autodoc_capabilities_ccenergy.rst
+
+.. index:: OCCD; conventional
+
+Orbital-Optimized CCD
+^^^^^^^^^^^^^^^^^^^^^
+
+``energy('occd')`` minimizes the CCD energy with respect to the orbitals [Sherrill:1998:od]_, for RHF, UHF, and ROHF
+references. With conventional integrals, the default, it repeats the steps of a CCSD gradient without singles and rotates
+the orbitals until the orbital gradient vanishes. This usually takes 5 to 10 orbital steps and two to three times as long
+as a CCSD gradient. A summary of the steps is at the end of the output. Their maximum number is |ccenergy__bccd_maxiter|,
+and |ccenergy__e_convergence| determines how well the orbitals converge.
+
+Unlike in :ref:`density-fitted OCCD <sec:occ_oo>` (``set cc_type df``), frozen core orbitals are not optimized, but stay
+as they are after the SCF. This raises the energy, typically by 1 to 3 :math:`\times 10^{-4} E_h` for each heavy atom,
+and the energy then depends slightly on the reference (UHF or ROHF). Analytic gradients and OCCD(T) need density fitting.
 
 
 Basic Keywords
@@ -183,6 +200,7 @@ CCSD or CCSD(T) computation, the following keywords are common:
 .. include:: autodir_options_c/ccenergy__r_convergence.rst
 .. include:: autodir_options_c/ccenergy__maxiter.rst
 .. include:: autodir_options_c/ccenergy__brueckner_orbs_r_convergence.rst
+.. include:: autodir_options_c/ccenergy__bccd_maxiter.rst
 .. include:: autodir_options_c/ccenergy__restart.rst
 .. include:: autodir_options_c/ccenergy__cachelevel.rst
 .. include:: autodir_options_c/ccenergy__cachetype.rst

@@ -236,7 +236,7 @@ double CCLambdaWavefunction::compute_energy() {
 
             } else {
                 G_build(pL_params[i].irrep);
-                L1_build(pL_params[i]);
+                if (params.wfn != "OCCD") L1_build(pL_params[i]);  // OCCD has no singles
                 if (params.print & 2) status("L1 amplitudes", "outfile");
                 L2_build(pL_params[i]);
 
@@ -281,7 +281,7 @@ double CCLambdaWavefunction::compute_energy() {
             exit_io();
             throw PsiException("cclambda: error", __FILE__, __LINE__);
         }
-        if (pL_params[i].ground) {
+        if (pL_params[i].ground && params.wfn != "OCCD") {
             auto LR_overlap = overlap(pL_params[i].irrep);
             std::string gs_name; // Which theory's lambda equations did we just solve?
             if (params.wfn == "CC3" || params.wfn == "EOM_CC3") {
@@ -466,6 +466,9 @@ void L_zero(int L_irr) {
         global_dpd_->file2_init(&LIA, PSIF_CC_LAMBDA, L_irr, 0, 1, "New LIA");
         global_dpd_->file2_scm(&LIA, 0.0);
         global_dpd_->file2_close(&LIA);
+        global_dpd_->file2_init(&Lia, PSIF_CC_LAMBDA, L_irr, 0, 1, "New Lia");
+        global_dpd_->file2_scm(&Lia, 0.0);
+        global_dpd_->file2_close(&Lia);
     } else if (params.ref == 1) { /** RHF/ROHF **/
         global_dpd_->file2_init(&LIA, PSIF_CC_LAMBDA, L_irr, 0, 1, "New LIA");
         global_dpd_->file2_init(&Lia, PSIF_CC_LAMBDA, L_irr, 0, 1, "New Lia");

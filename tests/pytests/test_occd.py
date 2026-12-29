@@ -18,6 +18,9 @@ _tight = {
     "r_convergence": 1.0e-8,
 }
 
+_conv = {**_tight, "scf_type": "pk", "cc_type": "conv"}
+
+_h2o = "O\nH 1 0.958\nH 1 0.958 2 104.4776"
 _nh = "0 3\nN\nH 1 1.0362"
 
 
@@ -62,7 +65,10 @@ _nh = "0 3\nN\nH 1 1.0362"
 def test_dfoccd_energy(geom, options, ref_energy, ref_correction):
     psi4.geometry(geom)
     psi4.set_options({**_tight, **options})
+    _check_energy(ref_energy, ref_correction)
 
+
+def _check_energy(ref_energy, ref_correction):
     energy, wfn = psi4.energy("occd", return_wfn=True)
 
     assert compare_values(ref_energy, energy, 8, "OCCD total energy")
@@ -72,6 +78,80 @@ def test_dfoccd_energy(geom, options, ref_energy, ref_correction):
                               obj.variable("OCCD CORRELATION ENERGY"), 8, "OCCD CORRELATION ENERGY")
         assert compare_values(ref_correction, obj.variable("OCCD REFERENCE CORRECTION ENERGY"), 6,
                               "OCCD REFERENCE CORRECTION ENERGY")
+
+
+# The same code with exact integrals. Here, the frozen core orbitals are not optimized, so that the energy also depends
+# on the reference. For ROHF, they are semicanonical orbitals.
+@pytest.mark.parametrize("geom, options, ref_energy, ref_correction", [
+    pytest.param(_h2o, {}, -76.240005685712, 0.000649465380, id="h2o ae"),
+    pytest.param(_h2o + "\nsymmetry c1", {}, -76.240005685712, 0.000649465380, id="h2o ae c1"),
+    pytest.param(_h2o, {"freeze_core": "true"}, -76.237911774438, 0.000649981326, id="h2o fc"),
+    pytest.param("O\nH 1 1.45\nH 1 1.45 2 104.4776", {}, -76.070405234351, 0.004821400402, id="stretched h2o ae"),
+    pytest.param(_nh, {"reference": "uhf"}, -55.091474576820, 0.000773273661, id="nh uhf ae"),
+    pytest.param(_nh, {"reference": "rohf"}, -55.091474576820, -0.006181094620, id="nh rohf ae"),
+    pytest.param(_nh, {"reference": "uhf", "freeze_core": "true"}, -55.089775974263, 0.000769334999, id="nh uhf fc"),
+    pytest.param(_nh, {"reference": "rohf", "freeze_core": "true"}, -55.089729500222, -0.006130509060, id="nh rohf fc"),
+    pytest.param("0 2\nH\nH 1 0.93\nH 1 0.93 2 180", {"reference": "uhf"},  # a single beta electron
+                 -1.646075281999, 0.001583230425, id="h3 uhf"),
+    # At default thresholds, the reference correction needs orbitals that are much better converged than the energy
+    pytest.param(_nh, {"reference": "rohf", "e_convergence": 1.0e-6, "r_convergence": 1.0e-7},
+                 -55.091474576820, -0.006181094620, id="nh rohf ae default thresholds"),
+])  # yapf: disable
+def test_occd_conventional_energy(geom, options, ref_energy, ref_correction):
+    psi4.geometry(geom)
+    psi4.set_options({**_conv, **options})
+    _check_energy(ref_energy, ref_correction)
+
+
+@pytest.mark.parametrize("reference", ["uhf", "rohf"])
+def test_occd_conventional_start(reference):
+    """The orbitals of a density-fitted SCF lead to the same energy, and the SCF wavefunction stays as it is"""
+    psi4.geometry(_nh)
+    psi4.set_options({**_conv, "reference": reference})
+    for scf_type in ["pk", "df"]:
+        psi4.set_options({"scf_type": scf_type})
+        _, ref_wfn = psi4.energy("scf", return_wfn=True)
+        before = [ref_wfn.Ca().clone(), ref_wfn.Cb().clone(), ref_wfn.Fa().clone(), ref_wfn.Da().clone()]
+        energy, wfn = psi4.energy("occd", ref_wfn=ref_wfn, return_wfn=True)
+        assert compare_values(-55.091474576820, energy, 8, f"OCCD energy after {scf_type}")
+        assert not wfn.same_a_b_orbs() and wfn.epsilon_a().nph[0][0] != wfn.epsilon_b().nph[0][0]
+        for old, new in zip(before, [ref_wfn.Ca(), ref_wfn.Cb(), ref_wfn.Fa(), ref_wfn.Da()]):
+            assert psi4.compare_matrices(old, new, 14, "SCF wavefunction")
+
+    # The optimized orbitals can also be the start
+    psi4.core.clean()
+    psi4.set_options({"scf_type": "direct"})  # writes new integrals
+    assert compare_values(-55.091474576820, psi4.energy("occd", ref_wfn=wfn), 8, "OCCD energy with optimized orbitals")
+
+
+def test_occd_conventional_variables():
+    """MP2 energies belong to the HF orbitals. The CCSD energies of the last step must not remain"""
+    psi4.geometry(_h2o)
+    psi4.set_options({**_conv, "mp2_type": "conv"})
+    ref_mp2 = psi4.energy("mp2")
+    energy, wfn = psi4.energy("occd", return_wfn=True)
+
+    for obj in [psi4.core, wfn]:
+        assert compare_values(energy, obj.variable("CURRENT ENERGY"), 10, "CURRENT ENERGY")
+        assert compare_values(ref_mp2, obj.variable("MP2 TOTAL ENERGY"), 8, "MP2 TOTAL ENERGY")
+        assert not [pv for pv in obj.variables() if "CCSD" in pv or "ORBITAL GRADIENT" in pv]
+        parts = ["REFERENCE CORRECTION", "SAME-SPIN CORRELATION", "OPPOSITE-SPIN CORRELATION"]
+        assert compare_values(obj.variable("OCCD CORRELATION ENERGY"),
+                              sum(obj.variable(f"OCCD {part} ENERGY") for part in parts), 10, "parts of the energy")
+
+
+@pytest.mark.parametrize("distance", [0.74, 2.5])
+def test_occd_conventional_two_electrons(distance):
+    psi4.geometry(f"H\nH 1 {distance}")
+    psi4.set_options(_conv)
+    assert compare_values(psi4.energy("ccsd"), psi4.energy("occd"), 8, "OCCD = CCSD energy")
+
+
+def test_occd_conventional_stops():
+    psi4.geometry(_h2o)
+    psi4.set_options({**_conv, "bccd_maxiter": 2})
+    with pytest.raises(psi4.ConvergenceError, match="OCCD orbital optimization in 2 iterations"):
+        psi4.energy("occd")
 
 
 # The corrections are from the same code, with the spin-orbital (T) expressions for a general reference determinant
@@ -169,6 +249,8 @@ def test_dfoccd_broken_symmetry():
     pytest.param("occd(t)", "O\nH 1 0.958\nH 1 0.958 2 104.4776", {"freeze_core": "true"}, 0.766604815, id="h2o fc (t)"),
     pytest.param("occd", _nh, {"reference": "uhf", "freeze_core": "true"}, 0.607751665, id="nh uhf fc"),
     pytest.param("occd(t)", _nh, {"reference": "uhf", "freeze_core": "true"}, 0.607751665, id="nh uhf fc (t)"),
+    pytest.param("occd", _h2o, _conv, 0.767423177, id="h2o conv"),
+    pytest.param("occd", _nh, {**_conv, "reference": "rohf"}, 0.608740383, id="nh rohf conv"),
 ])
 def test_dfoccd_density(method, geom, options, ref_dipole):
     """The orbitals are optimized, so the dipole moment from the OCCD density is the derivative of the energy
@@ -201,7 +283,7 @@ def test_dfoccd_stops(options, memory, message):
 @pytest.mark.parametrize("driver", ["energy", "gradient"])
 @pytest.mark.parametrize("method, options", [
     pytest.param("occd", {"reference": "rks"}, id="rks"),
-    pytest.param("occd", {"cc_type": "conv"}, id="conv"),
+    pytest.param("occd", {"reference": "rks", "cc_type": "conv"}, id="rks conv"),
     pytest.param("occd", {"cc_type": "cd"}, id="cd"),
     pytest.param("occd(t)", {"cc_type": "conv"}, id="conv (t)"),
     pytest.param("occd(t)", {"cc_type": "cd"}, id="cd (t)"),

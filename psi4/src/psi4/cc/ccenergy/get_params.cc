@@ -75,9 +75,11 @@ void CCEnergyWavefunction::get_params(Options &options) {
         params_.ref = 0;
     else if (junk == "ROHF" && (params_.wfn == "MP2" || params_.wfn == "CCSD_T" || params_.wfn == "CCSD_AT" ||
                                 params_.wfn == "CC3" || params_.wfn == "EOM_CC3" || params_.wfn == "CC2" ||
-                                params_.wfn == "EOM_CC2" || params_.wfn == "BCCD" || params_.wfn == "BCCD_T")) {
+                                params_.wfn == "EOM_CC2" || params_.wfn == "BCCD" || params_.wfn == "BCCD_T" ||
+                                params_.wfn == "OCCD")) {
         params_.ref = 2;
         params_.semicanonical = 1;
+        same_a_b_orbs_ = false;
     } else if (junk == "ROHF")
         params_.ref = 1;
     else if (junk == "UHF")

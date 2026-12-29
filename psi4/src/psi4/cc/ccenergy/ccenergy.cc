@@ -176,6 +176,20 @@ double CCEnergyWavefunction::compute_energy() {
 
     if (params_.print_mp2_amps) amp_write();
 
+    // OCCD has no singles
+    auto zero_t1 = [&](const char *alpha, const char *beta) {
+        dpdfile2 T1;
+        global_dpd_->file2_init(&T1, PSIF_CC_OEI, 0, 0, 1, alpha);
+        global_dpd_->file2_scm(&T1, 0.0);
+        global_dpd_->file2_close(&T1);
+        if (params_.ref == 2) {
+            global_dpd_->file2_init(&T1, PSIF_CC_OEI, 0, 2, 3, beta);
+            global_dpd_->file2_scm(&T1, 0.0);
+            global_dpd_->file2_close(&T1);
+        }
+    };
+    if (params_.wfn == "OCCD") zero_t1("tIA", "tia");
+
     tau_build();
     taut_build();
     outfile->Printf("                Solving CC Amplitude Equations\n");
@@ -207,7 +221,10 @@ double CCEnergyWavefunction::compute_energy() {
         if (params_.print & 2) status("F intermediates", "outfile");
         timer_off("F build");
 
-        t1_build();
+        if (params_.wfn == "OCCD")
+            zero_t1("New tIA", "New tia");
+        else
+            t1_build();
         if (params_.print & 2) status("T1 amplitudes", "outfile");
 
         if (params_.wfn == "CC2" || params_.wfn == "EOM_CC2") {
