@@ -184,7 +184,7 @@ PsiReturnType cctransort(SharedWavefunction ref, Options &options) {
     int nuocc = uoccpi.sum();
     int nactive = nclsd + nopen + nuocc;
 
-    // The old files of the coupled-cluster modules are only useful if all their entries keep the same size
+    // CC_INFO belongs to one calculation. The other files are only useful if all their entries keep the same size
     std::vector<int> layout = {reference, nirreps};
     for (const auto &pi : {nsopi, frzcpi, clsdpi, openpi, uoccpi, frzvpi})
         for (int h = 0; h < 8; h++) layout.push_back(h < nirreps ? pi[h] : 0);
@@ -192,7 +192,7 @@ PsiReturnType cctransort(SharedWavefunction ref, Options &options) {
     psio->open(PSIF_CC_INFO, PSIO_OPEN_OLD);
     if (psio->tocentry_exists(PSIF_CC_INFO, "Orbital Spaces"))
         psio->read_entry(PSIF_CC_INFO, "Orbital Spaces", (char *)old_layout.data(), sizeof(int) * layout.size());
-    psio->close(PSIF_CC_INFO, 1);
+    psio->close(PSIF_CC_INFO, 0);
     if (old_layout != layout) {
         outfile->Printf("\n\tThe orbital spaces have changed: deleting old coupled-cluster files.\n");
         for (int i = PSIF_CC_MIN; i <= PSIF_CC_MAX; i++) {

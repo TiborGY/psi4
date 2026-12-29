@@ -206,8 +206,8 @@ void optrot(std::shared_ptr<Wavefunction> ref_wfn) {
         zero_mat(tensor_pl0, 3, 3);
         zero_mat(tensor_pl1, 3, 3);
 
-        sprintf(lbl1, "1/2 <<Mu;L>>_(%5.3f)", params.omega[i]);
-        sprintf(lbl2, "1/2 <<P;L>>_(%5.3f)", params.omega[i]);
+        sprintf(lbl1, "1/2 <<Mu;L>>_(%.10f)", params.omega[i]);
+        sprintf(lbl2, "1/2 <<P;L>>_(%.10f)", params.omega[i]);
         if (!params.restart ||
             ((compute_rl && !psio_tocscan(PSIF_CC_INFO, lbl1)) || (compute_pl && !psio_tocscan(PSIF_CC_INFO, lbl2)))) {
             /* prepare the dipole-length and/or dipole-velocity integrals */
@@ -294,9 +294,9 @@ void optrot(std::shared_ptr<Wavefunction> ref_wfn) {
             }
         }
 
-        sprintf(lbl1, "1/2 <<Mu;L*>>_(%5.3f)", params.omega[i]);
-        sprintf(lbl2, "1/2 <<P*;L*>>_(%5.3f)", params.omega[i]);
-        sprintf(lbl3, "<<P;Mu>>_(%5.3f)", params.omega[i]);
+        sprintf(lbl1, "1/2 <<Mu;L*>>_(%.10f)", params.omega[i]);
+        sprintf(lbl2, "1/2 <<P*;L*>>_(%.10f)", params.omega[i]);
+        sprintf(lbl3, "<<P;Mu>>_(%.10f)", params.omega[i]);
         if (!params.restart ||
             ((compute_rl && !psio_tocscan(PSIF_CC_INFO, lbl1)) || (compute_pl && !psio_tocscan(PSIF_CC_INFO, lbl2)))) {
             /* prepare the dipole-length or dipole-velocity integrals */

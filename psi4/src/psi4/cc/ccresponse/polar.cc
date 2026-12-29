@@ -74,7 +74,7 @@ void polar(std::shared_ptr<Wavefunction> ref_wfn) {
     trace = init_array(params.nomega);
 
     for (i = 0; i < params.nomega; i++) {
-        sprintf(lbl, "<<Mu;Mu>_(%5.3f)", params.omega[i]);
+        sprintf(lbl, "<<Mu;Mu>_(%.10f)", params.omega[i]);
         if (!params.restart || !psio_tocscan(PSIF_CC_INFO, lbl)) {
             for (alpha = 0; alpha < 3; alpha++) {
                 sprintf(pert, "Mu_%1s", cartcomp[alpha].c_str());
@@ -99,7 +99,7 @@ void polar(std::shared_ptr<Wavefunction> ref_wfn) {
             psio_open(PSIF_CC_LR, 0);
         } else {
             outfile->Printf("Using %s tensor found on disk.\n", lbl);
-            psio_read_entry(PSIF_CC_INFO, lbl, (char *)tensor[i], 9 * sizeof(double));
+            psio_read_entry(PSIF_CC_INFO, lbl, (char *)tensor[i][0], 9 * sizeof(double));
         }
 
         /* symmetrize the polarizability */

@@ -144,3 +144,39 @@ def test_cc_roa():
     assert psi4.compare_arrays(rottvel_589, wfn.variable("CCSD OPTICAL ROTATION TENSOR (VEL) @ 589NM"), 3, "CCSD optrot tensor @ 589NM in velocity guage") #TEST
     assert psi4.compare_arrays(rottmvg_589, wfn.variable("CCSD OPTICAL ROTATION TENSOR (MVG) @ 589NM"), 3, "CCSD optrot tensor @ 589NM in modified velocity guage") #TEST 
     assert psi4.compare_values(quad0, wfn.variable("CCSD QUADRUPOLE POLARIZABILITY TENSOR @ 589NM"),  3, "CCSD quadrupole tensor @ 589nm") #TEST
+
+
+def test_cc_response_again():
+    """Another geometry and a close wavelength need their own calculations. The old results on disk do not belong to them"""
+
+    def response(distance, wavelengths):
+        psi4.geometry(f"""
+            O
+            O 1 {distance}
+            H 1 0.97 2 100.0
+            H 2 0.97 1 100.0 3 115.0
+            symmetry c1
+            """)
+        psi4.set_options({
+            "basis": "sto-3g",
+            "scf_type": "pk",
+            "gauge": "length",
+            "omega": [*wavelengths, "nm"],
+            "e_convergence": 1.0e-9,
+            "d_convergence": 1.0e-9,
+            "r_convergence": 1.0e-8,
+        })
+        return psi4.properties("ccsd", properties=["polarizability", "rotation"], return_wfn=True)[1]
+
+    expected = {}
+    for case in [(1.45, 589), (1.45, 590), (1.55, 589), (1.55, 590)]:
+        psi4.core.clean()
+        expected[case] = response(case[0], [case[1]])
+
+    psi4.core.clean()
+    for distance in [1.45, 1.55]:
+        wfn = response(distance, [589, 590])
+        for wavelength in [589, 590]:
+            for tensor in ["DIPOLE POLARIZABILITY TENSOR", "OPTICAL ROTATION TENSOR (LEN)"]:
+                pv = f"CCSD {tensor} @ {wavelength}NM"
+                assert psi4.compare_values(expected[distance, wavelength].variable(pv).np, wfn.variable(pv).np, 6, pv)

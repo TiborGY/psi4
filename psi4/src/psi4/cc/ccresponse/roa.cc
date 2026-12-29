@@ -170,10 +170,10 @@ void roa(std::shared_ptr<Wavefunction> ref_wfn) {
             zero_mat(tensor_rQ1[alpha], 3, 3);
         }
 
-        sprintf(lbl1, "1/2 <<Mu;L>>_(%5.3f)", params.omega[i]);
-        sprintf(lbl2, "1/2 <<P;L>>_(%5.3f)", params.omega[i]);
-        sprintf(lbl3, "1/2 <<Mu;Mu>>_(%5.3f)", params.omega[i]);
-        sprintf(lbl4, "1/2 <<Mu;Q>>_(%5.3f)", params.omega[i]);
+        sprintf(lbl1, "1/2 <<Mu;L>>_(%.10f)", params.omega[i]);
+        sprintf(lbl2, "1/2 <<P;L>>_(%.10f)", params.omega[i]);
+        sprintf(lbl3, "1/2 <<Mu;Mu>>_(%.10f)", params.omega[i]);
+        sprintf(lbl4, "1/2 <<Mu;Q>>_(%.10f)", params.omega[i]);
 
         if (!params.restart ||
             ((compute_rl && !psio_tocscan(PSIF_CC_INFO, lbl1)) || (compute_pl && !psio_tocscan(PSIF_CC_INFO, lbl2)) ||
@@ -296,7 +296,7 @@ void roa(std::shared_ptr<Wavefunction> ref_wfn) {
         } else {
             outfile->Printf("\n");
             outfile->Printf("\tUsing %s tensor found on disk.\n", lbl3);
-            psio_read_entry(PSIF_CC_INFO, lbl1, (char *)tensor_rr[i][0], 9 * sizeof(double));
+            psio_read_entry(PSIF_CC_INFO, lbl3, (char *)tensor_rr[i][0], 9 * sizeof(double));
 
             if (compute_rl) {
                 outfile->Printf("\tUsing %s tensor found on disk.\n", lbl1);
@@ -313,9 +313,9 @@ void roa(std::shared_ptr<Wavefunction> ref_wfn) {
                 psio_read(PSIF_CC_INFO, lbl4, (char *)tensor_rQ0[alpha][0], 9 * sizeof(double), next, &next);
         }
 
-        sprintf(lbl1, "1/2 <<Mu;L*>>_(%5.3f)", params.omega[i]);
-        sprintf(lbl2, "1/2 <<P*;L*>>_(%5.3f)", params.omega[i]);
-        sprintf(lbl3, "<<Mu;Q>>_(%5.3f)", -params.omega[i]);
+        sprintf(lbl1, "1/2 <<Mu;L*>>_(%.10f)", params.omega[i]);
+        sprintf(lbl2, "1/2 <<P*;L*>>_(%.10f)", params.omega[i]);
+        sprintf(lbl3, "<<Mu;Q>>_(%.10f)", -params.omega[i]);
         if (!params.restart ||
             ((compute_rl && !psio_tocscan(PSIF_CC_INFO, lbl1)) || (compute_pl && !psio_tocscan(PSIF_CC_INFO, lbl2)) ||
              !psio_tocscan(PSIF_CC_INFO, lbl3))) {
@@ -389,6 +389,9 @@ void roa(std::shared_ptr<Wavefunction> ref_wfn) {
                     }
                 }
             }
+            next = PSIO_ZERO;
+            for (alpha = 0; alpha < 3; alpha++)
+                psio_write(PSIF_CC_INFO, lbl3, (char *)tensor_rQ1[alpha][0], 9 * sizeof(double), next, &next);
 
             /* Clean up disk space */
             psio_close(PSIF_CC_LR, 0);
