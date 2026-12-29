@@ -236,7 +236,7 @@ double CCLambdaWavefunction::compute_energy() {
 
             } else {
                 G_build(pL_params[i].irrep);
-                if (params.wfn != "OCCD") L1_build(pL_params[i]);  // OCCD has no singles
+                if (params.wfn != "CCD") L1_build(pL_params[i]);  // CCD has no singles
                 if (params.print & 2) status("L1 amplitudes", "outfile");
                 L2_build(pL_params[i]);
 
@@ -281,7 +281,7 @@ double CCLambdaWavefunction::compute_energy() {
             exit_io();
             throw PsiException("cclambda: error", __FILE__, __LINE__);
         }
-        if (pL_params[i].ground && params.wfn != "OCCD") {
+        if (pL_params[i].ground && params.wfn != "CCD") {
             auto LR_overlap = overlap(pL_params[i].irrep);
             std::string gs_name; // Which theory's lambda equations did we just solve?
             if (params.wfn == "CC3" || params.wfn == "EOM_CC3") {

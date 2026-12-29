@@ -176,7 +176,7 @@ double CCEnergyWavefunction::compute_energy() {
 
     if (params_.print_mp2_amps) amp_write();
 
-    // OCCD has no singles
+    // CCD has no singles
     auto zero_t1 = [&](const char *alpha, const char *beta) {
         dpdfile2 T1;
         global_dpd_->file2_init(&T1, PSIF_CC_OEI, 0, 0, 1, alpha);
@@ -188,7 +188,7 @@ double CCEnergyWavefunction::compute_energy() {
             global_dpd_->file2_close(&T1);
         }
     };
-    if (params_.wfn == "OCCD") zero_t1("tIA", "tia");
+    if (params_.wfn == "CCD") zero_t1("tIA", "tia");
 
     tau_build();
     taut_build();
@@ -221,7 +221,7 @@ double CCEnergyWavefunction::compute_energy() {
         if (params_.print & 2) status("F intermediates", "outfile");
         timer_off("F build");
 
-        if (params_.wfn == "OCCD")
+        if (params_.wfn == "CCD")
             zero_t1("New tIA", "New tia");
         else
             t1_build();
@@ -399,6 +399,18 @@ double CCEnergyWavefunction::compute_energy() {
             Process::environment.globals["LCC2 (+LMP2) TOTAL ENERGY"] =
                             moinfo_.eref + moinfo_.ecc + local_.weak_pair_energy;
         }
+    } else if (params_.wfn == "CCD") {
+        outfile->Printf("\n    Opposite-spin CCD correlation energy      = %20.15f\n", moinfo_.ecc_os);
+        outfile->Printf("    Same-spin CCD correlation energy          = %20.15f\n", moinfo_.ecc_ss);
+        outfile->Printf("    CCD correlation energy                    = %20.15f\n", moinfo_.ecc);
+        outfile->Printf("      * CCD total energy                      = %20.15f\n", moinfo_.eref + moinfo_.ecc);
+
+        set_scalar_variable("CCD OPPOSITE-SPIN CORRELATION ENERGY", moinfo_.ecc_os);
+        set_scalar_variable("CCD SAME-SPIN CORRELATION ENERGY", moinfo_.ecc_ss);
+        set_scalar_variable("CCD SINGLES ENERGY", 0.0);
+        set_scalar_variable("CCD DOUBLES ENERGY", moinfo_.ecc);
+        set_scalar_variable("CCD CORRELATION ENERGY", moinfo_.ecc);
+        set_scalar_variable("CCD TOTAL ENERGY", moinfo_.eref + moinfo_.ecc);
     } else {
         if (params_.scscc) {
             outfile->Printf("\n    OS SCS-CCSD correlation energy            = %20.15f\n",

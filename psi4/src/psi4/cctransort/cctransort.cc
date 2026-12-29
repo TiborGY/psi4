@@ -92,7 +92,7 @@ PsiReturnType cctransort(SharedWavefunction ref, Options &options) {
               options.get_str("WFN") == "CCSD_AT" || options.get_str("WFN") == "CC3" ||
               options.get_str("WFN") == "EOM_CC3" || options.get_str("WFN") == "CC2" ||
               options.get_str("WFN") == "EOM_CC2" || options.get_str("WFN") == "BCCD" ||
-              options.get_str("WFN") == "BCCD_T" || options.get_str("WFN") == "OCCD")) {
+              options.get_str("WFN") == "BCCD_T" || options.get_str("WFN") == "CCD")) {
         reference = 2;
         semicanonical = true;
     } else if (options.get_str("REFERENCE") == "ROHF")

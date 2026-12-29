@@ -145,6 +145,8 @@ void CCEnergyWavefunction::print_pair_energies(const std::vector<double>& emp2_a
         full_name = "CC3";
     } else if (options_.get_str("WFN").find("CCSD") != std::string::npos) {
         full_name = "CCSD";
+    } else if (params_.wfn == "CCD") {
+        full_name = "CCD";
     } else {
         throw PSIEXCEPTION("Unknown wfn type in print_pair_energies.");
     }
@@ -166,6 +168,7 @@ void CCEnergyWavefunction::print_pair_energies(const std::vector<double>& emp2_a
     auto cc_str = full_name + " ALPHA-ALPHA PAIR ENERGIES";
     set_array_variable(cc_str, cc_mat);
     // Process::environment.globals["CCSD ALPHA-ALPHA PAIR ENERGIES"]
+    // Process::environment.globals["CCD ALPHA-ALPHA PAIR ENERGIES"]
     // Process::environment.globals["CC2 ALPHA-ALPHA PAIR ENERGIES"]
     // Process::environment.globals["CC3 ALPHA-ALPHA PAIR ENERGIES"]
     // ==> Print pair energies <==
@@ -199,6 +202,7 @@ void CCEnergyWavefunction::print_pair_energies(const std::vector<double>& emp2_a
     cc_str = full_name +  " ALPHA-BETA PAIR ENERGIES";
     set_array_variable(cc_str, cc_mat);
     // Process::environment.globals["CCSD ALPHA-BETA PAIR ENERGIES"]
+    // Process::environment.globals["CCD ALPHA-BETA PAIR ENERGIES"]
     // Process::environment.globals["CC2 ALPHA-BETA PAIR ENERGIES"]
     // Process::environment.globals["CC3 ALPHA-BETA PAIR ENERGIES"]
     // ==> Print pair energies <==
@@ -243,6 +247,7 @@ void CCEnergyWavefunction::print_pair_energies(const std::vector<double>& emp2_a
     cc_str = full_name +  " SINGLET PAIR ENERGIES";
     set_array_variable(cc_str, cc_mat);
     // Process::environment.globals["CCSD SINGLET PAIR ENERGIES"]
+    // Process::environment.globals["CCD SINGLET PAIR ENERGIES"]
     // Process::environment.globals["CC2 SINGLET PAIR ENERGIES"]
     // Process::environment.globals["CC3 SINGLET PAIR ENERGIES"]
     // ==> Print pair energies <==
@@ -278,6 +283,7 @@ void CCEnergyWavefunction::print_pair_energies(const std::vector<double>& emp2_a
     cc_str = full_name +  " TRIPLET PAIR ENERGIES";
     set_array_variable(cc_str, cc_mat);
     // Process::environment.globals["CCSD TRIPLET PAIR ENERGIES"]
+    // Process::environment.globals["CCD TRIPLET PAIR ENERGIES"]
     // Process::environment.globals["CC2 TRIPLET PAIR ENERGIES"]
     // Process::environment.globals["CC3 TRIPLET PAIR ENERGIES"]
     // ==> Print pair energies <==

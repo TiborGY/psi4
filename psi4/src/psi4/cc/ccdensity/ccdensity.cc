@@ -268,7 +268,7 @@ PsiReturnType ccdensity(std::shared_ptr<ccenergy::CCEnergyWavefunction> ref_wfn,
             build_X(); /* builds orbital rotation gradient X */
         }
         // For an OCCD energy, run_occd() rotates the orbitals with X until it is zero. The rest is for derivatives
-        const bool orbital_step = (params.wfn == "OCCD" && params.dertype == 0 && !params.onepdm);
+        const bool orbital_step = (params.wfn == "CCD" && params.dertype == 0 && !params.onepdm);
         if (orbital_step) {
             dpdfile2 X;
             global_dpd_->file2_init(&X, PSIF_CC_OEI, 0, 1, 0, "XAI");

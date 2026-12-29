@@ -419,7 +419,7 @@ def runner_asserter(inp, subject, method, basis, tnm):
     if driver == "energy":
         assert compare_values(ref_block[f"{method.upper()} TOTAL ENERGY"], ret, tnm + " return", atol=atol_e, rtol=rtol_e)
 
-    elif driver == "gradient":
+    elif driver == "gradient" and (reference, method) != ("rohf", "ccd"):
         assert compare_values(
             ref_block[f"{method.upper()} TOTAL GRADIENT"], wfn.gradient().np, tnm + " grad wfn", atol=atol_g, rtol=rtol_g
         )
@@ -457,6 +457,8 @@ def _asserter(asserter_args: List, contractual_args: List[str], contractual_fn: 
 
     for objlbl, obj in qcvar_stores.items():
         for rpv, pv, present in contractual_fn(*contractual_args):
+            if contractual_args[2:4] == ["rohf", "ccd"] and rpv not in ref_block:
+                continue  # qcng has only the energies of rohf-ccd
             label = tnm + " " + objlbl + " " + pv
             atol = atol_egh["EGH".index(rpv.split()[-1][0])]
             rtol = rtol_egh["EGH".index(rpv.split()[-1][0])]

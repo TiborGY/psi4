@@ -1185,22 +1185,14 @@ def select_ccd(name, **kwargs):
     module = core.get_global_option("QC_MODULE")
 
     func = None
-    if name == "occd" and mtd_type == "CONV" and reference in ["RHF", "UHF", "ROHF"]:
+    if name != "occd(t)" and mtd_type == "CONV" and reference in ["RHF", "UHF", "ROHF"]:
         if module in ["", "CCENERGY"]:
-            func = run_occd
+            func = run_occd if name == "occd" else run_ccenergy
     elif name != "ccd" and mtd_type != "DF":
         core.print_out(f"""\n{name.upper()} is not available with these integrals. Add "set cc_type df" to input to access this method.\n""")
     elif reference in ["RHF", "UHF"] or (name != "ccd" and reference == "ROHF"):
-        if mtd_type == "CONV":
-            if module in [""]:
-                core.print_out("""\nThis method is not available with conventional integrals. Add "set """
-                               """cc_type df" or "set cc_type cd" to input to access this method.\n""")
-        elif mtd_type == "DF":
-            if module in ["", "OCC"]:
-                func = run_dfocc
-        elif mtd_type == "CD":
-            if module in ["", "OCC"]:
-                func = run_dfocc
+        if module in ["", "OCC"]:
+            func = run_dfocc
 
     if func is None:
         raise ManagedMethodError([__name__, name, type_var, mtd_type, reference, module])
@@ -1219,19 +1211,19 @@ def select_ccd_gradient(name, **kwargs):
     reference = core.get_option("SCF", "REFERENCE")
     type_var, _, mtd_type = method_algorithm_type(name)
     module = core.get_global_option("QC_MODULE")
+    all_electron = (core.get_global_option("FREEZE_CORE") in ["FALSE", "0"])
 
     func = None
     if (name == "ccd" and reference in ["RHF", "UHF"]) or (name == "occd" and mtd_type == "DF" and reference in ["RHF", "UHF", "ROHF"]):
         if mtd_type == "CONV":
-            if module in [""]:
-                core.print_out("""\nThis method is not available with conventional integrals. Add "set """
-                               """cc_type df" or "set cc_type cd" to input to access this method.\n""")
+            if all_electron and module in ["", "CCENERGY"]:
+                func = run_ccenergy_gradient
         elif mtd_type == "DF":
             if module in ["", "OCC"]:
                 func = run_dfocc_gradient
 
     if func is None:
-        raise ManagedMethodError([__name__, name, type_var, mtd_type, reference, module])
+        raise ManagedMethodError([__name__, name, type_var, mtd_type, reference, module, all_electron])
 
     if kwargs.pop("probe", False):
         return
@@ -3016,7 +3008,7 @@ def run_dfmp2d_gradient(name, **kwargs):
 
 def run_ccenergy(name, **kwargs):
     """Function encoding sequence of PSI module calls for
-    a CCSD, CC2, and CC3 calculation.
+    a CCD, CCSD, CC2, and CC3 calculation.
 
     """
     optstash = p4util.OptionsState(
@@ -3024,7 +3016,10 @@ def run_ccenergy(name, **kwargs):
         ['CCSORT', 'WFN'],
         ['CCENERGY', 'WFN'])
 
-    if name == 'ccsd':
+    if name == 'ccd':
+        core.set_local_option('CCTRANSORT', 'WFN', 'CCD')
+        core.set_local_option('CCENERGY', 'WFN', 'CCD')
+    elif name == 'ccsd':
         core.set_local_option('TRANSQT2', 'WFN', 'CCSD')
         core.set_local_option('CCSORT', 'WFN', 'CCSD')
         core.set_local_option('CCTRANSORT', 'WFN', 'CCSD')
@@ -3081,7 +3076,7 @@ def run_ccenergy(name, **kwargs):
 
     # Obtain semicanonical orbitals
     if ((core.get_option('SCF', 'REFERENCE') == 'ROHF')
-        and ((name in ['ccsd(t)', 'a-ccsd(t)', 'cc2', 'cc3', 'eom-cc2', 'eom-cc3'])
+        and ((name in ['ccd', 'ccsd(t)', 'a-ccsd(t)', 'cc2', 'cc3', 'eom-cc2', 'eom-cc3'])
             or core.get_option('CCTRANSORT', 'SEMICANONICAL'))):
         ref_wfn.semicanonicalize()
 
@@ -3099,6 +3094,10 @@ def run_ccenergy(name, **kwargs):
     if core.get_global_option('PE'):
         ccwfn.pe_state = ref_wfn.pe_state
 
+    if name == 'ccd':
+        for k, v in ccwfn.variables().items():
+            core.set_variable(k, v)
+
     if name == 'a-ccsd(t)':
         core.cchbar(ref_wfn)
         lambdawfn = core.cclambda(ref_wfn)
@@ -3111,7 +3110,7 @@ def run_ccenergy(name, **kwargs):
 
 def run_ccenergy_gradient(name, **kwargs):
     """Function encoding sequence of PSI module calls for
-    a CCSD and CCSD(T) gradient calculation.
+    a CCD, CCSD, and CCSD(T) gradient calculation.
 
     """
     optstash = p4util.OptionsState(
@@ -3130,7 +3129,10 @@ def run_ccenergy_gradient(name, **kwargs):
         core.set_local_option('CCHBAR', 'WFN', 'CC2')
         core.set_local_option('CCLAMBDA', 'WFN', 'CC2')
         core.set_local_option('CCDENSITY', 'WFN', 'CC2')
-    if name == 'ccsd':
+    if name == 'ccd':
+        core.set_local_option('CCLAMBDA', 'WFN', 'CCD')
+        core.set_local_option('CCDENSITY', 'WFN', 'CCD')
+    elif name == 'ccsd':
         core.set_local_option('CCLAMBDA', 'WFN', 'CCSD')
         core.set_local_option('CCDENSITY', 'WFN', 'CCSD')
     elif name == 'ccsd(t)':
@@ -3285,8 +3287,8 @@ def run_occd(name, **kwargs):
     """Function encoding sequence of PSI module calls for
     an orbital-optimized CCD calculation with conventional integrals.
 
-    OCCD is CCSD without singles, but with optimized orbitals. The modules of a CCSD gradient also compute the orbital
-    gradient. This function runs them again and again with rotated orbitals until the orbital gradient vanishes.
+    OCCD is CCD with optimized orbitals. The modules of a CCD gradient also compute the orbital gradient. This function
+    runs them again and again with rotated orbitals until the orbital gradient vanishes.
 
     """
     modules = ['CCTRANSORT', 'CCENERGY', 'CCHBAR', 'CCLAMBDA', 'CCDENSITY']
@@ -3299,7 +3301,7 @@ def run_occd(name, **kwargs):
         ['CCDENSITY', 'OPDM_ONLY'])
 
     for module in modules:
-        core.set_local_option(module, 'WFN', 'OCCD')
+        core.set_local_option(module, 'WFN', 'CCD')
     core.set_local_option('CCTRANSORT', 'DELETE_TEI', False)
 
     # Bypass routine scf if user did something special to get it to converge
@@ -3393,22 +3395,22 @@ def run_occd(name, **kwargs):
     if wfn.nfrzc():
         core.print_out("  The frozen core orbitals are not optimized, unlike in density-fitted OCCD.\n")
 
-    # The modules store the results as those of CCSD, and MP2 energies for the optimized orbitals
+    # The modules store the results as those of CCD, and MP2 energies for the optimized orbitals
     e_scf, e_tot = ref_wfn.variable("SCF TOTAL ENERGY"), ccwfn.energy()
     results = {
         **mp2,
         "OCCD TOTAL ENERGY": e_tot,
         "OCCD CORRELATION ENERGY": e_tot - e_scf,
-        "OCCD REFERENCE CORRECTION ENERGY": e_tot - ccwfn.variable("CCSD CORRELATION ENERGY") - e_scf,
-        "OCCD SAME-SPIN CORRELATION ENERGY": ccwfn.variable("CCSD SAME-SPIN CORRELATION ENERGY"),
-        "OCCD OPPOSITE-SPIN CORRELATION ENERGY": ccwfn.variable("CCSD OPPOSITE-SPIN CORRELATION ENERGY"),
+        "OCCD REFERENCE CORRECTION ENERGY": e_tot - ccwfn.variable("CCD CORRELATION ENERGY") - e_scf,
+        "OCCD SAME-SPIN CORRELATION ENERGY": ccwfn.variable("CCD SAME-SPIN CORRELATION ENERGY"),
+        "OCCD OPPOSITE-SPIN CORRELATION ENERGY": ccwfn.variable("CCD OPPOSITE-SPIN CORRELATION ENERGY"),
         "CURRENT ENERGY": e_tot,
         "CURRENT REFERENCE ENERGY": e_scf,
         "CURRENT CORRELATION ENERGY": e_tot - e_scf,
     }
     for obj in [core, ccwfn]:
         for pv in obj.variables():
-            if pv.startswith(("CCSD ", "MP2 ", "CC ", "OCCD ORBITAL ")):
+            if pv.startswith(("CCD ", "MP2 ", "CC ", "OCCD ORBITAL ")):
                 obj.del_variable(pv)
         for pv, val in results.items():
             obj.set_variable(pv, val)

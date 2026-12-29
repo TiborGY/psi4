@@ -125,7 +125,7 @@ def test_occd_conventional_start(reference):
 
 
 def test_occd_conventional_variables():
-    """MP2 energies belong to the HF orbitals. The CCSD energies of the last step must not remain"""
+    """MP2 energies belong to the HF orbitals. The CCD energies of the last step must not remain"""
     psi4.geometry(_h2o)
     psi4.set_options({**_conv, "mp2_type": "conv"})
     ref_mp2 = psi4.energy("mp2")
@@ -134,7 +134,7 @@ def test_occd_conventional_variables():
     for obj in [psi4.core, wfn]:
         assert compare_values(energy, obj.variable("CURRENT ENERGY"), 10, "CURRENT ENERGY")
         assert compare_values(ref_mp2, obj.variable("MP2 TOTAL ENERGY"), 8, "MP2 TOTAL ENERGY")
-        assert not [pv for pv in obj.variables() if "CCSD" in pv or "ORBITAL GRADIENT" in pv]
+        assert not [pv for pv in obj.variables() if pv.startswith(("CCD", "CCSD", "OCCD ORBITAL"))]
         parts = ["REFERENCE CORRECTION", "SAME-SPIN CORRELATION", "OPPOSITE-SPIN CORRELATION"]
         assert compare_values(obj.variable("OCCD CORRELATION ENERGY"),
                               sum(obj.variable(f"OCCD {part} ENERGY") for part in parts), 10, "parts of the energy")
