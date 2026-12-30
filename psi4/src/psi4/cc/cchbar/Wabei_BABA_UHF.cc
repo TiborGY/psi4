@@ -96,7 +96,7 @@ void WaBeI_UHF() {
             int nrows = moinfo.aoccpi[Gi];
             int ncols = W.params->coltot[Gei];
             int nlinks = moinfo.avirtpi[Gf];
-            if (nrows && ncols) {
+            if (nrows && ncols && nlinks) {
                 for (int EE = 0; EE < moinfo.bvirtpi[Ge]; EE++) {
                     int e = moinfo.bvir_off[Ge] + EE;
                     global_dpd_->buf4_mat_irrep_rd_block(&B, Gef, B.row_offset[Gef][e], moinfo.avirtpi[Gf]);

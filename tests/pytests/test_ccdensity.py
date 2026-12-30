@@ -1,4 +1,4 @@
-"""Densities and gradients of the conventional coupled-cluster modules. Both calculations used to crash."""
+"""Densities and gradients of the conventional coupled-cluster modules. These calculations used to fail."""
 
 import psi4
 import pytest
@@ -34,3 +34,29 @@ def test_uhf_ccsd_gradient_restart():
     psi4.gradient("ccsd")
     psi4.set_options(tight)
     assert compare_values(expected, psi4.gradient("ccsd"), 7, "UHF-CCSD gradient")
+
+
+def _with_symmetry(driver, method, molecule, symmetries, options):
+    """Compare the results of two point groups"""
+    results = []
+    for symmetry in symmetries:
+        psi4.core.clean()
+        psi4.geometry(f"{molecule}\nsymmetry {symmetry}")
+        psi4.set_options({"basis": "sto-3g", "scf_type": "pk", "d_convergence": 1.0e-9, "r_convergence": 1.0e-8})
+        psi4.set_options(options)
+        if method.startswith("eom"):
+            psi4.set_options({"roots_per_irrep": {"c1": [1], "c2v": [1, 0, 0, 0]}[symmetry]})
+        results.append(driver(method))
+    assert compare_values(*results, 7, f"{method} in {symmetries}")
+
+
+@pytest.mark.parametrize("driver, method, reference", [
+    pytest.param(psi4.gradient, "ccsd", "uhf", id="ccsd gradient"),
+    pytest.param(psi4.gradient, "ccd", "uhf", id="ccd gradient"),
+    pytest.param(psi4.energy, "eom-ccsd", "uhf", id="eom-ccsd energy"),
+    pytest.param(psi4.energy, "occd", "uhf", id="occd energy uhf"),
+    pytest.param(psi4.energy, "occd", "rohf", id="occd energy rohf"),
+])  # yapf: disable
+def test_irrep_without_virtual_orbitals(driver, method, reference):
+    """In NH2 with STO-3G, there is an occupied alpha orbital of B1 symmetry, but no virtual one"""
+    _with_symmetry(driver, method, "0 2\nN\nH 1 1.02\nH 1 1.02 2 103.0", ["c1", "c2v"], {"reference": reference})
