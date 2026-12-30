@@ -754,7 +754,9 @@ void diag(ccenergy::CCEnergyWavefunction &wfn) {
                 outfile->Printf("%22d%15.10lf%11.2e%12.2e", k + 1, lambda[k], lambda[k] - lambda_old[k], norm);
 
                 /* Check for convergence and add new vector if not converged */
-                if ((norm > eom_params.residual_tol) || (std::fabs(lambda[k] - lambda_old[k]) > eom_params.eval_tol)) {
+                /* If the guess is exact, there is no residual, although the energy differs from the start value */
+                if ((norm > eom_params.residual_tol) ||
+                    (std::fabs(lambda[k] - lambda_old[k]) > eom_params.eval_tol && norm > 1.0e-12)) {
                     outfile->Printf("%7s\n", "N");
 
                     if (params.eom_ref == 0)

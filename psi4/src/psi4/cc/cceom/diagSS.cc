@@ -421,8 +421,9 @@ void diagSS(int C_irr) {
 
             if (pf) outfile->Printf("%6d%15.10lf%11.2e%12.2e", k + 1, lambda[k], lambda[k] - lambda_old[k], norm);
 
+            /* If the guess is exact, there is no residual, although the energy differs from the start value */
             if ((norm > eom_params.residual_tol_SS) ||
-                (std::fabs(lambda[k] - lambda_old[k]) > eom_params.eval_tol_SS)) {
+                (std::fabs(lambda[k] - lambda_old[k]) > eom_params.eval_tol_SS && norm > 1.0e-12)) {
                 if (pf) outfile->Printf("%7s\n", "N");
                 /*
                   if (params.eom_ref == 0) precondition_SS_RHF(&RIA, lambda[k]);
@@ -728,6 +729,11 @@ void restart_SS(double **alpha, int L, int num, int C_irr) {
     char lbl[20];
     dpdfile2 C1, CME, Cme, CME2, Cme2;
     double norm, dotval;
+
+    if (num > L)
+        throw std::runtime_error("Only " + std::to_string(L) + " initial guesses obtained for " + std::to_string(num) +
+                                 " " + moinfo.irr_labs[moinfo.sym ^ C_irr] +
+                                 " states. Request fewer states or increase EXCITATION_RANGE.\n");
 
     for (I = 1; I < num; ++I) {
         for (i = 0; i < I; i++) {
