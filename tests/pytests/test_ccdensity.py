@@ -60,3 +60,12 @@ def _with_symmetry(driver, method, molecule, symmetries, options):
 def test_irrep_without_virtual_orbitals(driver, method, reference):
     """In NH2 with STO-3G, there is an occupied alpha orbital of B1 symmetry, but no virtual one"""
     _with_symmetry(driver, method, "0 2\nN\nH 1 1.02\nH 1 1.02 2 103.0", ["c1", "c2v"], {"reference": reference})
+
+
+@pytest.mark.parametrize("molecule, symmetry", [
+    pytest.param("0 3\nO\nO 1 1.21", "c2h", id="O2"),
+    pytest.param("0 1\nH\nH 1 0.80", "d2h", id="H2"),
+])  # yapf: disable
+def test_rohf_gradient_few_rotations(molecule, symmetry):
+    """With STO-3G, only few orbitals of O2 can rotate into each other in C2h symmetry, and none of H2 in D2h"""
+    _with_symmetry(psi4.gradient, "ccsd", molecule, ["c1", symmetry], {"reference": "rohf"})

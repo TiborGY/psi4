@@ -94,7 +94,7 @@ void build_Z_ROHF() {
         for (a = 0; a < virtpi[h]; a++)
             for (i = 0; i < occpi[h] && lastcol > count; i++, count++) {
                 if (T[count][count] == 0.0) {
-                    while (T[lastcol][lastcol] == 0.0) lastcol--;
+                    while (lastcol > count && T[lastcol][lastcol] == 0.0) lastcol--;
                     if (lastcol > count) {
                         T[count][lastcol] = T[lastcol][count] = 1.0;
                         T[lastcol][lastcol] = 0.0;
@@ -147,7 +147,7 @@ void build_Z_ROHF() {
     free_block(Y);
 
     /* Trying out Matt's Pople code --- way to go, Matt! */
-    pople(A.matrix[0], X[0], rank, 1, 1e-12, "outfile", 0);
+    if (rank) pople(A.matrix[0], X[0], rank, 1, 1e-12, "outfile", 0);
 
     global_dpd_->buf4_mat_irrep_close(&A, 0);
     global_dpd_->buf4_close(&A);
