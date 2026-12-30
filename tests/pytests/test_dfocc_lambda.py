@@ -3,9 +3,10 @@ Lambda equations must have the right solution. For open-shell CCD, it used to en
 
 import re
 
+import numpy as np
 import psi4
 import pytest
-from utils import compare_values
+from utils import compare_arrays, compare_values
 
 pytestmark = [pytest.mark.psi, pytest.mark.api, pytest.mark.dfocc, pytest.mark.df]
 
@@ -63,3 +64,40 @@ def test_dfocc_lambda_ccd(tmp_path):
     _set_up("NH2", "uhf")
     expected = lambda_energy(psi4.gradient)
     assert compare_values(expected, lambda_energy(psi4.energy), 8, "Lambda energy of NH2, energy against gradient")
+
+
+@pytest.fixture
+def named_molecule():
+    """As in an input file: the names of the scratch files contain the name of the molecule"""
+    psi4.core.IO.set_default_namespace("hf")
+    yield
+    psi4.core.IO.set_default_namespace("")
+
+
+def _triples(driver, reference, distance=1.0, **options):
+    psi4.core.clean_options()
+    psi4.geometry(f"F\nH 1 {distance}")
+    psi4.set_options({
+        "basis": "6-31g",
+        "scf_type": "df",
+        "reference": reference,
+        "cc_type": "df",
+        "qc_module": "occ",
+        **options,
+    })
+    return np.array(driver("ccsd(t)"))
+
+
+def _stop_after_triples(reference):
+    """With these thresholds, CCSD converges in the first iteration, but the Lambda equations of the gradient don't"""
+    with pytest.raises(RuntimeError, match="DF-CCSDL iterations did not converge"):
+        _triples(psi4.gradient, reference, dfocc__e_convergence=1.4e-3, dfocc__r_convergence=1.0e-2, cc_maxiter=2)
+    psi4.core.clean_timers()
+
+
+@pytest.mark.parametrize("reference", ["rhf", "uhf"])
+def test_dfocc_triples_gradient_after_stop(reference, named_molecule):
+    """A calculation that stops leaves files on disk. For closed shells, the next gradient used to read the old one"""
+    expected = _triples(psi4.gradient, reference, 1.1)
+    _stop_after_triples(reference)
+    assert compare_arrays(expected, _triples(psi4.gradient, reference, 1.1), 8, "gradient after another calculation")

@@ -2189,7 +2189,7 @@ void DFOCC::ccsd_canonic_triples_grad2() {
 
             }  // k
         }      // j
-        Miabd->mywrite(psio_, PSIF_DFOCC_MIABC, true);
+        Miabd->mywrite(psio_, PSIF_DFOCC_MIABC, (bool)i);
     }  // i
     I2.reset();
     W.reset();
