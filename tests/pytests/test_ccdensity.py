@@ -69,3 +69,9 @@ def test_irrep_without_virtual_orbitals(driver, method, reference):
 def test_rohf_gradient_few_rotations(molecule, symmetry):
     """With STO-3G, only few orbitals of O2 can rotate into each other in C2h symmetry, and none of H2 in D2h"""
     _with_symmetry(psi4.gradient, "ccsd", molecule, ["c1", symmetry], {"reference": "rohf"})
+
+
+def test_uhf_gradient_linear_molecule():
+    """The rotation of the two pi orbitals of OH does not change the energy. In C2 symmetry, it is one of the variables
+    of the orbital response, so the equations have a row of zeros. The gradient used to be NaN"""
+    _with_symmetry(psi4.gradient, "ccsd", "0 2\nO\nH 1 0.97", ["c2v", "c2"], {"reference": "uhf"})

@@ -110,7 +110,8 @@ int pople(double **A, double *x, int dimen, int /*num_vecs*/, double tolerance, 
         for (i = 0; i < dimen; i++) {
             Bmat[0][i] = x[i];
             b[i] = x[i];
-            dvec[i] = sqrt(std::fabs(A[i][i]));
+            /* The diagonal element is zero if, e.g., two orbitals rotate about the axis of a linear molecule */
+            dvec[i] = (std::fabs(A[i][i]) < PSI_ZERO) ? 1.0 : sqrt(std::fabs(A[i][i]));
             b[i] /= dvec[i];
             /*   outfile->Printf("A[%d][%d] = %lf\n",i,i, A[i][i]);
                  outfile->Printf("dvec[%d] = %lf\n",i, dvec[i]);
@@ -127,7 +128,7 @@ int pople(double **A, double *x, int dimen, int /*num_vecs*/, double tolerance, 
         for (i = 0; i < dimen; i++) {
             for (j = 0; j < dimen; j++) {
                 if (i == j)
-                    A[i][i] = 0.0;
+                    A[i][i] = (std::fabs(A[i][i]) < PSI_ZERO) ? 1.0 : 0.0;
                 else
                     A[i][j] = -A[i][j] * sign[i];
             }
