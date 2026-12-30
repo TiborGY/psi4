@@ -1,7 +1,9 @@
 """With CC_LAMBDA, dfocc also solves the Lambda equations after an energy. This must not change the energy, and the
 Lambda equations must have the right solution. For open-shell CCD, it used to end with a segmentation fault."""
 
+import os
 import re
+from pathlib import Path
 
 import numpy as np
 import psi4
@@ -101,3 +103,26 @@ def test_dfocc_triples_gradient_after_stop(reference, named_molecule):
     expected = _triples(psi4.gradient, reference, 1.1)
     _stop_after_triples(reference)
     assert compare_arrays(expected, _triples(psi4.gradient, reference, 1.1), 8, "gradient after another calculation")
+
+
+def _binary_files():
+    """The files that dfocc writes itself. Their names don't contain the name of the molecule"""
+    scratch = Path(psi4.core.IOManager.shared_object().get_default_path())
+    return list(scratch.glob(f"psi.{os.getpid()}.[0-9]*"))
+
+
+@pytest.mark.parametrize("reference", ["rhf", "uhf"])
+def test_dfocc_triples_clean_after_stop(reference, named_molecule):
+    """clean() used to ignore these files"""
+    _stop_after_triples(reference)
+    assert _binary_files()
+    psi4.core.clean()
+    assert not _binary_files()
+
+
+@pytest.mark.parametrize("cc_type", ["df", "cd"])
+@pytest.mark.parametrize("reference", ["rhf", "uhf"])
+def test_dfocc_triples_files(reference, cc_type, named_molecule):
+    """The files for the density matrices used to stay on disk after an energy with CC_LAMBDA"""
+    _triples(psi4.energy, reference, cc_type=cc_type, cc_lambda=True)
+    assert not _binary_files()

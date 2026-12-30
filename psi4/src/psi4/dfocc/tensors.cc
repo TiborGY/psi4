@@ -2360,8 +2360,10 @@ void Tensor2d::mywrite(std::shared_ptr<psi::PSIO> psio, int fileno, bool append)
     std::ofstream OutFile;
     if (append)
         OutFile.open(const_cast<char *>(fname.c_str()), std::ios::out | std::ios::binary | std::ios::app);
-    else
+    else {
         OutFile.open(const_cast<char *>(fname.c_str()), std::ios::out | std::ios::binary);
+        PSIOManager::shared_object()->open_file(fname, fileno);  // so clean() deletes it, too
+    }
     OutFile.write((char *)A2d_[0], (size_t)dim1_ * dim2_ * sizeof(double));
     OutFile.close();
 }  //

@@ -489,6 +489,7 @@ void DFOCC::remove_binary_file(int fileno) {
     std::string fname = scr + "psi." + pid_ + "." + convert.str();
     // std::string fname = scr + "psi_dfocc." + convert.str();
     remove(const_cast<char *>(fname.c_str()));
+    PSIOManager::shared_object()->close_file(fname, fileno, false);
 
 }  // end of remove_binary_file
 

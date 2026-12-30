@@ -2247,6 +2247,9 @@ void DFOCC::ccsd_canonic_triples_grad2() {
     // Delete the (IA|BC) file
     remove_binary_file(PSIF_DFOCC_IABC);
 
+    // Only the density matrices need the M_iabd file
+    if (dertype != "FIRST" && ekt_ip_ != "TRUE") remove_binary_file(PSIF_DFOCC_MIABC);
+
     // Read t2 amps
     if (t2_incore || cc_lambda_ == "TRUE") {
         t2 = std::make_shared<Tensor2d>("T2 (IA|JB)", naoccA, navirA, naoccA, navirA);

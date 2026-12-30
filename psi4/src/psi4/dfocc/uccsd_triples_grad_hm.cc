@@ -2019,6 +2019,10 @@ void DFOCC::uccsd_triples_grad_hm()
     remove_binary_file(PSIF_DFOCC_IABC_BBBB);
     remove_binary_file(PSIF_DFOCC_IABC_BABA);
     remove_binary_file(PSIF_DFOCC_IABC_ABAB);
+    if (dertype != "FIRST" && ekt_ip_ != "TRUE") {  // only the density matrices need these files
+        for (int file : {PSIF_DFOCC_MIABC_AAAA, PSIF_DFOCC_MIABC_BBBB, PSIF_DFOCC_MIABC_AABB, PSIF_DFOCC_MIABC_BBAA})
+            remove_binary_file(file);
+    }
 
     tL1A->write(psio_, PSIF_DFOCC_AMPS);
     tL1A.reset();
