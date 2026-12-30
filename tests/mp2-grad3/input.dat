@@ -11,6 +11,8 @@ molecule zn_oh {
     H    3.8        0.0        0.0
 }
 
+memory 600 mb
+
 set {
     basis              def2-qzvppd
     scf_type           df
