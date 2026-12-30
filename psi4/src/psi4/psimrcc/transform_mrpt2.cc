@@ -162,7 +162,7 @@ void CCTransform::read_tei_mo_integrals_mrpt2(IntegralTransform *ints) {
     }
     global_dpd_->buf4_close(&I);
 
-    psio->close(PSIF_LIBTRANS_DPD, PSIO_OPEN_OLD);
+    psio->close(PSIF_LIBTRANS_DPD, 0);  // delete file
 
     outfile->Printf("\n    CCTransform: read %lu non-zero integrals (MRPT2)", elements);
 }

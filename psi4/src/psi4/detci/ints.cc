@@ -80,6 +80,10 @@ namespace detci {
 
 void CIWavefunction::transform_ci_integrals() {
     outfile->Printf("\n   ==> Transforming CI integrals <==\n\n");
+    // The integrals of an earlier calculation are not needed
+    psio_->open(PSIF_LIBTRANS_DPD, PSIO_OPEN_NEW);
+    psio_->close(PSIF_LIBTRANS_DPD, 0);
+
     // Grab orbitals
     auto Cdrc = get_orbitals("DRC");
     auto Cact = get_orbitals("ACT");
@@ -310,6 +314,12 @@ void CIWavefunction::transform_dfmcscf_ints(bool approx_only) {
 void CIWavefunction::setup_mcscf_ints() {
     // We need to do a few weird things to make IntegralTransform work for us
     outfile->Printf("\n   ==> Setting up MCSCF integrals <==\n\n");
+
+    // The files of an earlier calculation are not needed
+    for (int file : {PSIF_LIBTRANS_DPD, PSIF_MCSCF}) {
+        psio_->open(file, PSIO_OPEN_NEW);
+        psio_->close(file, 0);
+    }
 
     // Grab orbitals
     SharedMatrix Cdrc = get_orbitals("DRC");

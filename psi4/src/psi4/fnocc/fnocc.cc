@@ -41,6 +41,10 @@ SharedWavefunction fnocc(SharedWavefunction ref_wfn, Options &options) {
     std::shared_ptr<Wavefunction> wfn;
 
     if (!options.get_bool("DFCC")) {
+        // the integrals of an earlier calculation are not needed
+        psio_open(PSIF_LIBTRANS_DPD, PSIO_OPEN_NEW);
+        psio_close(PSIF_LIBTRANS_DPD, 0);
+
         // frozen natural orbital ccsd(t)
         if (options.get_bool("NAT_ORBS")) {
             auto fno = std::make_shared<FrozenNO>(ref_wfn, options);

@@ -29,9 +29,11 @@
 // Standalone round-trip test for libpsio. Writes several TOC entries to a new
 // unit (including a multi-page entry that exercises the paging path in
 // PSIO::rw), closes and reopens the file, reads everything back, and checks the
-// table-of-contents lookups. This is the behavior gate for any internal
-// refactor of the file/TOC/paging machinery.
+// table-of-contents lookups. Then, entries at the beginning and in the middle of
+// the file grow. This is the behavior gate for any internal refactor of the
+// file/TOC/paging machinery.
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <iostream>
@@ -99,14 +101,33 @@ int main() {
     psio->open(unit, PSIO_OPEN_OLD);
     check(psio->open_check(unit) != 0, "unit open after reopen");
 
-    for (std::size_t i = 0; i < entries.size(); ++i) {
-        check(psio->tocentry_exists(unit, entries[i].key.c_str()), "tocentry_exists: " + entries[i].key);
-        std::vector<char> got(entries[i].size, 0);
-        psio->read_entry(unit, entries[i].key.c_str(), got.data(), entries[i].size);
-        check(got == payloads[i], "payload round-trips: " + entries[i].key);
-    }
+    auto verify = [&](const std::string &pass) {
+        for (std::size_t i = 0; i < entries.size(); ++i) {
+            check(psio->tocentry_exists(unit, entries[i].key.c_str()), pass + "tocentry_exists: " + entries[i].key);
+            std::vector<char> got(entries[i].size, 0);
+            psio->read_entry(unit, entries[i].key.c_str(), got.data(), entries[i].size);
+            check(got == payloads[i], pass + "payload round-trips: " + entries[i].key);
+        }
+        check(!psio->tocentry_exists(unit, "No Such Key"), pass + "absent key reported absent");
+    };
+    verify("");
 
-    check(!psio->tocentry_exists(unit, "No Such Key"), "absent key reported absent");
+    // --- Growth pass (entries that are not the last one move to the end of the file) ---
+    // The first entry grows in one piece, the third one in blocks. Its first blocks still fit into the old space.
+    for (std::size_t i : {0, 2}) {
+        entries[i].size = (i + 2) * PSIO_PAGELEN + 5;
+        payloads[i] = make_payload(entries[i].size, 5 + i);
+        const std::size_t blocksize = (i == 0) ? entries[i].size : PSIO_PAGELEN + 333;
+        psio_address next = PSIO_ZERO;
+        for (std::size_t done = 0, n; done < entries[i].size; done += n) {
+            n = std::min(blocksize, entries[i].size - done);
+            psio->write(unit, entries[i].key.c_str(), payloads[i].data() + done, n, next, &next);
+        }
+        verify("after growth, ");
+    }
+    psio->close(unit, /*keep*/ 1);
+    psio->open(unit, PSIO_OPEN_OLD);
+    verify("after growth and reopen, ");
 
     psio->close(unit, /*keep*/ 0);  // erase the scratch file
 

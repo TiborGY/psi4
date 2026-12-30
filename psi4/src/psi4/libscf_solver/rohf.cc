@@ -1280,7 +1280,7 @@ bool ROHF::stability_analysis() {
 
         outfile->Printf("    Lowest ROHF->ROHF stability eigenvalues:\n");
         print_stability_analysis(eval_sym);
-        psio_->close(PSIF_LIBTRANS_DPD, 1);
+        psio_->close(PSIF_LIBTRANS_DPD, 0);  // delete file
     }
     // FOLLOW not implemented yet for ROHF
     return false;

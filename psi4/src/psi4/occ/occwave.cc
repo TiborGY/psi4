@@ -400,6 +400,12 @@ void OCCWave::title() {
 }  //
 
 double OCCWave::compute_energy() {
+    // The files of an earlier calculation are not needed
+    for (int file : {PSIF_LIBTRANS_DPD, PSIF_OCC_DPD, PSIF_OCC_DENSITY}) {
+        psio_->open(file, PSIO_OPEN_NEW);
+        psio_->close(file, 0);
+    }
+
     common_init();
 
     // Warnings

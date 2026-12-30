@@ -999,7 +999,7 @@ bool RHF::stability_analysis() {
         print_stability_analysis(singlet_eval_sym);
         outfile->Printf("    Lowest triplet (RHF->UHF) stability eigenvalues:\n");
         print_stability_analysis(triplet_eval_sym);
-        psio_->close(PSIF_LIBTRANS_DPD, 1);
+        psio_->close(PSIF_LIBTRANS_DPD, 0);  // delete file
     }
 
     // FOLLOW is not implemented for RHF

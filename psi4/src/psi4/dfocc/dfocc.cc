@@ -446,6 +446,14 @@ void DFOCC::pdm_title() {
 }  //
 
 double DFOCC::compute_energy() {
+    // The files of an earlier calculation are not needed
+    psio_->open(PSIF_AO_TPDM, PSIO_OPEN_NEW);
+    psio_->close(PSIF_AO_TPDM, 0);
+    for (int file = PSIF_DFOCC_INTS; file <= PSIF_DFOCC_MIABC_BBAA; file++) {
+        psio_->open(file, PSIO_OPEN_NEW);
+        psio_->close(file, 0);
+    }
+
     // Call the appropriate manager
     // do_cd = "FALSE";
     if (wfn_type_ == "DF-OMP2" && orb_opt_ == "TRUE" && do_cd == "FALSE")

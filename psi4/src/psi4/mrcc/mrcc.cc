@@ -660,6 +660,10 @@ PsiReturnType mrcc_generate_input(SharedWavefunction ref_wfn, Options &options, 
     outfile->Printf("        method %d\n        exlevel %d\n        fullname %s\n\n", method, exlevel,
                     fullname.c_str());
 
+    // The integrals of an earlier calculation are not needed
+    _default_psio_lib_->open(PSIF_LIBTRANS_DPD, PSIO_OPEN_NEW);
+    _default_psio_lib_->close(PSIF_LIBTRANS_DPD, 0);
+
     std::shared_ptr<Wavefunction> wave;
     //   freeze MP2 natural virtual orbitals?
     if (options.get_bool("NAT_ORBS")) {

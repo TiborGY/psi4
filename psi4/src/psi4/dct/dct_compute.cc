@@ -57,6 +57,10 @@ double DCTSolver::compute_energy() {
         // Obliviate all old DCT files.
         psio_->close(PSIF_DCT_DPD, 0);
         psio_->open(PSIF_DCT_DPD, PSIO_OPEN_OLD);
+        for (int file : {PSIF_DCT_DENSITY, PSIF_LIBTRANS_DPD, PSIF_AO_TPDM}) {
+            psio_->open(file, PSIO_OPEN_NEW);
+            psio_->close(file, 0);
+        }
     }
 
     validate_energy();

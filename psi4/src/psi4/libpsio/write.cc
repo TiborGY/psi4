@@ -31,8 +31,10 @@
  \ingroup PSIO
  */
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 #include "psi4/pragma.h"
 #include <memory>
 #include "psi4/libpsio/psio.h"
@@ -107,17 +109,22 @@ void PSIO::write(size_t unit, const char *key, char *buffer, size_t size, psio_a
 
         /* Compute the new global ending address for the entry, if necessary */
         end_data = psio_get_address(start_data, size);
-        if (end_data.page > this_entry->eadd.page) {
+        if (end_data.page > this_entry->eadd.page ||
+            (end_data.page == this_entry->eadd.page && end_data.offset > this_entry->eadd.offset)) {
             if (this_entry->next != nullptr) {
-                fprintf(stderr, "PSIO_ERROR: Attempt to write into next entry: %zu, %s\n", unit, key);
-                psio_error(unit, PSIO_ERROR_BLKEND);
-            }
-            this_entry->eadd = end_data;
-            dirty = 1; /* set flag for writing the TOC header */
-        } else if ((end_data.page == this_entry->eadd.page) && (end_data.offset > this_entry->eadd.offset)) {
-            if (this_entry->next != nullptr) {
-                fprintf(stderr, "PSIO_ERROR: Attempt to write into next entry: %zu, %s\n", unit, key);
-                psio_error(unit, PSIO_ERROR_BLKEND);
+                /* Only the last entry can grow. So this one moves to the end, and its old space stays unused */
+                ::strcpy(this_entry->key, "Unused space");
+                rw(unit, (char *)this_entry, start_toc, tocentry_size, 1);
+                const psio_address old_data = psio_get_address(start_toc, tocentry_size);
+                std::vector<char> block(PSIO_PAGELEN);
+                psio_address next = PSIO_ZERO;
+                for (size_t left = start.page * PSIO_PAGELEN + start.offset, n; left > 0; left -= n) {
+                    n = std::min(left, block.size());
+                    rw(unit, block.data(), psio_get_global_address(old_data, next), n, 0);
+                    write(unit, key, block.data(), n, next, &next);
+                }
+                write(unit, key, buffer, size, start, end);
+                return;
             }
             this_entry->eadd = end_data;
             dirty = 1; /* set flag for writing the TOC header */
